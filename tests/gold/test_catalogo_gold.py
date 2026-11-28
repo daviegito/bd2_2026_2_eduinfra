@@ -4,8 +4,7 @@ import re
 from pathlib import Path
 
 import pytest
-
-yaml = pytest.importorskip("yaml")
+import yaml
 
 RAIZ = Path(__file__).resolve().parents[2]
 MODELOS = RAIZ / "transformacao" / "models"
@@ -32,8 +31,36 @@ def _exposures() -> dict[str, dict]:
     return {exposure["name"]: exposure for documento in _documentos() for exposure in documento.get("exposures", [])}
 
 
+def _sources_declaradas() -> set[tuple[str, str]]:
+    return {
+        (fonte["name"], tabela["name"])
+        for documento in _documentos()
+        for fonte in documento.get("sources", [])
+        for tabela in fonte.get("tables", [])
+    }
+
+
+# ref('modelo'), ref("modelo"), ref('pacote', 'modelo') e source('fonte', 'tabela'), com aspas simples ou duplas.
+DEPENDENCIA = re.compile(r"""\s*(ref|source)\(\s*(['"])(\w+)\2\s*(?:,\s*(['"])(\w+)\4\s*)?\)\s*""")
+
+
+def _dependencias(exposure: dict) -> tuple[set[str], set[tuple[str, str]]]:
+    """Separa os modelos e as fontes de um exposure; falha em sintaxe que o teste não entende."""
+    refs, sources = set(), set()
+    for dependencia in exposure.get("depends_on") or []:
+        achado = DEPENDENCIA.fullmatch(dependencia)
+        assert achado, f"{exposure['name']}: dependência em sintaxe não suportada pelo teste: {dependencia!r}"
+        tipo, _, primeiro, _, segundo = achado.groups()
+        if tipo == "source":
+            assert segundo, f"{exposure['name']}: source exige fonte e tabela: {dependencia!r}"
+            sources.add((primeiro, segundo))
+        else:
+            refs.add(segundo or primeiro)
+    return refs, sources
+
+
 def _refs(exposure: dict) -> set[str]:
-    return {re.fullmatch(r"ref\('(\w+)'\)", dependencia).group(1) for dependencia in exposure["depends_on"]}
+    return _dependencias(exposure)[0]
 
 
 @pytest.mark.parametrize("modelo", sorted(arquivo.stem for arquivo in MARTS.rglob("*.sql")))
@@ -52,12 +79,26 @@ def test_colunas_rastreadas_na_linhagem_tem_descricao():
         assert set(colunas) <= descritas, f"{modelo}: sem descrição em {sorted(set(colunas) - descritas)}"
 
 
-def test_exposures_apontam_para_modelos_existentes():
-    declarados = _modelos_declarados()
+def test_exposures_apontam_para_modelos_e_fontes_existentes():
+    declarados, fontes = set(_modelos_declarados()), _sources_declaradas()
     for nome, exposure in _exposures().items():
         assert exposure.get("owner"), f"{nome} está sem dono"
         assert (exposure.get("description") or "").strip(), f"{nome} está sem descrição"
-        assert _refs(exposure) <= set(declarados), f"{nome} depende de modelo inexistente"
+        assert exposure.get("depends_on"), f"{nome} não declara dependências"
+        refs, sources = _dependencias(exposure)
+        assert refs <= declarados, f"{nome} depende de modelo inexistente: {sorted(refs - declarados)}"
+        assert sources <= fontes, f"{nome} depende de fonte inexistente: {sorted(sources - fontes)}"
+
+
+def test_leitura_das_dependencias_de_um_exposure():
+    exposure = {
+        "name": "exemplo",
+        "depends_on": ["ref('a')", 'ref("b")', "ref('pacote', 'c')", "source('analitico', 'censo_escola')"],
+    }
+    assert _dependencias(exposure) == ({"a", "b", "c"}, {("analitico", "censo_escola")})
+    for invalida in ("metric('m')", "ref(a)", "source('analitico')"):
+        with pytest.raises(AssertionError):
+            _dependencias({"name": "exemplo", "depends_on": [invalida]})
 
 
 def test_painel_le_so_tabelas_declaradas_no_exposure():

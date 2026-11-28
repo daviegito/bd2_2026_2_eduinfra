@@ -2,9 +2,10 @@
 
 Esta página segue o dado da fonte pública do INEP até quem o consome. Responde à
 issue #88. Quem olha uma coluna do painel consegue chegar ao arquivo e à coluna de
-origem. O catálogo do dbt descreve só o trecho da entrada da transformação até a
-Gold, e esta página completa o resto: a fonte pública, o bruto, a Silver, a origem
-transacional, a Delta e os consumidores.
+origem. O catálogo do dbt descreve o trecho da entrada da transformação até a Gold e,
+pelo exposure `painel_analitico`, o painel que lê a Gold. Esta página completa o que
+fica fora do dbt: a fonte pública, o bruto, a Silver, a origem transacional e a
+Delta.
 
 ## Fontes públicas
 
