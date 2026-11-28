@@ -1,6 +1,7 @@
 """O painel lê só a Gold de consumo, e o JavaScript só escolhe linhas e escreve as frases."""
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -70,6 +71,8 @@ def exportado(destino):
 def executar_js(chamada, dados, filtro):
     node = shutil.which("node")
     if node is None:
+        if os.environ.get("CI"):
+            pytest.fail("Node é obrigatório no CI para os testes de JavaScript do painel", pytrace=False)
         pytest.skip("Node necessário apenas para conferir o JavaScript do painel")
     programa = painel.CALCULOS + f"""
         const entrada = JSON.parse(require('fs').readFileSync(0, 'utf8'));

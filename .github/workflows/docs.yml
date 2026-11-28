@@ -179,9 +179,9 @@ jobs:
           docker compose run --no-deps --rm --entrypoint uv carga run --locked --group dev pytest tests/seguranca/test_controle_de_acesso.py -q -m "not integracao"
       - name: Preparar o slot lógico do CDC
         run: docker compose run --no-deps --rm cdc preparar-slot-cdc
-      - name: Conferir o painel e o preparo das fontes antes da carga nacional
+      - name: Conferir o preparo das fontes antes da carga nacional
         run: |
-          docker compose run --no-deps --rm -v "$PWD/.github/workflows:/app/.github/workflows:ro" --entrypoint uv carga run --locked --group dev --group transformacao pytest tests/consumo/test_painel.py tests/test_preparar_fontes_ci.py -q
+          docker compose run --no-deps --rm -v "$PWD/.github/workflows:/app/.github/workflows:ro" --entrypoint uv carga run --locked --group dev --group transformacao pytest tests/test_preparar_fontes_ci.py -q
       - name: Restaurar os ZIPs públicos do INEP
         id: fontes-cache
         uses: actions/cache/restore@v4
