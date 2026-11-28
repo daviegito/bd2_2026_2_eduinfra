@@ -890,6 +890,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2261,7 +2289,7 @@ elas tocam. A marca diz <em>o que é novo</em>; <code>ocorrido_em</code> diz <em
   por dia, que é o problema dos arquivos pequenos.</li>
 <li><strong>Tolerância de 7 dias</strong> porque é o prazo razoável para um técnico digitar
   uma vistoria feita em campo, e porque o planejamento da secretaria olha o mês
-  depois que ele termina. A constante é <code>TOLERANCIA</code> em <code>src/eduinfra/janelas.py</code>.</li>
+  depois que ele termina. A constante é <code>TOLERANCIA</code> em <code>src/eduinfra/cdc/janelas.py</code>.</li>
 </ul>
 <h3 id="3-o-que-chega-depois-da-tolerancia-reabre-a-janela-e-fica-registrado">3. O que chega depois da tolerância reabre a janela, e fica registrado<a class="headerlink" href="#3-o-que-chega-depois-da-tolerancia-reabre-a-janela-e-fica-registrado" title="Permanent link">&para;</a></h3>
 <p>Havia três destinos possíveis para um evento que chega com a janela já fechada:</p>
@@ -2347,16 +2375,16 @@ nem lido e pode ser apagado.</p>
 elas ficam lá, marcadas na observação. Rode num ambiente de desenvolvimento.</p>
 <h3 id="testes">Testes<a class="headerlink" href="#testes" title="Permanent link">&para;</a></h3>
 <p>Os testes sem banco rodam direto:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/test_janelas.py<span class="w"> </span>tests/test_fonte_de_eventos.py
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/cdc/test_janelas.py<span class="w"> </span>tests/cdc/test_fonte_de_eventos.py
 </span></code></pre></div>
 <p>O de integração da fonte única cria um banco e um slot próprios. Ele mostra o
 mesmo evento chegando pelos dois caminhos, nas duas ordens, e um evento
 atrasado:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>banco
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">set</span><span class="w"> </span>-a<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span>.env<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>+a<span class="w">              </span><span class="c1"># exporta DATABASE_URL</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/test_fonte_de_eventos_integracao.py<span class="w"> </span>tests/test_janelas_integracao.py
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/cdc/test_fonte_de_eventos_integracao.py<span class="w"> </span>tests/cdc/test_janelas_integracao.py
 </span></code></pre></div>
-<p><code>tests/test_janelas_integracao.py</code> usa o banco carregado e, como a demonstração,
+<p><code>tests/cdc/test_janelas_integracao.py</code> usa o banco carregado e, como a demonstração,
 insere vistorias de teste na origem.</p>
 <h2 id="demonstracao">Demonstração<a class="headerlink" href="#demonstracao" title="Permanent link">&para;</a></h2>
 <p>Saída real de <code>demonstrar-atraso</code> em 08/11/2026, sobre o banco carregado com o

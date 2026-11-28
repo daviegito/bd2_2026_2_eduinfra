@@ -1036,6 +1036,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2278,7 +2306,7 @@ técnico pedir a eliminação dos seus dados, a linha não pode sumir: isso queb
 a chave estrangeira de todo o histórico.</p>
 <p>A saída escolhida é <strong>anonimizar o técnico e manter o id</strong>. A tabela <code>tecnico</code>
 não é insert-only, então o comando <code>anonimizar-tecnico</code>
-(<code>src/eduinfra/anonimizacao.py</code>) faz quatro coisas:</p>
+(<code>src/eduinfra/origem/anonimizacao.py</code>) faz quatro coisas:</p>
 <ul>
 <li>troca o nome por "Técnico anonimizado";</li>
 <li>troca a matrícula por <code>anonimizado-&lt;id&gt;</code>, que continua única;</li>
@@ -2322,7 +2350,7 @@ está em <a href="../evidencias/lgpd/anonimizacao.txt">evidencias/lgpd/anonimiza
 </table>
 <p>Na mesma evidência, repetir o comando sai com código 1 sem mudar nada, e um
 UPDATE em <code>vistoria</code> continua bloqueado pela trigger de insert-only.</p>
-<p>Os testes em <code>tests/test_anonimizacao_integracao.py</code> cobrem três casos, cada um
+<p>Os testes em <code>tests/origem/test_anonimizacao_integracao.py</code> cobrem três casos, cada um
 num banco criado e apagado pelo teste:</p>
 <ul>
 <li>o técnico é anonimizado, o outro técnico fica intacto e as vistorias ficam
@@ -2361,11 +2389,11 @@ por escola (<code>CO_ESCOLA</code> = <code>CO_ENTIDADE</code>, <a href="../enem/
   <code>RESULTADOS</code>. Assim, o perfil socioeconômico do aluno (sexo, idade, cor/raça,
   renda) nunca é ligado à escola nem às notas.</li>
 <li><strong>Nada no grão da pessoa a partir da Silver.</strong> A Silver do ENEM já sai agregada
-  por escola (<code>src/eduinfra/enem.py</code>). Nenhuma camada a partir dela tem uma
+  por escola (<code>src/eduinfra/lake/silver_enem.py</code>). Nenhuma camada a partir dela tem uma
   linha por inscrito.</li>
 <li><strong>Supressão no painel.</strong> O painel suprime a média de qualquer grupo com menos
   de 10 escolas com nota válida, inclusive depois de filtrar (<code>MINIMO_ESCOLAS</code>
-  em <code>src/eduinfra/painel.py</code>).</li>
+  em <code>src/eduinfra/consumo/painel.py</code>).</li>
 </ul>
 <p><strong>O que sobra</strong></p>
 <ul>

@@ -884,6 +884,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2112,9 +2140,9 @@ amostras e o plano PostgreSQL, sem DSN ou valores pessoais. Ele não migra o ban
 nem instala dependências.</p>
 <h2 id="testes">Testes<a class="headerlink" href="#testes" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">PYTHONPATH</span><span class="o">=</span>src<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>tests/test_recuperacao_cdc.py<span class="w"> </span>tests/test_recuperacao_cdc_integracao.py<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>tests/test_auditoria_cdc.py<span class="w"> </span>tests/test_resiliencia_cdc_integracao.py<span class="w"> </span>-q
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nv">PYTHONPATH</span><span class="o">=</span>src<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>--ignore<span class="o">=</span>tests/test_transformacao_property.py<span class="w"> </span>-q<span class="w"> </span>-rs
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>tests/cdc/test_recuperacao_cdc.py<span class="w"> </span>tests/cdc/test_recuperacao_cdc_integracao.py<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>tests/cdc/test_auditoria_cdc.py<span class="w"> </span>tests/cdc/test_resiliencia_cdc_integracao.py<span class="w"> </span>-q
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nv">PYTHONPATH</span><span class="o">=</span>src<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>--ignore<span class="o">=</span>tests/lake/test_silver_censo_property.py<span class="w"> </span>-q<span class="w"> </span>-rs
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>python<span class="w"> </span>-m<span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict<span class="w"> </span>--site-dir<span class="w"> </span>/tmp/eduinfra-issue58-site
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>git<span class="w"> </span>diff<span class="w"> </span>--check
 </span></code></pre></div>
@@ -2131,7 +2159,7 @@ que exigem Gold ficaram pendentes naquela rodada; foram executados na revalidaç
 <h3 id="resultado-da-verificacao-inicial-08112026">Resultado da verificação inicial (08/11/2026)<a class="headerlink" href="#resultado-da-verificacao-inicial-08112026" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>236 passed, 5 skipped, 11 warnings in 68.93s
 </span></code></pre></div>
-<p>Os cinco skips são exclusivamente de <code>tests/test_frescor_integracao.py</code>, por
+<p>Os cinco skips são exclusivamente de <code>tests/gold/test_frescor_integracao.py</code>, por
 Gold não construída nesse banco. As onze advertências são de APIs de particionamento
 já depreciadas em <code>comparacao_latencia.py</code>, fora do escopo desta entrega.
 <code>mkdocs build --strict</code> terminou sem erro; <code>git diff --check</code> também passou.</p>
@@ -2202,7 +2230,7 @@ mesma execução, sem ignorar testes. Reprodução após construir a Gold, com
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>transformacao<span class="w"> </span>--with<span class="w"> </span>hypothesis<span class="w"> </span>python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'PYTEST'</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="s">from pathlib import Path</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="s">import pytest</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="s">auditoria = Path('tests/test_e3_gold.py')</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="s">auditoria = Path('tests/gold/test_e3_gold.py')</span>
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="s">arquivos = [str(auditoria)] + [</span>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="s">    str(p) for p in sorted(Path('tests').glob('test_*.py')) if p != auditoria</span>
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="s">]</span>

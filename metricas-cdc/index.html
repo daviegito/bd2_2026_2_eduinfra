@@ -890,6 +890,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2824,8 +2852,8 @@ separado e continuam sendo acusadas pela auditoria.</p>
 <p>Para selecionar apenas uma ocorrência, use <code>--lsn &lt;decimal&gt; --chave &lt;chave&gt;</code>
 juntos. Para obter esses valores sem imprimir o conteúdo das linhas:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-T<span class="w"> </span>--entrypoint<span class="w"> </span>python<span class="w"> </span>carga<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'PYTHON'</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="s">from eduinfra.configuracao import carregar_configuracao</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="s">from eduinfra.fila_de_erros import ler</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="s">from eduinfra.nucleo.configuracao import carregar_configuracao</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="s">from eduinfra.cdc.fila_de_erros import ler</span>
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="s">for entrada in ler(carregar_configuracao()).to_pylist():</span>
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="s">    print(entrada["lsn_origem"], entrada["chave"], entrada["operacao"])</span>
 </span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="s">PYTHON</span>
@@ -2956,6 +2984,13 @@ no contêiner porque usa <code>resource</code>:</p>
 <td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
 <td></td>
 <td>31 de outubro de 2026</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>Caminhos de código atualizados para os pacotes de <code>src/</code> e <code>tests/</code> (issue #97)</td>
+<td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
+<td></td>
+<td>22 de novembro de 2026</td>
 </tr>
 </tbody>
 </table>

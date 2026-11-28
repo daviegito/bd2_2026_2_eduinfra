@@ -890,6 +890,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2100,7 +2128,7 @@ que precisa, e colunas com poucos valores distintos, como <code>item_codigo</cod
 </span></code></pre></div>
 <p>O comando lê os Parquet da Silver (<code>municipio</code>, <code>escola</code> e <code>vistoria_item</code>),
 regrava as três tabelas em cada formato numa pasta temporária, mede e apaga a
-pasta. O código está em <code>src/eduinfra/comparacao_compressao.py</code>.</p>
+pasta. O código está em <code>src/eduinfra/experimentos/comparacao_compressao.py</code>.</p>
 <p><strong>Como se mede:</strong></p>
 <ul>
 <li><strong>Escrita:</strong> tempo para gravar as três tabelas, mediana das repetições.</li>
@@ -2251,7 +2279,7 @@ byte a byte.</p>
 <h2 id="decisao">Decisão<a class="headerlink" href="#decisao" title="Permanent link">&para;</a></h2>
 <p><strong>Manter Parquet com zstd na camada Silver.</strong> É o menor em disco, sem custo
 mensurável de leitura nem de escrita neste volume. O codec agora é uma constante
-nomeada, <code>COMPRESSAO_PARQUET</code>, em <code>src/eduinfra/transformacao.py</code>.</p>
+nomeada, <code>COMPRESSAO_PARQUET</code>, em <code>src/eduinfra/lake/silver_censo.py</code>.</p>
 <h2 id="o-que-se-perde">O que se perde<a class="headerlink" href="#o-que-se-perde" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>CPU para comprimir e descomprimir.</strong> O zstd faz mais trabalho que o snappy.

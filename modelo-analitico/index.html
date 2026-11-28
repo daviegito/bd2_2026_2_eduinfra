@@ -723,6 +723,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tabelas-de-consumo-da-gestao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tabelas de consumo da gestão
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#dimensao-de-variacao-lenta-dim_escola_infraestrutura" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1045,6 +1056,34 @@
     
   
     Orquestração
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
   
 
     
@@ -2015,6 +2054,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tabelas-de-consumo-da-gestao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tabelas de consumo da gestão
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#dimensao-de-variacao-lenta-dim_escola_infraestrutura" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2119,7 +2169,7 @@ o grafo, integrar as fontes e entender os limites de publicação.</p>
 <p>A Gold responde à pergunta de gestão do projeto: a infraestrutura de uma escola
 se reflete no desempenho dos seus alunos no ENEM? Esta página declara o grão de
 cada tabela, a decisão de modelagem, as regras da dimensão de variação lenta e o
-que ainda depende de outras entregas. O SQL fica em <code>src/eduinfra/modelo_analitico.py</code>,
+que ainda depende de outras entregas. O SQL fica em <code>src/eduinfra/experimentos/modelo_analitico.py</code>,
 em constantes como opção nula; o projeto dbt implementa a decisão do ADR 0005.</p>
 <h2 id="como-rodar">Como rodar<a class="headerlink" href="#como-rodar" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>build<span class="w"> </span>carga
@@ -2220,6 +2270,81 @@ a decisão e define os gatilhos de revisão.</p>
 </ul>
 <p>Revisar a decisão se surgir pergunta que precise de item por instante no grão do
 evento como caminho principal, ou se o fato largo deixar de caber nas consultas.</p>
+<h2 id="tabelas-de-consumo-da-gestao">Tabelas de consumo da gestão<a class="headerlink" href="#tabelas-de-consumo-da-gestao" title="Permanent link">&para;</a></h2>
+<p>Na E3 o painel lia a estrela, abria o JSON de itens de cada escola e calculava as
+médias no navegador. Quem abria o painel recebia escolas soltas e precisava cruzar
+filtros para chegar à resposta. Na E4 a estrela continua como núcleo, e por cima dela
+o dbt publica em <code>transformacao/models/marts/gestao</code> tabelas já agregadas, que
+respondem à pergunta de gestão sem JOIN e sem cálculo no consumidor.</p>
+<table>
+<thead>
+<tr>
+<th>Tabela</th>
+<th>Grão (uma linha por...)</th>
+<th>O que responde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gold.desempenho_por_recorte</code></td>
+<td>UF, rede e área da prova</td>
+<td>como está a nota do recorte</td>
+</tr>
+<tr>
+<td><code>gold.desempenho_por_item</code></td>
+<td>UF, rede, item, situação do item e área</td>
+<td>a nota das escolas em cada situação do item</td>
+</tr>
+<tr>
+<td><code>gold.comparacao_com_sem_item</code></td>
+<td>UF, rede, item e área</td>
+<td>quanto a nota das escolas com o item difere da das sem</td>
+</tr>
+<tr>
+<td><code>gold.perfil_alto_baixo_desempenho</code></td>
+<td>rede, área da prova e característica</td>
+<td>o que as escolas de maior desempenho têm e as de menor não</td>
+</tr>
+<tr>
+<td><code>gold.infra_por_uf</code></td>
+<td>UF, rede, item e situação</td>
+<td>onde falta infraestrutura, contando todas as escolas do Censo</td>
+</tr>
+<tr>
+<td><code>gold.cobertura_enem</code></td>
+<td>ano</td>
+<td>quantas escolas do ENEM chegaram à análise</td>
+</tr>
+<tr>
+<td><code>gold.escola_desempenho_infra</code></td>
+<td>escola do ENEM e ano</td>
+<td>a mesma informação por escola, uma coluna por item e a lista <code>itens_existentes</code>, para consulta, para a lista de escolas do painel e para o ETL reverso</td>
+</tr>
+</tbody>
+</table>
+<p><code>uf = 'BR'</code> é o total do Brasil e <code>rede = 'todas'</code> soma as redes. O total sai do
+<code>grouping sets</code> do PostgreSQL e não de uma soma no consumidor. Grupos com menos de
+<code>minimo_escolas</code> (10) escolas com nota têm média e desvio nulos e <code>suprimido = true</code>.
+A faixa de desempenho é o quintil da nota dentro de cada rede (<code>faixas_de_desempenho</code>),
+para não confundir rede com infraestrutura. As duas variáveis ficam no <code>dbt_project.yml</code>.
+Em <code>escola_desempenho_infra</code> a faixa usa a média geral. No perfil, <code>int_faixa_por_area</code>
+calcula a faixa em cada área da prova, porque as escolas do topo em Matemática não são
+as mesmas do topo em Redação.</p>
+<p>O perfil compara quatro tipos de característica (<code>tipo</code>): cada item de infraestrutura,
+a localização urbana, a UF e ter como existentes pelo menos metade dos itens com
+situação informada. Cada uma tem o seu denominador. Nos itens só entram as escolas que
+informaram a situação do item, e <code>ordem</code> classifica todas as características da rede e
+da área pela diferença absoluta entre as duas faixas.</p>
+<p>Os testes <code>supressao_de_grupos_pequenos</code>, <code>desempenho_por_item_grao_unico</code>,
+<code>perfil_alto_baixo_coerente</code>, <code>cobertura_bate_com_o_fato</code>, <code>infra_conta_todas_as_escolas</code>
+e <code>consumo_cobre_o_fato_de_desempenho</code> rodam no <code>dbt build</code>.</p>
+<div class="language-sql highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1">-- Em que itens a rede estadual mais separa as escolas de maior e de menor desempenho?</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">select</span><span class="w"> </span><span class="n">tipo</span><span class="p">,</span><span class="w"> </span><span class="n">descricao</span><span class="p">,</span><span class="w"> </span><span class="n">pct_alto</span><span class="p">,</span><span class="w"> </span><span class="n">pct_baixo</span><span class="p">,</span><span class="w"> </span><span class="n">diferenca_pp</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">from</span><span class="w"> </span><span class="n">gold</span><span class="p">.</span><span class="n">perfil_alto_baixo_desempenho</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">where</span><span class="w"> </span><span class="n">ano</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2024</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="n">rede</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'estadual'</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="n">area</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'media_geral'</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="k">not</span><span class="w"> </span><span class="n">suprimido</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">order</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">ordem</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="k">limit</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
+</span></code></pre></div>
 <h2 id="dimensao-de-variacao-lenta-dim_escola_infraestrutura">Dimensão de variação lenta: <code>dim_escola_infraestrutura</code><a class="headerlink" href="#dimensao-de-variacao-lenta-dim_escola_infraestrutura" title="Permanent link">&para;</a></h2>
 <p>Cada versão é o perfil de infraestrutura de uma escola durante um intervalo
 <code>[valid_from, valid_to)</code>. A versão atual tem <code>valid_to = 'infinity'</code> e
@@ -2374,10 +2499,10 @@ apontando para a mesma, ou deixa de existir. Como a Gold é reconstruída inteir
 fatos são reconstruídos junto e não ficam com chave pendente; quem guardar chaves
 fora da Gold deve tratá-las como válidas só até a próxima construção.</p>
 <p>Consulta de um dia específico (ponto no tempo):</p>
-<div class="language-sql highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">select</span><span class="w"> </span><span class="n">itens</span><span class="w"> </span><span class="o">-&gt;&gt;</span><span class="w"> </span><span class="s1">'lab_ciencias'</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">from</span><span class="w"> </span><span class="n">gold</span><span class="p">.</span><span class="n">dim_escola_infraestrutura</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">where</span><span class="w"> </span><span class="n">co_entidade</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">53000001</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="k">and</span><span class="w"> </span><span class="n">valid_from</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="s1">'2025-04-01'</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="s1">'2025-04-01'</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">valid_to</span><span class="p">;</span>
+<div class="language-sql highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">select</span><span class="w"> </span><span class="n">itens</span><span class="w"> </span><span class="o">-&gt;&gt;</span><span class="w"> </span><span class="s1">'lab_ciencias'</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">from</span><span class="w"> </span><span class="n">gold</span><span class="p">.</span><span class="n">dim_escola_infraestrutura</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="k">where</span><span class="w"> </span><span class="n">co_entidade</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">53000001</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="k">and</span><span class="w"> </span><span class="n">valid_from</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="s1">'2025-04-01'</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="s1">'2025-04-01'</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">valid_to</span><span class="p">;</span>
 </span></code></pre></div>
 <h2 id="duas-granularidades">Duas granularidades<a class="headerlink" href="#duas-granularidades" title="Permanent link">&para;</a></h2>
 <p>O fato <strong>fino</strong> é o evento: preserva tudo, mas responder "como a escola estava no

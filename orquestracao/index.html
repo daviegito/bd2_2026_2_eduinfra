@@ -18,7 +18,7 @@
         <link rel="prev" href="../testes/">
       
       
-        <link rel="next" href="../caracterizacao/">
+        <link rel="next" href="../estrutura-do-codigo/">
       
       
         
@@ -1042,6 +1042,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2109,7 +2137,7 @@ tudo que foi executado, que pode ser acompanhado por uma interface web.</p>
 <li><strong>Gold.</strong> A Gold é construída pelo dbt, com o mesmo script do serviço
   <code>transformacao</code>, que também ingere o ENEM.</li>
 <li><strong>Testes de dados.</strong> Depois da Gold, o <code>testar_gold</code> roda os testes de
-  <code>tests/test_e3_gold.py</code>: esquema, volume, unicidade, integridade referencial,
+  <code>tests/gold/test_e3_gold.py</code>: esquema, volume, unicidade, integridade referencial,
   distribuição e domínio da situação. Ele não tem retry, porque um teste que falha
   aponta defeito na Gold, e repetir não corrige.</li>
 <li><strong>Frescor.</strong> Depois da Gold, o <code>medir_frescor</code> falha se alguma vistoria
@@ -2218,6 +2246,13 @@ medições de <a href="../transformacao/">Transformação declarativa</a>.</p>
 <td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
 <td></td>
 <td>9 de novembro de 2026</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>Caminhos de código atualizados para os pacotes de <code>src/</code> e <code>tests/</code> (issue #97)</td>
+<td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
+<td></td>
+<td>22 de novembro de 2026</td>
 </tr>
 </tbody>
 </table>

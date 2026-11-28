@@ -884,6 +884,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1973,10 +2001,10 @@ se chamava 0008 (antes da integração do manifesto ENEM).</p>
 <h2 id="testes-e-reproducao">Testes e reprodução<a class="headerlink" href="#testes-e-reproducao" title="Permanent link">&para;</a></h2>
 <p>Com as dependências do projeto já disponíveis e <code>DATABASE_URL</code> apontando para um
 PostgreSQL <strong>descartável</strong>, com <code>wal_level=logical</code> e permissão para criar bancos:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">PYTHONPATH</span><span class="o">=</span>src<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/test_datas_vistoria_integracao.py<span class="w"> </span>-q
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">PYTHONPATH</span><span class="o">=</span>src<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/origem/test_datas_vistoria_integracao.py<span class="w"> </span>-q
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">PYTHONPATH</span><span class="o">=</span>src<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>tests/test_resiliencia_cdc_integracao.py<span class="w"> </span>tests/test_eventos.py<span class="w"> </span>-q
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nv">PYTHONPATH</span><span class="o">=</span>src<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>--ignore<span class="o">=</span>tests/test_transformacao_property.py<span class="w"> </span>-q
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>tests/cdc/test_resiliencia_cdc_integracao.py<span class="w"> </span>tests/cdc/test_eventos.py<span class="w"> </span>-q
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nv">PYTHONPATH</span><span class="o">=</span>src<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>--ignore<span class="o">=</span>tests/lake/test_silver_censo_property.py<span class="w"> </span>-q
 </span></code></pre></div>
 <p>Os 26 testes específicos cobrem os dois infinitos, datas a.C., ano 10000,
 os anos 0001 e 9999, histórico anterior a 2007, a regra de evento antes do registro,

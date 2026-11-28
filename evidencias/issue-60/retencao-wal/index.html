@@ -888,6 +888,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2104,7 +2132,7 @@
 </li>
 </ul>
 <h2 id="testes">Testes<a class="headerlink" href="#testes" title="Permanent link">&para;</a></h2>
-<p><code>pytest tests --ignore=tests/test_transformacao_property.py -q</code>: <strong>201 passaram</strong>, com 11 avisos de depreciação já existentes, em 56,69 s. O arquivo opcional de Hypothesis ficou explicitamente de fora, pois a dependência não estava instalada. Os seis testes específicos de slot estão incluídos nessa contagem.</p>
+<p><code>pytest tests --ignore=tests/lake/test_silver_censo_property.py -q</code>: <strong>201 passaram</strong>, com 11 avisos de depreciação já existentes, em 56,69 s. O arquivo opcional de Hypothesis ficou explicitamente de fora, pois a dependência não estava instalada. Os seis testes específicos de slot estão incluídos nessa contagem.</p>
 <h2 id="saidas-e-amostras-das-medicoes">Saídas e amostras das medições<a class="headerlink" href="#saidas-e-amostras-das-medicoes" title="Permanent link">&para;</a></h2>
 <h3 id="sql">SQL<a class="headerlink" href="#sql" title="Permanent link">&para;</a></h3>
 <details>
@@ -6775,7 +6803,7 @@ os seis testes novos da #60.</p>
 <p>A PR #62 entrou na main durante a preparação desta PR. A branch foi atualizada
 por fast-forward e o patch reaplicado sem conflito. Na nova base, a suíte teve
 <strong>215 testes passando e uma falha</strong>, com os mesmos 11 avisos de depreciação:
-<code>tests/test_janelas_integracao.py::test_segunda_execucao_nao_reprocessa_o_que_ja_entrou</code>.
+<code>tests/cdc/test_janelas_integracao.py::test_segunda_execucao_nao_reprocessa_o_que_ja_entrou</code>.
 Os seis testes da correção foram repetidos e passaram em 2,68 s.</p>
 <p>A falha foi reproduzida também no snapshot da PR #62 sem o patch da #60
 (<code>PYTHONPATH</code> apontando para seu src): quatro testes de janelas passaram e o

@@ -890,6 +890,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2167,7 +2195,7 @@
 <h3 id="c-lote-idempotente-e-debezium-com-kafka-connectkafka-ou-redpanda">C. Lote idempotente e Debezium com Kafka Connect/Kafka ou Redpanda<a class="headerlink" href="#c-lote-idempotente-e-debezium-com-kafka-connectkafka-ou-redpanda" title="Permanent link">&para;</a></h3>
 <p>Alternativa para ampliar operações e consumidores, acrescentando serviços e monitoramento. <strong>Não foi prototipada nem medida</strong>; não se declara vantagem quantitativa sobre ela.</p>
 <h2 id="medicao">Medição<a class="headerlink" href="#medicao" title="Permanent link">&para;</a></h2>
-<p>O script <code>src/eduinfra/comparacao_ingestao.py</code> mede <strong>somente captura</strong>, sem gravação no Delta, sobre a origem do domínio com inserções de teste. Resultados registrados pela equipe em Docker Desktop/Windows: uma execução por volume; vinte leituras ociosas. A consulta incremental não tinha índice em <code>registrado_em</code>.</p>
+<p>O script <code>src/eduinfra/experimentos/comparacao_ingestao.py</code> mede <strong>somente captura</strong>, sem gravação no Delta, sobre a origem do domínio com inserções de teste. Resultados registrados pela equipe em Docker Desktop/Windows: uma execução por volume; vinte leituras ociosas. A consulta incremental não tinha índice em <code>registrado_em</code>.</p>
 <table>
 <thead>
 <tr>
@@ -2253,6 +2281,13 @@
 <td><a href="https://github.com/Pedrovargas10">Pedro Vargas</a></td>
 <td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
 <td>18 de outubro de 2026</td>
+</tr>
+<tr>
+<td>1.1</td>
+<td>Caminhos de código atualizados para os pacotes de <code>src/</code> e <code>tests/</code> (issue #97)</td>
+<td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
+<td></td>
+<td>22 de novembro de 2026</td>
 </tr>
 </tbody>
 </table>

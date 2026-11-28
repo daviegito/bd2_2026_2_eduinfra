@@ -890,6 +890,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2186,10 +2214,10 @@ Um consumidor próprio, em Python, lê o slot lógico <code>eduinfra_cdc</code> 
 <ol>
 <li><code>pg_logical_slot_peek_binary_changes</code> devolve as transações pendentes sem
    consumi-las.</li>
-<li><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/src/eduinfra/pgoutput.py">pgoutput.py</a> decodifica as mensagens Begin,
+<li><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/src/eduinfra/cdc/pgoutput.py">pgoutput.py</a> decodifica as mensagens Begin,
    Relation, Insert, Update, Delete, Truncate e Commit, conforme o
    <a href="https://www.postgresql.org/docs/16/protocol-logicalrep-message-formats.html">formato do protocolo</a>.</li>
-<li><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/src/eduinfra/fluxo_cdc.py">fluxo_cdc.py</a> enriquece cada item com o
+<li><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/src/eduinfra/cdc/fluxo_cdc.py">fluxo_cdc.py</a> enriquece cada item com o
    cabeçalho da vistoria (escola, UF, <code>ocorrido_em</code>, <code>registrado_em</code>) e grava na
    tabela Delta <code>eventos_vistoria</code> por <code>merge</code>, inserindo só chaves novas. O item
    que não converte e o desvio do insert-only vão para a tabela Delta
@@ -2268,7 +2296,7 @@ desenvolvimento.</p>
 <li><code>max_slot_wal_keep_size=1GB</code> no serviço <code>banco</code>. Passando disso, o slot é
   invalidado (<code>wal_status = lost</code>) em vez de encher o disco, e a tabela Delta
   precisa ser refeita com <code>publicar-analitico --forcar</code>.</li>
-<li><code>estado_do_slot</code> em <a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/src/eduinfra/cdc.py">cdc.py</a> lê <code>wal_status</code>, o atraso
+<li><code>estado_do_slot</code> em <a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/src/eduinfra/cdc/replicacao.py">replicacao.py</a> lê <code>wal_status</code>, o atraso
   em bytes e o WAL retido, e a demonstração imprime o atraso a cada etapa.</li>
 </ul>
 <p>O <a href="https://debezium.io/documentation/reference/stable/connectors/postgresql.html">Debezium</a>
@@ -2409,6 +2437,13 @@ se surgir um segundo consumidor do mesmo fluxo, ou se o atraso do slot passar de
 <td></td>
 <td>31 de outubro de 2026</td>
 </tr>
+<tr>
+<td>1.3</td>
+<td>Caminhos de código atualizados para os pacotes de <code>src/</code> e <code>tests/</code> (issue #97)</td>
+<td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
+<td></td>
+<td>22 de novembro de 2026</td>
+</tr>
 </tbody>
 </table>
 <h2 id="avanco-seguro-em-passadas-vazias-issue-60">Avanço seguro em passadas vazias (issue #60)<a class="headerlink" href="#avanco-seguro-em-passadas-vazias-issue-60" title="Permanent link">&para;</a></h2>
@@ -2445,7 +2480,7 @@ remover ou recriar um slot silenciosamente.</p>
 <h3 id="reproduzir-os-testes">Reproduzir os testes<a class="headerlink" href="#reproduzir-os-testes" title="Permanent link">&para;</a></h3>
 <p>Com <code>DATABASE_URL</code> apontando para um PostgreSQL de testes com <code>wal_level=logical</code>
 e permissão de criação de bancos:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/test_slot_ocioso_integracao.py<span class="w"> </span>-q
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/cdc/test_slot_ocioso_integracao.py<span class="w"> </span>-q
 </span></code></pre></div>
 <p>Os testes criam bancos e slots descartáveis. Cobrem avanço após escrita fora da
 publicação, avanço de <code>restart_lsn</code> após checkpoint, commit entre captura e

@@ -890,6 +890,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2315,7 +2343,7 @@
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>medir-cdc<span class="w"> </span>--repeticoes<span class="w"> </span><span class="m">30</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>auditar-cdc
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>docs/evidencias/metricas-cdc/falhas_depois_da_mudanca.py
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/test_resiliencia_cdc_integracao.py<span class="w"> </span>-q
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/cdc/test_resiliencia_cdc_integracao.py<span class="w"> </span>-q
 </span></code></pre></div>
 <h2 id="decisao">Decisão<a class="headerlink" href="#decisao" title="Permanent link">&para;</a></h2>
 <p>Escolhemos B, com estas regras:</p>
@@ -2435,6 +2463,13 @@ declarada pelo executor e não substitui controle de acesso.</p>
 <td><a href="https://github.com/Pedrovargas10">Pedro Vargas</a></td>
 <td>Pendente</td>
 <td>10 de novembro de 2026</td>
+</tr>
+<tr>
+<td>1.5</td>
+<td>Caminhos de código atualizados para os pacotes de <code>src/</code> e <code>tests/</code> (issue #97)</td>
+<td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
+<td></td>
+<td>22 de novembro de 2026</td>
 </tr>
 </tbody>
 </table>

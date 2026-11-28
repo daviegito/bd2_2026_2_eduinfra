@@ -890,6 +890,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2200,9 +2228,9 @@
 <h2 id="medicao">Medição<a class="headerlink" href="#medicao" title="Permanent link">&para;</a></h2>
 <p>Censo 2024 real, com as respostas conferidas entre as variantes. Ambiente: Linux no WSL2, 8 CPUs, 3,8 GB de memória, disco local, DuckDB 1.5.5, <code>deltalake</code> 1.6.6, PyIceberg 0.12.0, medianas de 15 repetições intercaladas, em 2 de novembro de 2026. Os tempos oscilam entre rodadas; contagens e tamanhos se repetem.</p>
 <p>Como reproduzir, em Linux e com a Silver gerada:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--with<span class="w"> </span><span class="s1">'pyiceberg[sql-sqlite,pyarrow]==0.12.0'</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>eduinfra.comparacao_formato_tabela<span class="w"> </span>dados/silver<span class="w"> </span>--repeticoes<span class="w"> </span><span class="m">15</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uv<span class="w"> </span>run<span class="w"> </span>--with<span class="w"> </span><span class="s1">'pyiceberg[sql-sqlite,pyarrow]==0.12.0'</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>eduinfra.comparacao_falha_tabela<span class="w"> </span>dados/silver
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>eduinfra.comparacao_leitor_delta<span class="w"> </span>dados/silver<span class="w"> </span>--repeticoes<span class="w"> </span><span class="m">15</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--with<span class="w"> </span><span class="s1">'pyiceberg[sql-sqlite,pyarrow]==0.12.0'</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>eduinfra.experimentos.comparacao_formato_tabela<span class="w"> </span>dados/silver<span class="w"> </span>--repeticoes<span class="w"> </span><span class="m">15</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uv<span class="w"> </span>run<span class="w"> </span>--with<span class="w"> </span><span class="s1">'pyiceberg[sql-sqlite,pyarrow]==0.12.0'</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>eduinfra.experimentos.comparacao_falha_tabela<span class="w"> </span>dados/silver
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>eduinfra.experimentos.comparacao_leitor_delta<span class="w"> </span>dados/silver<span class="w"> </span>--repeticoes<span class="w"> </span><span class="m">15</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -2366,7 +2394,7 @@
 <tbody>
 <tr>
 <td>#45 e #48 fecharem sem a transformação ler essas tabelas</td>
-<td>Disparou para a <code>warehouse/vistoria_item</code>. As duas issues fecharam, e o <code>fontes_transformacao.py</code> copia para a Gold a Silver em Parquet e a <code>eventos_vistoria</code> em Delta. A <code>vistoria_item</code> continua gravada pelo <code>publicar-analitica</code> em toda execução do <code>tudo</code>, e só a conferência de contagem desse comando lê a tabela.</td>
+<td>Disparou para a <code>warehouse/vistoria_item</code>. As duas issues fecharam, e o <code>fontes_dbt.py</code> (antes <code>fontes_transformacao.py</code>) copia para a Gold a Silver em Parquet e a <code>eventos_vistoria</code> em Delta. A <code>vistoria_item</code> continua gravada pelo <code>publicar-analitica</code> em toda execução do <code>tudo</code>, e só a conferência de contagem desse comando lê a tabela.</td>
 </tr>
 <tr>
 <td>Consulta de painel acima de 5 s</td>
@@ -2393,9 +2421,9 @@
 <p>Com o primeiro gatilho disparado, a <code>vistoria_item</code> cobra a gravação Delta em toda carga sem dar retorno na Gold. A Squad tem duas saídas, tirar a tabela do <code>tudo</code> e deixar a Silver como única cópia dos itens, ou dar a ela um consumidor na E4. A decisão para a <code>eventos_vistoria</code> continua de pé, e o custo que falta pagar é agendar a compactação dela.</p>
 <h2 id="evidencias">Evidências<a class="headerlink" href="#evidencias" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>src/eduinfra/formatos_de_tabela.py</code>, <code>comparacao_formato_tabela.py</code>, <code>comparacao_falha_tabela.py</code> e <code>comparacao_leitor_delta.py</code>, com testes em <code>tests/test_formatos_de_tabela.py</code>.</li>
+<li><code>src/eduinfra/experimentos/formatos_de_tabela.py</code>, <code>comparacao_formato_tabela.py</code>, <code>comparacao_falha_tabela.py</code> e <code>comparacao_leitor_delta.py</code>, com testes em <code>tests/experimentos/test_formatos_de_tabela.py</code>.</li>
 <li><a href="../../camada-analitica/">Camada analítica</a> e <a href="../../serializacao-compressao/">serialização e compressão</a>. O CSV de 116,4 MB citado nesta última é anterior à coluna <code>ano_censo</code> na Silver.</li>
-<li><a href="../../cdc-e-semantica-de-entrega/">CDC e semântica de entrega</a>, <a href="../../modelo-analitico/">modelo analítico</a> e <code>src/eduinfra/fontes_transformacao.py</code>, que copia a Silver e a <code>eventos_vistoria</code> para a Gold.</li>
+<li><a href="../../cdc-e-semantica-de-entrega/">CDC e semântica de entrega</a>, <a href="../../modelo-analitico/">modelo analítico</a> e <code>src/eduinfra/gold/fontes_dbt.py</code>, que copia a Silver e a <code>eventos_vistoria</code> para a Gold.</li>
 </ul>
 <h2 id="historico-de-versoes">Histórico de Versões<a class="headerlink" href="#historico-de-versoes" title="Permanent link">&para;</a></h2>
 <table>

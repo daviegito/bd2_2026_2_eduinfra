@@ -1030,6 +1030,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2086,7 +2114,7 @@ removem bancos próprios e precisam de permissão para isso.</p>
 populada. O comando para executar todos os testes é <code>uv run pytest -q -rs</code>,
 respeitando os mesmos pré-requisitos e a pausa do consumidor.</p>
 <p>Para verificar o sistema contra defeitos de dados sujos nas tabelas da camada Gold, execute o script interativo de demonstração:</p>
-<p><div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--entrypoint<span class="w"> </span>uv<span class="w"> </span>carga<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>tests/rodar_demonstracao.py
+<p><div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--entrypoint<span class="w"> </span>uv<span class="w"> </span>carga<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>tests/gold/rodar_demonstracao.py
 </span></code></pre></div>
 O script injetará dados fora do domínio esperado (ERRO_DE_DOMINIO), comprovará que a auditoria quebra a pipeline detectando o erro e, em seguida, fará o rollback automático.</p>
 <h2 id="testes-por-funcionalidade">Testes por funcionalidade<a class="headerlink" href="#testes-por-funcionalidade" title="Permanent link">&para;</a></h2>
@@ -2100,55 +2128,59 @@ O script injetará dados fora do domínio esperado (ERRO_DE_DOMINIO), comprovar�
 <tbody>
 <tr>
 <td>Ingestão e recuperação da Silver</td>
-<td><code>tests/test_ingestao.py</code></td>
+<td><code>tests/ingestao/test_censo.py</code></td>
 </tr>
 <tr>
 <td>ENEM: agregação, cobertura e ingestão idempotente</td>
-<td><code>tests/test_enem.py</code>, <code>tests/test_ingestao_enem.py</code></td>
+<td><code>tests/lake/test_silver_enem.py</code>, <code>tests/ingestao/test_enem.py</code></td>
 </tr>
 <tr>
 <td>CDC e reentrega</td>
-<td><code>tests/test_pgoutput.py</code>, <code>tests/test_fluxo_cdc.py</code>, <code>tests/test_fluxo_cdc_integracao.py</code></td>
+<td><code>tests/cdc/test_pgoutput.py</code>, <code>tests/cdc/test_fluxo_cdc.py</code>, <code>tests/cdc/test_fluxo_cdc_integracao.py</code></td>
 </tr>
 <tr>
 <td>Métricas do CDC</td>
-<td><code>tests/test_telemetria_cdc.py</code>, <code>tests/test_auditoria_cdc.py</code>, <code>tests/test_comparacao_latencia.py</code>, <code>tests/test_comparacao_latencia_integracao.py</code></td>
+<td><code>tests/cdc/test_telemetria_cdc.py</code>, <code>tests/cdc/test_auditoria_cdc.py</code>, <code>tests/experimentos/test_comparacao_latencia.py</code>, <code>tests/experimentos/test_comparacao_latencia_integracao.py</code></td>
 </tr>
 <tr>
 <td>Fila de erros e desvio de esquema</td>
-<td><code>tests/test_contrato_cdc.py</code>, <code>tests/test_resiliencia_cdc_integracao.py</code></td>
+<td><code>tests/cdc/test_contrato_cdc.py</code>, <code>tests/cdc/test_resiliencia_cdc_integracao.py</code></td>
 </tr>
 <tr>
 <td>Consulta otimizada</td>
-<td><code>tests/test_otimizacao_consulta.py</code>, <code>tests/test_otimizacao_consulta_integracao.py</code></td>
+<td><code>tests/experimentos/test_otimizacao_consulta.py</code>, <code>tests/experimentos/test_otimizacao_consulta_integracao.py</code></td>
 </tr>
 <tr>
 <td>Eventos e deduplicação</td>
-<td><code>tests/test_eventos.py</code></td>
+<td><code>tests/cdc/test_eventos.py</code></td>
 </tr>
 <tr>
 <td>Janelas e atraso</td>
-<td><code>tests/test_janelas.py</code>, <code>tests/test_janelas_integracao.py</code></td>
+<td><code>tests/cdc/test_janelas.py</code>, <code>tests/cdc/test_janelas_integracao.py</code></td>
 </tr>
 <tr>
 <td>Fonte única de eventos: mesmo evento pelos dois caminhos, evento atrasado e Gold lendo a fonte</td>
-<td><code>tests/test_fonte_de_eventos.py</code>, <code>tests/test_fonte_de_eventos_integracao.py</code>, <code>tests/test_modelo_analitico.py</code></td>
+<td><code>tests/cdc/test_fonte_de_eventos.py</code>, <code>tests/cdc/test_fonte_de_eventos_integracao.py</code>, <code>tests/experimentos/test_modelo_analitico.py</code></td>
 </tr>
 <tr>
 <td>Camada analítica</td>
-<td><code>tests/test_camada_analitica.py</code></td>
+<td><code>tests/lake/test_camada_analitica.py</code></td>
 </tr>
 <tr>
 <td>Compressão</td>
-<td><code>tests/test_comparacao_compressao.py</code></td>
+<td><code>tests/experimentos/test_comparacao_compressao.py</code></td>
 </tr>
 <tr>
 <td>Parquet puro, Delta e Iceberg (ADR 0003)</td>
-<td><code>tests/test_formatos_de_tabela.py</code>; os casos de Iceberg são ignorados sem o PyIceberg ou no Windows</td>
+<td><code>tests/experimentos/test_formatos_de_tabela.py</code>; os casos de Iceberg são ignorados sem o PyIceberg ou no Windows</td>
 </tr>
 <tr>
 <td>Histórico insert-only</td>
-<td><code>tests/test_insert_only.py</code></td>
+<td><code>tests/origem/test_insert_only.py</code></td>
+</tr>
+<tr>
+<td>Anonimização do técnico (LGPD)</td>
+<td><code>tests/origem/test_anonimizacao_integracao.py</code></td>
 </tr>
 <tr>
 <td>Definições de métricas</td>
@@ -2156,14 +2188,26 @@ O script injetará dados fora do domínio esperado (ERRO_DE_DOMINIO), comprovar�
 </tr>
 <tr>
 <td>Frescor e SLA da Gold</td>
-<td><code>tests/test_frescor.py</code>, <code>tests/test_frescor_integracao.py</code> (exige <code>construir-gold</code> antes)</td>
+<td><code>tests/gold/test_frescor.py</code>, <code>tests/gold/test_frescor_integracao.py</code> (exige <code>construir-gold</code> antes)</td>
+</tr>
+<tr>
+<td>Tabelas de consumo da Gold, construídas pelo dbt com 60 escolas de resultado conhecido</td>
+<td><code>tests/gold/test_gestao_dbt.py</code></td>
+</tr>
+<tr>
+<td>Painel lendo só a Gold de consumo, frases geradas e proteção contra script no JSON</td>
+<td><code>tests/consumo/test_painel.py</code></td>
+</tr>
+<tr>
+<td>Comandos da CLI, dependência entre pacotes e caminhos citados nos documentos</td>
+<td><code>tests/test_cli.py</code>, <code>tests/test_estrutura_do_codigo.py</code>, <code>tests/test_verificar_caminhos.py</code></td>
 </tr>
 </tbody>
 </table>
 <h2 id="verificacoes-opcionais">Verificações opcionais<a class="headerlink" href="#verificacoes-opcionais" title="Permanent link">&para;</a></h2>
 <p>Para testes baseados em propriedades e fuzzing, instale os extras:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>--extra<span class="w"> </span>dev_extra
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>tests/fuzz_example_atheris.py
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>tests/lake/fuzz_example_atheris.py
 </span></code></pre></div>
 <p>O fuzzing executa continuamente até ser interrompido. Ele complementa a suíte;
 não é pré-requisito para consultar a documentação ou executar o projeto.</p>
