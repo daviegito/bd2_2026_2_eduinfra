@@ -63,6 +63,8 @@ nav:
       - Modelo analítico: modelo-analitico.md
       - Métricas: metricas.md
       - LGPD: lgpd.md
+      - Catálogo e linhagem: linhagem.md
+      - Catálogo do dbt: dbt/index.html
       - Fontes, equipe e entregas: projeto.md
   - Execução:
       - Como executar e demonstrar: execucao.md

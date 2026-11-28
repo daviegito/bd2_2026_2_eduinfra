@@ -18,10 +18,20 @@ models:
     data_tests:
     - not_null
   - name: rede
+    description: Dependência administrativa da escola, de dim_escola.rede, que traduz o TP_DEPENDENCIA do
+      Censo Escolar (1 federal, 2 estadual, 3 municipal, 4 privada). Linhagem em docs/linhagem.md.
     data_tests:
     - accepted_values:
         arguments:
           values: [federal, estadual, municipal, privada]
+  - name: media_geral
+    description: Média simples, entre os participantes com as cinco notas válidas, da média das quatro provas
+      objetivas e da redação, calculada na Silver do ENEM a partir de RESULTADOS_AAAA.csv. Nula quando nenhum
+      participante tem as cinco notas. Linhagem em docs/linhagem.md.
+  - name: lab_ciencias
+    description: Situação do laboratório de ciências na data de referência da infraestrutura, do perfil vigente
+      em dim_escola_infraestrutura. Vem do IN_LABORATORIO_CIENCIAS do Censo Escolar; sem resposta vira
+      nao_informado. Linhagem em docs/linhagem.md.
   - name: faixa_desempenho
     description: alto é o quinto de maior média geral dentro da rede, baixo é o de menor; sem_nota quando a
       escola não tem média geral válida.
