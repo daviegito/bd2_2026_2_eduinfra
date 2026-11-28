@@ -69,14 +69,14 @@ O script injetará dados fora do domínio esperado (ERRO_DE_DOMINIO), comprovar�
 | Fonte única de eventos: mesmo evento pelos dois caminhos, evento atrasado e Gold lendo a fonte | `tests/cdc/test_fonte_de_eventos.py`, `tests/cdc/test_fonte_de_eventos_integracao.py`, `tests/experimentos/test_modelo_analitico.py` |
 | Camada analítica | `tests/lake/test_camada_analitica.py` |
 | Compressão | `tests/experimentos/test_comparacao_compressao.py` |
-| Histórico insert-only | `tests/origem/test_insert_only.py` |
 | Parquet puro, Delta e Iceberg (ADR 0003) | `tests/experimentos/test_formatos_de_tabela.py`; os casos de Iceberg são ignorados sem o PyIceberg ou no Windows |
+| Histórico insert-only | `tests/origem/test_insert_only.py` |
+| Anonimização do técnico (LGPD) | `tests/origem/test_anonimizacao_integracao.py` |
 | Definições de métricas  | `tests/test_metricas.py` |
 | Frescor e SLA da Gold | `tests/gold/test_frescor.py`, `tests/gold/test_frescor_integracao.py` (exige `construir-gold` antes) |
 | Tabelas de consumo da Gold, construídas pelo dbt com 60 escolas de resultado conhecido | `tests/gold/test_gestao_dbt.py` |
 | Painel lendo só a Gold de consumo, frases geradas e proteção contra script no JSON | `tests/consumo/test_painel.py` |
 | Papéis, RLS por UF e recorte de coluna | `tests/seguranca/test_controle_de_acesso.py` |
-| Anonimização de dados pessoais sem alterar vistorias | `tests/origem/test_anonimizacao_integracao.py` |
 | Comandos da CLI, dependência entre pacotes e caminhos citados nos documentos | `tests/test_cli.py`, `tests/test_estrutura_do_codigo.py`, `tests/test_verificar_caminhos.py` |
 
 ## Verificações opcionais
@@ -124,3 +124,15 @@ as revisões, os hashes, os testes mantidos e os limites dessa amostra.
 
 Isso não substitui o workflow de suíte geral solicitado na #99. O cache e seu
 bind em `/dados/bruto` são habilitados apenas pelo override `docker-compose.ci.yml`.
+
+## Contrato semântico da E4 no CI
+
+O workflow de documentação também executa o job `Validar contrato semântico e
+papéis`, com PostgreSQL descartável e dados sintéticos. Ele roda
+`tests/test_semantica.py`, `tests/test_semantica_cli.py`, `tests/test_metricas.py`
+e `tests/test_orquestrador.py`. Inclui integração com o snapshot da migração 0010
+do #110 e falha se algum desses testes for ignorado. A preparação e os comandos
+locais estão na [bancada da #83](evidencias/issue-83/README.md).
+
+Esse job não substitui a construção da Gold com as fontes reais no outro job nem
+a suíte geral da #99. Node e Hypothesis continuam pendências dessa suíte geral.

@@ -6,12 +6,16 @@ from alembic import command
 from alembic.config import Config
 
 from eduinfra.nucleo.configuracao import Configuracao
+from eduinfra.origem import anonimizacao
 
 log = logging.getLogger(__name__)
 
 
 def migrar(opcoes: argparse.Namespace, configuracao: Configuracao) -> int:
     command.upgrade(_alembic(configuracao), opcoes.revisao)
+    from eduinfra import semantica
+
+    semantica.preparar_acesso(configuracao.dsn_admin or configuracao.dsn)
     return 0
 
 
@@ -28,8 +32,6 @@ def gerar_amostra(opcoes: argparse.Namespace, configuracao: Configuracao) -> int
 
 
 def anonimizar_tecnico(opcoes: argparse.Namespace, configuracao: Configuracao) -> int:
-    from eduinfra.origem import anonimizacao
-
     if not configuracao.dsn_admin:
         log.error(
             "DATABASE_URL_ADMIN não definida; a anonimização altera dados pessoais "

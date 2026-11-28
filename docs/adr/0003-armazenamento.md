@@ -41,9 +41,9 @@ Censo 2024 real, com as respostas conferidas entre as variantes. Ambiente: Linux
 Como reproduzir, em Linux e com a Silver gerada:
 
 ```bash
-uv run --with 'pyiceberg[sql-sqlite,pyarrow]==0.12.0' python -m eduinfra.comparacao_formato_tabela dados/silver --repeticoes 15
-uv run --with 'pyiceberg[sql-sqlite,pyarrow]==0.12.0' python -m eduinfra.comparacao_falha_tabela dados/silver
-uv run python -m eduinfra.comparacao_leitor_delta dados/silver --repeticoes 15
+uv run --with 'pyiceberg[sql-sqlite,pyarrow]==0.12.0' python -m eduinfra.experimentos.comparacao_formato_tabela dados/silver --repeticoes 15
+uv run --with 'pyiceberg[sql-sqlite,pyarrow]==0.12.0' python -m eduinfra.experimentos.comparacao_falha_tabela dados/silver
+uv run python -m eduinfra.experimentos.comparacao_leitor_delta dados/silver --repeticoes 15
 ```
 
 | Métrica | A. Parquet puro | B. Delta | C. Iceberg |
@@ -115,7 +115,7 @@ Depois da E3, conferimos cada gatilho contra o código da main. A Gold passou a 
 
 | Gatilho | Situação em 24/11 |
 | --- | --- |
-| #45 e #48 fecharem sem a transformação ler essas tabelas | Disparou para a `warehouse/vistoria_item`. As duas issues fecharam, e o `fontes_transformacao.py` copia para a Gold a Silver em Parquet e a `eventos_vistoria` em Delta. A `vistoria_item` continua gravada pelo `publicar-analitica` em toda execução do `tudo`, e só a conferência de contagem desse comando lê a tabela. |
+| #45 e #48 fecharem sem a transformação ler essas tabelas | Disparou para a `warehouse/vistoria_item`. As duas issues fecharam, e o `fontes_dbt.py` (antes `fontes_transformacao.py`) copia para a Gold a Silver em Parquet e a `eventos_vistoria` em Delta. A `vistoria_item` continua gravada pelo `publicar-analitica` em toda execução do `tudo`, e só a conferência de contagem desse comando lê a tabela. |
 | Consulta de painel acima de 5 s | Deixou de medir esta decisão, porque o painel lê a Gold no PostgreSQL e não o lake. |
 | Mais de 500 arquivos sem compactação agendada, 128 MB por arquivo ou 1 GB por UF | Não medido nesta revisão. A compactação continua sem agendamento, porque nem o orquestrador da #50 nem o consumidor do CDC a chamam. A `eventos_vistoria` recebe um commit a cada passada do CDC com transação nova e é a tabela com mais chance de passar dos 500 arquivos. |
 | Ferramenta da E3 ou da E4 que só leia Iceberg | Não disparou na E3. O dbt lê o PostgreSQL, e a cópia para a Gold usa `deltalake` e DuckDB. |

@@ -31,6 +31,8 @@ class Configuracao:
     dsn_cdc: str | None = None
     # Papel de bancada do CDC (replicação sem ser o consumidor de rotina).
     dsn_cdc_bancada: str | None = None
+    # Leitura das métricas pelo papel de análise (issue #83).
+    dsn_analise: str | None = None
 
 
 def carregar_configuracao() -> Configuracao:
@@ -56,4 +58,5 @@ def carregar_configuracao() -> Configuracao:
         dsn_orquestrador=os.environ.get("DATABASE_URL_ORQUESTRADOR"),
         dsn_cdc=os.environ.get("DATABASE_URL_CDC"),
         dsn_cdc_bancada=os.environ.get("DATABASE_URL_CDC_BANCADA"),
+        dsn_analise=os.environ.get("DATABASE_URL_ANALISE"),
     )

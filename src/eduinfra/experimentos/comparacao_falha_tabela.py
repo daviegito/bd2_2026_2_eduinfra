@@ -4,7 +4,7 @@ Mata o processo gravador em pontos diferentes da gravação e confere a tabela d
 em seguida, consulta a tabela sem parar enquanto ela recebe lotes e é compactada.
 Issue #4; resultados no ADR 0003. Rode em Linux, com a Silver já gerada:
 
-    uv run --with 'pyiceberg[sql-sqlite,pyarrow]==0.12.0' python -m eduinfra.comparacao_falha_tabela dados/silver
+    uv run --with 'pyiceberg[sql-sqlite,pyarrow]==0.12.0' python -m eduinfra.experimentos.comparacao_falha_tabela dados/silver
 """
 
 import argparse

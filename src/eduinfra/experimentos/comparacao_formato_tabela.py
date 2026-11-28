@@ -4,7 +4,7 @@ Mede o que a camada analítica faz de fato: carga anual, gravações pequenas do
 compactação, reentrega idempotente e leitura pelo DuckDB. Issue #4; resultados no
 ADR 0003. Rode em Linux, com a Silver já gerada:
 
-    uv run --with 'pyiceberg[sql-sqlite,pyarrow]==0.12.0' python -m eduinfra.comparacao_formato_tabela dados/silver --repeticoes 15
+    uv run --with 'pyiceberg[sql-sqlite,pyarrow]==0.12.0' python -m eduinfra.experimentos.comparacao_formato_tabela dados/silver --repeticoes 15
 """
 
 import argparse

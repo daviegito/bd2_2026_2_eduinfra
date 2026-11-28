@@ -4,7 +4,7 @@ Separa o custo de ler o log do Delta do efeito do gravador, e mostra a partir de
 arquivos as estatísticas do log compensam esse custo. Issue #4; resultados no ADR 0003.
 Rode com a Silver já gerada; este comando não precisa do PyIceberg:
 
-    uv run python -m eduinfra.comparacao_leitor_delta dados/silver --repeticoes 15
+    uv run python -m eduinfra.experimentos.comparacao_leitor_delta dados/silver --repeticoes 15
 """
 
 import argparse

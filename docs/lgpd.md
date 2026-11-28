@@ -138,7 +138,7 @@ por escola (`CO_ESCOLA` = `CO_ENTIDADE`, [ENEM e junção com o Censo](enem.md))
   `RESULTADOS`. Assim, o perfil socioeconômico do aluno (sexo, idade, cor/raça,
   renda) nunca é ligado à escola nem às notas.
 - **Nada no grão da pessoa a partir da Silver.** A Silver do ENEM já sai agregada
-  por escola (`src/eduinfra/ingestao/enem.py`). Nenhuma camada a partir dela tem uma
+  por escola (`src/eduinfra/lake/silver_enem.py`). Nenhuma camada a partir dela tem uma
   linha por inscrito.
 - **Supressão no painel.** O painel suprime a média de qualquer grupo com menos
   de 10 escolas com nota válida, inclusive depois de filtrar (`MINIMO_ESCOLAS`
