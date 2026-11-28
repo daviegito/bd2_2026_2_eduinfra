@@ -25,9 +25,10 @@ tem seção de gatilhos e fica fora desta revisão.
 
 Dois gatilhos dispararam:
 
-- No ADR 0004, o atraso do slot passou de 100 MB durante a construção da Gold. A
-  correção foi operacional, e a decisão de manter o consumidor próprio não foi
-  reaberta.
+- No ADR 0004, o atraso do slot passou de 100 MB durante a construção nacional da
+  Gold, que roda todo dia às 3h. Fora da construção, em regime contínuo, não há
+  medição acima do limite. A correção foi operacional, e a decisão de manter o
+  consumidor próprio não foi reaberta.
 - No ADR 0003, a `warehouse/vistoria_item` continua sendo gravada sem consumidor na
   Gold. A decisão está com a Squad.
 
@@ -60,7 +61,7 @@ Esta tabela resume aquela revisão.
 
 | Gatilho | Disparou? | Evidência | O que foi feito |
 | --- | --- | --- | --- |
-| `UPDATE`/`DELETE` na origem, segundo consumidor do fluxo ou atraso do slot acima de 100 MB em operação normal | **Sim, no atraso do slot** | Com o Censo nacional, a construção da Gold reteve cerca de 940 MiB no caminho SQL e cerca de 1.142 MiB no caminho dbt ([issue #60](../evidencias/issue-60/retencao-wal.md)). Depois de religar o consumidor, a primeira passada encontrou 222 MB de WAL acumulado ([métricas do CDC](../metricas-cdc.md)). `UPDATE`/`DELETE` seguem bloqueados pelas triggers do ADR 0001, e não há segundo consumidor | A PR #66 passou a avançar o slot ocioso e fixou `max_slot_wal_keep_size` em 2 GB. O consumidor próprio continuou; a troca de consumidor não foi reavaliada |
+| `UPDATE`/`DELETE` na origem, segundo consumidor do fluxo ou atraso do slot acima de 100 MB em operação normal | **Sim, no atraso do slot, durante a construção da Gold** | O excesso foi medido na construção, não em regime contínuo: com o Censo nacional, a construção reteve cerca de 940 MiB no caminho SQL e cerca de 1.142 MiB no caminho dbt ([issue #60](../evidencias/issue-60/retencao-wal.md)). Depois de religar o consumidor, a primeira passada encontrou 222 MB de WAL acumulado, que é efeito da parada e não do fluxo normal ([métricas do CDC](../metricas-cdc.md)). Depois da construção, o slot voltou a 4 MB em duas passadas do consumidor ([ADR 0008](0008-fonte-canonica-de-eventos.md)), e não há medição acima de 100 MB fora desses dois casos. `UPDATE`/`DELETE` seguem bloqueados pelas triggers do ADR 0001, e não há segundo consumidor | A PR #66 passou a avançar o slot ocioso e fixou `max_slot_wal_keep_size` em 2 GB. O consumidor próprio continuou; a troca de consumidor não foi reavaliada |
 | Reprocessamento de janela acima de 1 minuto ou de 1 GB de memória | Não, no tempo; memória não medida | A primeira reconciliação do mês com 3.078.105 linhas levou 18,6 s, e a seguinte 5,4 s ([dado atrasado](../dado-atrasado.md)) | Nada |
 | Eventos fora dos sete dias acima de 5% em um mês | Não medido | Só há o caso da demonstração (`demonstrar-atraso`), com eventos sintéticos | Nada; não há operação real que gere a taxa |
 
@@ -112,3 +113,4 @@ entram nesta tabela quando a PR for mergeada.
 | Versão | Descrição | Autor | Revisão | Data |
 | --- | --- | --- | --- | --- |
 | 1.0 | Revisão dos gatilhos dos ADRs 0001, 0003, 0004, 0005, 0007 e 0008 no fim da E4 | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 28 de novembro de 2026 |
+| 1.1 | Deixa claro que o gatilho do slot do ADR 0004 disparou durante a construção da Gold, não em regime contínuo | [Gabriel Lopes de Amorim](https://github.com/BrzGab) | [Davi Coelho](https://github.com/daviegito) | 28 de novembro de 2026 |
