@@ -396,8 +396,8 @@ def _conceder_leitura_gold(conexao: psycopg.Connection) -> None:
 
     ``construir-gold`` recria ``gold``; o dono (papel de transformação) devolve
     USAGE e SELECT à carga, ao painel e à análise para não depender de rodar a
-    migração de novo. Em bases anteriores à 0010 os papéis não existem e o bloco
-    é ignorado.
+    migração de novo. A opção nula exige a migração 0010: os papéis são criados
+    por ela e o ``set local role eduinfra_dbt`` depende do seu dono em ``gold``.
     """
     for papel in ("eduinfra_carga", "eduinfra_painel", "eduinfra_analise"):
         if conexao.execute("select 1 from pg_roles where rolname = %s", (papel,)).fetchone():

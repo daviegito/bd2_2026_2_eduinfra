@@ -4,6 +4,17 @@ Execute os comandos na raiz do repositório. Os testes sem banco e os testes de
 integração têm pré-requisitos diferentes; uma execução com testes ignorados não
 comprova o funcionamento completo da integração.
 
+## O que roda no CI
+
+| Workflow | Quando | O que executa |
+| --- | --- | --- |
+| `testes.yml` | todo pull request e push na `main` | `uv run pytest -m "not integracao" -q -rs`, com Node 22; os dez testes do painel rodam sem skips |
+| `caminhos.yml` | todo pull request e push na `main` | `scripts/verificar_caminhos.py`, que acusa caminhos de código citados e inexistentes |
+| `docs.yml` | mudanças em documentação, painel, dbt, CLI e workflows | integração em Docker com PostgreSQL: migração, papéis, CDC, Gold/dbt, painel real, controle de acesso e contrato semântico |
+
+Os testes de integração continuam locais (ou no job de documentação, com banco
+descartável); o `testes.yml` não sobe PostgreSQL.
+
 ## Preparar as dependências
 
 Com Python e [uv](https://docs.astral.sh/uv/) disponíveis:
@@ -122,8 +133,9 @@ sendo executados sobre banco novo. A comparação remota registrou
 16 min 14 s sem reaproveitamento e 5 min 29 s com cache; o relatório documenta
 as revisões, os hashes, os testes mantidos e os limites dessa amostra.
 
-Isso não substitui o workflow de suíte geral solicitado na #99. O cache e seu
-bind em `/dados/bruto` são habilitados apenas pelo override `docker-compose.ci.yml`.
+Isso não substitui o `testes.yml`, que roda a suíte geral em todo pull request.
+O cache e seu bind em `/dados/bruto` são habilitados apenas pelo override
+`docker-compose.ci.yml`.
 
 ## Contrato semântico da E4 no CI
 
@@ -135,4 +147,5 @@ do #110 e falha se algum desses testes for ignorado. A preparação e os comando
 locais estão na [bancada da #83](evidencias/issue-83/README.md).
 
 Esse job não substitui a construção da Gold com as fontes reais no outro job nem
-a suíte geral da #99. Node e Hypothesis continuam pendências dessa suíte geral.
+a suíte geral do `testes.yml`, que já inclui Node e o prazo declarado do teste de
+propriedade da Silver.

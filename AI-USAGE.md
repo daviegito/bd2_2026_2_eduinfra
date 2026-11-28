@@ -1053,3 +1053,20 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   subtestes; `scripts/verificar_caminhos.py` sem acusação. Testes de integração e CI remoto não refeitos
   nesta etapa.
 - **Quem revisou:** revisão humana pendente.
+
+## 2026-11-28 — Integração do controle de acesso e da suíte no CI (#110 e #99)
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** daviegito.
+- **Pedido:** levar o #110 para a main com o #103 já integrado e incorporar a #99 ao mesmo PR.
+- **O que foi aproveitado:** papéis/RLS/migração 0010, `DATABASE_URL_ANALISE` para `consultar-metrica`
+  e `DATABASE_URL_TRANSFORMACAO` para publicar, senhas dos papéis no serviço `carga`, `cdc` voltou a
+  depender de `carga` concluída, e o orquestrador combinou `preparar_slot_cdc` com `publicar_metricas`.
+  A #99 entrou com `testes.yml` (Node no host), falha do painel sem Node no CI, prazo do Hypothesis
+  declarado e `docs/testes.md` com o que roda em cada workflow.
+- **Como foi verificado:** cinco execuções seguidas da suíte sem integração com 264 aprovados, quatro
+  skips opcionais e 42 subtestes; os 13 testes do painel passaram com Node e nenhum ignorado;
+  `scripts/verificar_caminhos.py`, `mkdocs build --strict` e `docker compose config` sem acusação.
+  Testes de integração com banco, `docker compose up --build` e execução remota dos workflows não
+  refeitos nesta etapa.
+- **Quem revisou:** revisão humana pendente.

@@ -29,7 +29,7 @@ Nenhum papel de serviço é superusuário, tem `BYPASSRLS` ou `CREATEDB`. `eduin
 
 | Serviço | `DATABASE_URL` | Observação |
 | --- | --- | --- |
-| `carga` | `eduinfra_carga` | sem `DATABASE_URL_ADMIN`: nenhum serviço padrão carrega o superusuário |
+| `carga` | `eduinfra_carga` | sem `DATABASE_URL_ADMIN`; `DATABASE_URL_ANALISE=eduinfra_analise` só para `consultar-metrica`, publicar segue com `DATABASE_URL_TRANSFORMACAO` |
 | `migracao` | `eduinfra_carga` | `DATABASE_URL_ADMIN` (superusuário) só neste serviço, para `migrar`/`reverter` (`profiles: [admin]`) |
 | `transformacao` | `eduinfra_orquestrador` | `DATABASE_URL_TRANSFORMACAO=eduinfra_dbt` para o dbt; prepara entrada/fonte como orquestrador |
 | `cdc` | `eduinfra_cdc` | `REPLICATION` + `SELECT` nas tabelas publicadas |
@@ -83,8 +83,10 @@ grant select (id, lotacao_uf, ativo, registrado_em) on public.tecnico to eduinfr
 A migração cria `metricas` incondicionalmente com dono `eduinfra_dbt`
 (`CREATE SCHEMA IF NOT EXISTS metricas AUTHORIZATION eduinfra_dbt`). O dbt e o
 orquestrador recebem `USAGE`/`CREATE`; painel e análise recebem `USAGE` e
-`SELECT` nas tabelas atuais e futuras (`ALTER DEFAULT PRIVILEGES`). A carga só
-recebe `USAGE`, sem escrita analítica.
+`SELECT` nas tabelas atuais e futuras (`ALTER DEFAULT PRIVILEGES`) e `EXECUTE`
+nas funções do catálogo. A carga só recebe `USAGE`, sem `EXECUTE` e sem escrita
+analítica: `consultar-metrica` roda com `DATABASE_URL_ANALISE`, nunca com a DSN
+de carga.
 
 ## Mutação administrativa e anonimização (#106)
 

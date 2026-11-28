@@ -148,8 +148,9 @@ Use o prefixo `docker compose run --rm carga` antes do comando da CLI. A CLI
 troca de papel conforme o comando: `construir-gold` usa
 `DATABASE_URL_ORQUESTRADOR` (e entra como `eduinfra_dbt` na Gold); as ferramentas
 de bancada do CDC (`demonstrar-cdc`, `comparar-ingestao`, `medir-cdc`,
-`medir-recarga`, `auditar-cdc`) usam `DATABASE_URL_CDC_BANCADA`; os demais usam
-`DATABASE_URL` (`eduinfra_carga`).
+`medir-recarga`, `auditar-cdc`) usam `DATABASE_URL_CDC_BANCADA`;
+`publicar-metricas` usa `DATABASE_URL_TRANSFORMACAO` e `consultar-metrica` usa
+`DATABASE_URL_ANALISE`; os demais usam `DATABASE_URL` (`eduinfra_carga`).
 
 A comparação entre Parquet puro, Delta e Iceberg fica fora da CLI, porque o
 PyIceberg não é dependência do projeto; os comandos estão no
