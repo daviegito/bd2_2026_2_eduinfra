@@ -69,7 +69,9 @@ O script injetará dados fora do domínio esperado (ERRO_DE_DOMINIO), comprovar�
 | Fonte única de eventos: mesmo evento pelos dois caminhos, evento atrasado e Gold lendo a fonte | `tests/cdc/test_fonte_de_eventos.py`, `tests/cdc/test_fonte_de_eventos_integracao.py`, `tests/experimentos/test_modelo_analitico.py` |
 | Camada analítica | `tests/lake/test_camada_analitica.py` |
 | Compressão | `tests/experimentos/test_comparacao_compressao.py` |
+| Parquet puro, Delta e Iceberg (ADR 0003) | `tests/experimentos/test_formatos_de_tabela.py`; os casos de Iceberg são ignorados sem o PyIceberg ou no Windows |
 | Histórico insert-only | `tests/origem/test_insert_only.py` |
+| Anonimização do técnico (LGPD) | `tests/origem/test_anonimizacao_integracao.py` |
 | Definições de métricas  | `tests/test_metricas.py` |
 | Frescor e SLA da Gold | `tests/gold/test_frescor.py`, `tests/gold/test_frescor_integracao.py` (exige `construir-gold` antes) |
 | Tabelas de consumo da Gold, construídas pelo dbt com 60 escolas de resultado conhecido | `tests/gold/test_gestao_dbt.py` |

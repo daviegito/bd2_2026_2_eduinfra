@@ -117,6 +117,11 @@ abaixo servem para ler esses registros. Os links fixados em commit antigo contin
 | `comparacao_latencia.py` | `src/eduinfra/experimentos/comparacao_latencia.py` |
 | `comparacao_modelagem.py` | `src/eduinfra/experimentos/comparacao_modelagem.py` |
 | `comparacao_particionamento.py` | `src/eduinfra/experimentos/comparacao_particionamento.py` |
+| `anonimizacao.py` | `src/eduinfra/origem/anonimizacao.py` |
+| `formatos_de_tabela.py` | `src/eduinfra/experimentos/formatos_de_tabela.py` |
+| `comparacao_formato_tabela.py` | `src/eduinfra/experimentos/comparacao_formato_tabela.py` |
+| `comparacao_falha_tabela.py` | `src/eduinfra/experimentos/comparacao_falha_tabela.py` |
+| `comparacao_leitor_delta.py` | `src/eduinfra/experimentos/comparacao_leitor_delta.py` |
 
 `cli.py` e `orquestrador.py` não mudaram de lugar.
 
@@ -166,6 +171,8 @@ mudou.
 | `test_comparacao_compressao.py` | `tests/experimentos/test_comparacao_compressao.py` |
 | `test_comparacao_latencia.py` | `tests/experimentos/test_comparacao_latencia.py` |
 | `test_comparacao_latencia_integracao.py` | `tests/experimentos/test_comparacao_latencia_integracao.py` |
+| `test_anonimizacao_integracao.py` | `tests/origem/test_anonimizacao_integracao.py` |
+| `test_formatos_de_tabela.py` | `tests/experimentos/test_formatos_de_tabela.py` |
 
 ## Verificação de caminhos
 
@@ -185,3 +192,4 @@ python scripts/verificar_caminhos.py
 | --- | --- | --- | --- | --- |
 | 1.0 | Mapa de pacotes de `src/` e `tests/`, regra de dependência e verificação de caminhos (issues #96 e #97) | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 23 de novembro de 2026 |
 | 1.1 | Camadas da Gold no dbt e tabelas de consumo da gestão (issues #94 e #95) | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 23 de novembro de 2026 |
+| 1.2 | Inclui no mapa os módulos da anonimização (#106) e da medição do ADR 0003 (#109), que chegaram pela main | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 28 de novembro de 2026 |

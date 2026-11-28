@@ -392,6 +392,26 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   `mkdocs build --strict` sem erro
 - **Quem revisou:** Davi (PR #62)
 
+### 2026-11-02 — ADR 0003 e comparação entre Parquet puro, Delta e Iceberg (issue #4)
+
+- **Ferramenta:** Claude (Claude Code, com acesso ao repositório)
+- **Onde:** `docs/adr/0003-armazenamento.md`, `src/eduinfra/formatos_de_tabela.py`,
+  `comparacao_formato_tabela.py`, `comparacao_falha_tabela.py`,
+  `comparacao_leitor_delta.py`, `tests/test_formatos_de_tabela.py` e os índices em `docs/`
+- **O que foi pedido:** verificar se o rascunho do ADR 0003 se sustentava, medir as
+  três alternativas e reescrever o texto com o resultado
+- **O que foi aproveitado:** os quatro módulos, os testes e o texto do ADR. A medição
+  derrubou dois argumentos do rascunho: reaplicar lote em Parquet puro não exige
+  regravar a partição, e o Parquet puro é mais rápido que o Delta com poucos arquivos.
+  A decisão ficou limitada aos destinos analíticos, com a Silver em Parquet puro
+- **Como foi verificado:** comandos rodados com o Censo 2024 real em Linux no WSL2, com
+  respostas conferidas entre as variantes e a falha testada matando o processo gravador.
+  Uma primeira versão da opção nula, sem pasta temporária, a deixava pior do que ela é;
+  foi corrigida antes de medir. A divergência do CSV (132,7 contra 116,4 MB) foi explicada
+  pela coluna `ano_censo`, tabela por tabela. As fontes externas foram lidas diretamente.
+  Não rodou em `docker compose` nem em armazenamento de objetos
+- **Quem revisou:** Artur Mendonça Arruda; aguarda revisão da Squad
+
 ### 2026-11-03 — ADR 0005: ferramenta de transformação (issue #6)
 
 - **Ferramenta:** Claude (Claude Code, com acesso ao ambiente de execução), como
@@ -849,4 +869,34 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   `grafico-perfil`. Artur pediu a atualização por merge.
 - **Como foi verificado:** suíte sem banco com 238 testes aprovados e script de caminhos sem acusação.
   Testes de integração não executados.
+- **Quem revisou:** revisão de outro membro da squad pendente.
+
+### 2026-11-24 — Revisão dos gatilhos do ADR 0003 depois da E3 (issue #4)
+
+- **Ferramenta:** Claude Code, como assistente de revisão.
+- **O que foi pedido:** conferir se o ADR 0003 atende ao guia e à rubrica de ADR da disciplina e
+  trazê-lo para a main atual.
+- **Onde:** `docs/adr/0003-armazenamento.md`, `docs/adr/README.md` e este registro.
+- **O que foi aproveitado:** a conferência de cada gatilho contra o código da main e a seção de revisão
+  com o resultado. A medição e a decisão de 2 de novembro não mudaram. Artur decidiu publicar o ADR no
+  portfólio depois dessa conferência.
+- **Como foi verificado:** leitura do `fontes_transformacao.py`, do `cli.py`, do `orquestrador.py` e do
+  `fluxo_cdc.py` na main para saber quem lê cada tabela Delta e se a compactação está agendada;
+  `tests/test_formatos_de_tabela.py` com 11 testes aprovados e os 3 de Iceberg ignorados sem o PyIceberg.
+  Os gatilhos de tamanho de arquivo não foram medidos.
+- **Quem revisou:** Artur Mendonça Arruda; aguarda revisão da Squad.
+
+### 2026-11-28 — Atualização da reorganização com a main depois do #106 e do #109 (PR #107)
+
+- **Ferramenta:** Claude Code, como assistente de integração.
+- **O que foi pedido:** resolver os conflitos do PR #107 com a main, que recebeu a anonimização do técnico (#106) e o ADR 0003 (#109).
+- **Onde:** `AI-USAGE.md`, `docs/testes.md`, `docs/estrutura-do-codigo.md`, `docs/lgpd.md`, `docs/adr/0003-armazenamento.md`,
+  `src/eduinfra/cli.py`, `src/eduinfra/origem/comandos.py`, `src/eduinfra/origem/anonimizacao.py`, os quatro módulos da
+  medição do ADR 0003 em `src/eduinfra/experimentos/` e os testes correspondentes em `tests/origem/` e `tests/experimentos/`.
+- **O que foi aproveitado:** a junção das entradas deste registro, o comando `anonimizar-tecnico` registrado no pacote
+  `origem`, os módulos novos movidos para `origem` e `experimentos` com os imports e caminhos citados atualizados.
+  Artur pediu a atualização por merge, sem reescrever o histórico da branch.
+- **Como foi verificado:** suíte sem banco com 249 testes aprovados e 4 ignorados, script de caminhos sem
+  acusação e `eduinfra --help` listando o `anonimizar-tecnico`. Os testes de integração da anonimização e o
+  `docker compose up --build` não foram executados nesta atualização.
 - **Quem revisou:** revisão de outro membro da squad pendente.
