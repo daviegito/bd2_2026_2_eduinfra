@@ -464,6 +464,55 @@ def test_criacao_de_slot_exige_replicacao_e_separa_da_linha_de_base(base):
 
 
 @pytest.mark.integracao
+def test_publicar_linha_de_base_cria_slot_com_dsn_cdc(base, monkeypatch):
+    """Sem slot prévio, a linha de base cria o slot pela conexão de replicação."""
+    monkeypatch.setattr(fluxo_cdc.eventos, "contar", lambda _: 0)
+    monkeypatch.setattr(
+        fluxo_cdc.eventos,
+        "carregar_da_origem",
+        lambda _: fluxo_cdc.eventos.ResultadoDaGravacao(0, 0),
+    )
+    config = carregar_configuracao()
+    senha_carga = os.environ.get("EDUINFRA_SENHA_CARGA", "senha_local_carga")
+    senha_cdc = os.environ.get("EDUINFRA_SENHA_CDC", "senha_local_cdc")
+
+    dsn_carga = _dsn_como(base, "eduinfra_carga", senha_carga)
+    dsn_cdc = _dsn_como(base, "eduinfra_cdc", senha_cdc)
+    slot_teste = "eduinfra_slot_teste_auto"
+
+    def _remover_slot_se_existir() -> None:
+        with psycopg.connect(dsn_cdc, autocommit=True) as conn:
+            existe = conn.execute(
+                "select 1 from pg_replication_slots where slot_name = %s",
+                (slot_teste,),
+            ).fetchone()
+            if existe:
+                conn.execute("select pg_drop_replication_slot(%s)", (slot_teste,))
+
+    _remover_slot_se_existir()
+    try:
+        with pytest.raises(RuntimeError):
+            fluxo_cdc.publicar_linha_de_base(
+                replace(config, dsn=dsn_carga, dsn_cdc=None),
+                forcar=False,
+                slot=slot_teste,
+            )
+
+        config_com_cdc = replace(config, dsn=dsn_carga, dsn_cdc=dsn_cdc)
+        resultado = fluxo_cdc.publicar_linha_de_base(
+            config_com_cdc, forcar=False, slot=slot_teste
+        )
+        assert resultado is not None
+
+        with psycopg.connect(dsn_cdc, autocommit=True) as conn:
+            assert conn.execute(
+                "select 1 from pg_replication_slots where slot_name = %s", (slot_teste,)
+            ).fetchone() is not None
+    finally:
+        _remover_slot_se_existir()
+
+
+@pytest.mark.integracao
 def test_permissoes_schema_metricas(base):
     """Orquestrador/dbt escrevem em metricas; painel apenas lê e não cria nem insere."""
     senha_orq = os.environ.get("EDUINFRA_SENHA_ORQUESTRADOR", "senha_local_orquestrador")

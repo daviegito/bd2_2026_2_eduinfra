@@ -177,8 +177,6 @@ jobs:
       - name: Validar declarações de controle de acesso (sem banco)
         run: |
           docker compose run --no-deps --rm --entrypoint uv carga run --locked --group dev pytest tests/seguranca/test_controle_de_acesso.py -q -m "not integracao"
-      - name: Preparar o slot lógico do CDC
-        run: docker compose run --no-deps --rm cdc preparar-slot-cdc
       - name: Conferir o preparo das fontes antes da carga nacional
         run: |
           docker compose run --no-deps --rm -v "$PWD/.github/workflows:/app/.github/workflows:ro" --entrypoint uv carga run --locked --group dev --group transformacao pytest tests/test_preparar_fontes_ci.py -q

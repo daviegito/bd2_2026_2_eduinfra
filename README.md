@@ -221,15 +221,15 @@ git clone https://github.com/daviegito/bd2_2026_2_eduinfra.git
 cd bd2_2026_2_eduinfra
 cp .env.example .env        # troque POSTGRES_PASSWORD e as senhas EDUINFRA_SENHA_*
 docker compose --profile admin run --rm migracao
-docker compose run --no-deps --rm cdc preparar-slot-cdc
 docker compose up --build
 ```
 
 A migração administrativa roda com o superusuário apenas no serviço `migracao`
-(`profiles: [admin]`). Em seguida, o papel `eduinfra_cdc` cria o slot lógico e o
-serviço `carga` baixa e ingere o Censo 2024, publica a linha de base nas tabelas
-Delta, imprime a caracterização da base e termina com código 0. O `cdc` sobe e
-fica consumindo o slot lógico a cada 2 segundos. O `orquestrador` aguarda a
+(`profiles: [admin]`). O serviço `carga` baixa e ingere o Censo 2024, publica a
+linha de base nas tabelas Delta e, se o slot lógico ainda não existir, cria-o
+pelo papel `eduinfra_cdc`; imprime a caracterização da base e termina com
+código 0. O `cdc` sobe e fica consumindo o slot lógico a cada 2 segundos. O
+`orquestrador` aguarda a
 carga e o CDC saudável e disponibiliza o Dagster em <http://localhost:3000>. A
 agenda padrão é `0 3 * * *`, diariamente às 3h no fuso `America/Sao_Paulo`,
 configurável por `AGENDA_ORQUESTRADOR`.
@@ -274,7 +274,7 @@ A imagem expõe a CLI `eduinfra`. Com o banco no ar:
 | --- | --- |
 | `docker compose --profile admin run --rm migracao` | aplica as migrações até a última revisão, com o superusuário isolado |
 | `docker compose --profile admin run --rm migracao reverter --revisao 0003` | volta o esquema até a revisão indicada |
-| `docker compose run --no-deps --rm cdc preparar-slot-cdc` | cria o slot lógico com `eduinfra_cdc` (`REPLICATION`), antes da linha de base |
+| `docker compose run --no-deps --rm cdc preparar-slot-cdc` | cria o slot lógico com `eduinfra_cdc` (`REPLICATION`); opcional, pois `publicar-analitico` cria o slot se ele não existir |
 | `docker compose run --rm carga demonstrar-acesso` | demonstra leitura, escrita negada, linha por UF e coluna negada (4/4 casos) |
 | `docker compose run --rm carga ingerir` | baixa o Censo, se preciso, e ingere; é idempotente e registra a execução no manifesto |
 | `docker compose run --rm carga ingerir --forcar` | reexecuta mesmo que o arquivo já conste no manifesto (não duplica linhas) |
@@ -287,7 +287,7 @@ A imagem expõe a CLI `eduinfra`. Com o banco no ar:
 | `docker compose run --rm carga processar-janelas` | reconcilia com a origem as janelas mensais tocadas pelas vistorias registradas desde a última execução, completando a fonte canônica de eventos ([dado atrasado](docs/dado-atrasado.md)) |
 | `docker compose run --rm carga reprocessar-janela --mes AAAA-MM` | regrava a janela de um mês a partir da origem; idempotente |
 | `docker compose run --rm carga demonstrar-atraso` | insere vistorias atrasadas e mostra em que janela cada uma cai |
-| `docker compose run --rm carga publicar-analitico` | carrega a origem na tabela Delta; idempotente e exige o slot lógico já preparado |
+| `docker compose run --rm carga publicar-analitico` | carrega a origem na tabela Delta; idempotente e cria o slot lógico se ele não existir |
 | `docker compose run --rm carga cdc` | uma passada do consumidor do slot lógico (`--continuo` fica acompanhando) |
 | `docker compose run --rm carga demonstrar-cdc` | demonstra o CDC, a retomada e a reentrega |
 | `docker compose run --rm carga comparar-ingestao` | mede slot lógico contra recarga incremental |
@@ -319,7 +319,6 @@ compose publicado na porta do `.env`:
 uv sync
 set -a && source .env && set +a
 uv run eduinfra migrar                    # usa DATABASE_URL_ADMIN
-uv run eduinfra preparar-slot-cdc         # usa DATABASE_URL_CDC
 uv run eduinfra tudo                      # rotina como eduinfra_carga
 ```
 
@@ -512,11 +511,14 @@ numa tabela Delta Lake, `eventos_vistoria`, em
 particionada pelo mês de `ocorrido_em`. O DuckDB lê com `delta_scan`.
 
 ```bash
-docker compose run --no-deps --rm cdc preparar-slot-cdc  # cria o slot como eduinfra_cdc
 docker compose run --rm carga publicar-analitico         # linha de base: origem -> Delta, idempotente
 docker compose run --rm carga cdc                        # uma passada do consumidor do slot lógico
 docker compose run --rm carga demonstrar-cdc             # insere na origem e mostra o efeito até o Delta
 ```
+
+`publicar-analitico` cria o slot quando ele não existe; use
+`docker compose run --no-deps --rm cdc preparar-slot-cdc` se quiser prepará-lo
+isoladamente antes de iniciar o consumidor.
 
 O serviço `cdc` do Compose roda o consumidor de forma contínua, a cada 2
 segundos, depois que a carga termina. Para parar e retomar sem perder eventos:
@@ -637,7 +639,7 @@ docker compose run --no-deps --rm --entrypoint uv carga run --no-sync python -m 
 Para os testes sem banco, com Python e uv disponíveis:
 
 ```bash
-uv run --group dev --group transformacao --with hypothesis pytest -m "not integracao" -q
+uv run --group dev --group transformacao pytest -m "not integracao" -q
 ```
 
 Os testes de integração exigem PostgreSQL descartável, configuração de WAL

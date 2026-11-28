@@ -40,17 +40,16 @@ cd bd2_2026_2_eduinfra
 cp .env.example .env
 # Edite .env: troque POSTGRES_PASSWORD e as nove EDUINFRA_SENHA_* (uma por papel).
 docker compose --profile admin run --rm migracao
-docker compose run --no-deps --rm cdc preparar-slot-cdc
 docker compose up --build
 ```
 
 O superusuário (`DATABASE_URL_ADMIN`) fica restrito ao serviço `migracao`; a
 rotina usa papéis de privilégio mínimo. O serviço `carga` ingere o Censo 2024,
-publica a linha de base analítica, imprime a caracterização e verifica as
-contagens da tabela derivada da Silver. Ao terminar com código 0, libera o
-serviço `cdc`, que acompanha novas vistorias a cada dois segundos. `banco` e
-`cdc` continuam no ar. O tempo depende da máquina, da rede e do cache das
-imagens.
+publica a linha de base analítica e cria o slot lógico como `eduinfra_cdc` se
+ele ainda não existir. Imprime a caracterização e verifica as contagens da
+tabela derivada da Silver. Ao terminar com código 0, libera o serviço `cdc`,
+que acompanha novas vistorias a cada dois segundos. `banco` e `cdc` continuam
+no ar. O tempo depende da máquina, da rede e do cache das imagens.
 
 ```bash
 docker compose ps
@@ -88,12 +87,12 @@ A imagem expõe a CLI `eduinfra`. Com o banco no ar:
 | --- | --- |
 | `docker compose --profile admin run --rm migracao` | Aplica as migrações (serviço dedicado com `DATABASE_URL_ADMIN`) |
 | `docker compose --profile admin run --rm migracao reverter` | Reverte a última migração |
-| `docker compose run --no-deps --rm cdc preparar-slot-cdc` | Cria o slot lógico com `eduinfra_cdc` antes da linha de base |
+| `docker compose run --no-deps --rm cdc preparar-slot-cdc` | Cria o slot lógico com `eduinfra_cdc`; opcional, pois a publicação da linha de base cria o slot se ele não existir |
 | `docker compose run --rm carga ingerir` | Ingere o Censo com manifesto e publicação da Silver |
 | `docker compose run --rm carga ingerir-enem` | Ingere o ENEM 2024 no mesmo manifesto e publica a Silver por escola ([ENEM](enem.md)) |
 | `docker compose run --rm carga medir-cobertura-enem` | Mede a junção das escolas do ENEM com as do Censo |
 | `docker compose run --rm carga caracterizar` | Exibe contagens e tamanhos da origem |
-| `docker compose run --rm carga tudo` | Ingere, publica a linha de base e verifica a tabela analítica (não migra) |
+| `docker compose run --rm carga tudo` | Ingere, cria o slot se necessário, publica a linha de base e verifica a tabela analítica (não migra) |
 | `docker compose run --rm carga publicar-analitica` | Republica a tabela Delta derivada da Silver |
 | `docker compose run --rm carga demonstrar-cdc` | Demonstra captura, interrupção e reentrega sem duplicação |
 | `docker compose run --rm carga demonstrar-atraso` | Demonstra o tratamento de eventos atrasados |
@@ -127,7 +126,6 @@ compose publicado na porta do `.env`:
 uv sync
 set -a && source .env && set +a
 uv run eduinfra migrar
-uv run eduinfra preparar-slot-cdc
 uv run eduinfra tudo
 ```
 

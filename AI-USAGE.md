@@ -1070,3 +1070,24 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   Testes de integração com banco, `docker compose up --build` e execução remota dos workflows não
   refeitos nesta etapa.
 - **Quem revisou:** revisão humana pendente.
+
+### 2026-11-28 — Correção do CI do #110 e alinhamento do slot com a #103
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** daviegito.
+- **Pedido:** corrigir as falhas dos workflows após integrar #110 e #99 e adotar para o slot do CDC
+  o comportamento da #103, compatível com os PRs #113 e #114, sem fazer push.
+- **O que foi aproveitado:** o passo explícito `preparar-slot-cdc` saiu do `docs.yml`;
+  `publicar_linha_de_base` cria o slot via `eduinfra_cdc` quando ele não existe, depois da ingestão
+  e antes da linha de base. `hypothesis` passou de `dev_extra` para o grupo `dev`, com `uv.lock`
+  ajustado ao mínimo necessário.
+- **Documentação:** quickstarts do README e de `docs/execucao.md` alinhados à #103; o comando
+  `preparar-slot-cdc` continua documentado como preparo isolado em tabelas e demonstrações.
+- **Testes:** acrescentado teste de integração para a criação do slot por `dsn_cdc` e para a falha
+  sem `dsn_cdc`. Suíte sem integração com 264 aprovados, quatro skips opcionais e 42 subtestes;
+  `uv lock --check`, `verificar_caminhos.py`, `mkdocs build --strict` e `docker compose config`
+  sem acusação.
+- **Limites:** o pipeline nacional Docker, a integração com PostgreSQL e a execução remota dos
+  workflows não foram refeitos nesta etapa; a #113 não toca em workflows e a #114 não acrescenta
+  dependência ao passo removido.
+- **Quem revisou:** revisão humana pendente.

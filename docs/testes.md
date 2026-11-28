@@ -92,7 +92,8 @@ O script injetará dados fora do domínio esperado (ERRO_DE_DOMINIO), comprovar�
 
 ## Verificações opcionais
 
-Para testes baseados em propriedades e fuzzing, instale os extras:
+Os testes baseados em propriedades usam `hypothesis`, que já vem no grupo `dev`.
+Para fuzzing, instale o extra:
 
 ```bash
 uv sync --group dev --extra dev_extra
