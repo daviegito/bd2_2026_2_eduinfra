@@ -35,3 +35,6 @@ docs/evidencias/issue-83/metricflow/logs/
 docs/evidencias/issue-83/metricflow/.user.yml
 # Arquivos públicos restaurados pelo cache do CI
 .cache/fontes-inep/
+
+# HTML do painel gerado pelo comando gerar-painel
+docs/painel.html
