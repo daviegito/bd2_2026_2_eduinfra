@@ -56,6 +56,16 @@ services:
       DATABASE_URL_ORQUESTRADOR: postgresql://eduinfra_orquestrador:${EDUINFRA_SENHA_ORQUESTRADOR:-senha_local_orquestrador}@banco:5432/${POSTGRES_DB}
       DATABASE_URL_CDC: postgresql://eduinfra_cdc:${EDUINFRA_SENHA_CDC:-senha_local_cdc}@banco:5432/${POSTGRES_DB}
       DATABASE_URL_CDC_BANCADA: postgresql://eduinfra_cdc_bancada:${EDUINFRA_SENHA_CDC_BANCADA:-senha_local_cdc_bancada}@banco:5432/${POSTGRES_DB}
+      DATABASE_URL_ANALISE: postgresql://eduinfra_analise:${EDUINFRA_SENHA_ANALISE:-senha_local_analise}@banco:5432/${POSTGRES_DB}
+      EDUINFRA_SENHA_CARGA: ${EDUINFRA_SENHA_CARGA:-senha_local_carga}
+      EDUINFRA_SENHA_DBT: ${EDUINFRA_SENHA_DBT:-senha_local_dbt}
+      EDUINFRA_SENHA_CDC: ${EDUINFRA_SENHA_CDC:-senha_local_cdc}
+      EDUINFRA_SENHA_CDC_BANCADA: ${EDUINFRA_SENHA_CDC_BANCADA:-senha_local_cdc_bancada}
+      EDUINFRA_SENHA_PAINEL: ${EDUINFRA_SENHA_PAINEL:-senha_local_painel}
+      EDUINFRA_SENHA_ANALISE: ${EDUINFRA_SENHA_ANALISE:-senha_local_analise}
+      EDUINFRA_SENHA_TECNICO_DF: ${EDUINFRA_SENHA_TECNICO_DF:-senha_local_tecnico_df}
+      EDUINFRA_SENHA_TECNICO_SP: ${EDUINFRA_SENHA_TECNICO_SP:-senha_local_tecnico_sp}
+      EDUINFRA_SENHA_ORQUESTRADOR: ${EDUINFRA_SENHA_ORQUESTRADOR:-senha_local_orquestrador}
       DIRETORIO_DADOS: /dados
       ANO_CENSO: ${ANO_CENSO:-2024}
       ANO_ENEM: ${ANO_ENEM:-2024}
@@ -111,6 +121,8 @@ services:
     depends_on:
       banco:
         condition: service_healthy
+      carga:
+        condition: service_completed_successfully
     restart: unless-stopped
     command: ["cdc", "--continuo", "--intervalo", "2"]
     healthcheck:
