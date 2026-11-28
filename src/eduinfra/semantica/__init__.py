@@ -9,7 +9,7 @@ import psycopg
 import yaml
 from psycopg import sql
 
-CATALOGO = Path(__file__).resolve().parents[2] / "metricas"
+CATALOGO = Path(__file__).resolve().parents[3] / "metricas"
 IDENTIFICADOR = re.compile(r"^[a-z][a-z0-9_]*$")
 
 

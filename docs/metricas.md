@@ -120,10 +120,12 @@ referência, incluindo escolas sem ENEM; médias usam o perfil referenciado pelo
 A publicação é transacional e não escreve na origem nem materializa outra cópia da
 Gold. Precisa de permissão para criar objetos em `metricas` e ler suas fontes.
 Com o #110, **eduinfra_dbt publica e é dono dos objetos**. A CLI usa
-`DATABASE_URL_TRANSFORMACAO` para publicar (e `DATABASE_URL` para consultar);
-na ausência da primeira, usa a DSN configurada. O orquestrador pode publicar
-assumindo o papel dbt, do qual é membro. A carga não recebe CREATE ou leitura da
-entrada congelada para contornar essa separação.
+`DATABASE_URL_TRANSFORMACAO` para publicar e `DATABASE_URL_ANALISE` para
+consultar, com fallback para `DATABASE_URL` enquanto o papel de análise não é
+configurado. Na ausência da primeira, a publicação usa a DSN configurada. O
+orquestrador pode publicar assumindo o papel dbt, do qual é membro. A carga não
+recebe `EXECUTE` nas funções nem leitura da entrada congelada para contornar
+essa separação.
 
 Funções públicas são `SECURITY DEFINER`, com `search_path` fixo em
 `pg_catalog, pg_temp`, SQL versionado e referências qualificadas. Painel e análise

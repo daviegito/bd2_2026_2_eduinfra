@@ -1,5 +1,6 @@
 import argparse
 import logging
+import os
 
 from alembic import command
 from alembic.config import Config
@@ -12,6 +13,9 @@ log = logging.getLogger(__name__)
 
 def migrar(opcoes: argparse.Namespace, configuracao: Configuracao) -> int:
     command.upgrade(_alembic(configuracao), opcoes.revisao)
+    from eduinfra import semantica
+
+    semantica.preparar_acesso(os.environ.get("DATABASE_URL_ADMIN") or configuracao.dsn)
     return 0
 
 

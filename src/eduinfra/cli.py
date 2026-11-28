@@ -13,6 +13,7 @@ from eduinfra.ingestao import comandos as ingestao
 from eduinfra.lake import comandos as lake
 from eduinfra.nucleo.configuracao import Configuracao, carregar_configuracao
 from eduinfra.origem import comandos as origem
+from eduinfra.semantica import comandos as semantica
 
 COMANDOS = {
     **origem.COMANDOS,
@@ -22,6 +23,7 @@ COMANDOS = {
     **gold.COMANDOS,
     **experimentos.COMANDOS,
     **consumo.COMANDOS,
+    **semantica.COMANDOS,
 }
 
 
@@ -38,6 +40,9 @@ def main(argumentos: list[str] | None = None) -> int:
 
     if opcoes.comando == "reprocessar-janela" and not opcoes.mes:
         parser.error("reprocessar-janela exige --mes AAAA-MM")
+
+    if opcoes.comando == "consultar-metrica" and not opcoes.metrica:
+        parser.error("consultar-metrica exige --metrica")
 
     if opcoes.comando == "tudo":
         return _tudo(opcoes, configuracao)
@@ -61,7 +66,8 @@ def montar_parser() -> argparse.ArgumentParser:
                                            "publicar-analitico", "cdc", "demonstrar-cdc", "comparar-ingestao",
                                            "publicar-analitica", "comparar-particionamento", "medir-cdc", "medir-recarga", "auditar-cdc",
                                            "reprocessar-fila-cdc", "tratar-desvio-cdc", "comparar-consulta", "construir-gold", "comparar-granularidades", "medir-frescor", "demonstrar-frescor",
-                                           "ingerir-enem", "medir-cobertura-enem", "gerar-painel", "anonimizar-tecnico"))
+                                           "ingerir-enem", "medir-cobertura-enem", "gerar-painel", "anonimizar-tecnico",
+                                           "publicar-metricas", "consultar-metrica"))
     parser.add_argument("--repeticoes", type=int, default=5, help="repetições de cada medição em comparar-compressao, comparar-particionamento, medir-cdc, medir-recarga e comparar-consulta")
     parser.add_argument("--pasta-dos-planos", type=Path, default=Path("docs/explain"), help="onde comparar-consulta grava os planos de execução")
     parser.add_argument("--sla-frescor", type=float, default=auditoria_cdc.SLA_DE_FRESCOR_S, help="segundos de frescor tolerados em auditar-cdc e medir-cdc")
@@ -78,6 +84,8 @@ def montar_parser() -> argparse.ArgumentParser:
     parser.add_argument("--motivo", choices=recuperacao_cdc.MOTIVOS, help="motivo padronizado do tratamento")
     parser.add_argument("--lsn", type=int, help="LSN decimal da ocorrência na fila; exige --chave")
     parser.add_argument("--chave", help="chave exata da ocorrência na fila; exige --lsn")
+    parser.add_argument("--metrica", help="nome da métrica ativa do catálogo")
+    parser.add_argument("--filtros", default="{}", help="objeto JSON com ano e filtros da métrica")
     parser.add_argument("--matricula", help="em anonimizar-tecnico, matrícula original do técnico que pediu a eliminação")
     parser.add_argument("--verboso", action="store_true")
     return parser

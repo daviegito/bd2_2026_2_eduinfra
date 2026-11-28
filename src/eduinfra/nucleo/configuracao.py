@@ -21,6 +21,7 @@ class Configuracao:
     arquivo_alembic: Path
     url_enem: str = URL_PADRAO_ENEM
     ano_enem: int = 2024
+    dsn_analise: str | None = None
 
 
 def carregar_configuracao() -> Configuracao:
@@ -41,4 +42,5 @@ def carregar_configuracao() -> Configuracao:
         arquivo_alembic=raiz / "alembic.ini",
         url_enem=os.environ.get("URL_ENEM", URL_PADRAO_ENEM),
         ano_enem=int(os.environ.get("ANO_ENEM", "2024")),
+        dsn_analise=os.environ.get("DATABASE_URL_ANALISE"),
     )

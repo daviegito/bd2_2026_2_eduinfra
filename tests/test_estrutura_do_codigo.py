@@ -10,12 +10,13 @@ PACOTE = Path(__file__).resolve().parents[1] / "src" / "eduinfra"
 DEPENDENCIAS_PERMITIDAS = {
     "nucleo": set(),
     "lake": {"nucleo"},
-    "origem": {"nucleo", "lake"},
+    "origem": {"nucleo", "lake", "semantica"},
     "ingestao": {"nucleo", "lake", "origem"},
     "cdc": {"nucleo"},
     "gold": {"nucleo", "origem"},
     "consumo": {"nucleo"},
     "experimentos": {"nucleo", "lake", "origem", "ingestao", "cdc", "gold"},
+    "semantica": {"nucleo"},
 }
 
 

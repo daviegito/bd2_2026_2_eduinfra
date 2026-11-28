@@ -15,7 +15,7 @@ def test_todo_comando_aceito_pelo_parser_tem_quem_o_execute():
 def test_nenhum_pacote_registra_o_mesmo_comando_que_outro():
     registros = [
         cli.origem.COMANDOS, cli.ingestao.COMANDOS, cli.cdc.COMANDOS, cli.lake.COMANDOS,
-        cli.gold.COMANDOS, cli.experimentos.COMANDOS, cli.consumo.COMANDOS,
+        cli.gold.COMANDOS, cli.experimentos.COMANDOS, cli.consumo.COMANDOS, cli.semantica.COMANDOS,
     ]
     assert sum(len(registro) for registro in registros) == len(cli.COMANDOS)
 

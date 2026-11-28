@@ -999,3 +999,17 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   acusação e `eduinfra --help` listando o `anonimizar-tecnico`. Os testes de integração da anonimização e o
   `docker compose up --build` não foram executados nesta atualização.
 - **Quem revisou:** revisão de outro membro da squad pendente.
+
+## 2026-11-28 — Rebase da camada semântica sobre o refactor/pacotes-src
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** Pedrovargas10.
+- **Pedido:** adaptar o PR #103 à main que já contém o #107, sem duplicar a CLI nem o orquestrador.
+- **O que foi aproveitado:** `semantica` virou pacote com `comandos.py`, o `preparar_acesso` passou a ser
+  chamado pelo hook de `origem.migrar` e a consulta passou a usar `DATABASE_URL_ANALISE` com fallback para
+  `DATABASE_URL`. O grafo do Dagster manteve `publicar_metricas` entre a Gold e os testes, com o caminho
+  `tests.gold.test_e3_gold`. A única exceção de dependência é administrativa e está documentada.
+- **Como foi verificado:** suíte sem integração com 256 testes aprovados, quatro skips opcionais e 42
+  subtestes; `scripts/verificar_caminhos.py` sem acusação. Testes de integração e CI remoto não refeitos
+  nesta etapa.
+- **Quem revisou:** revisão humana pendente.
