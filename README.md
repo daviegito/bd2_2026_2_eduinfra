@@ -342,11 +342,11 @@ interativo estão em [Transformação declarativa](docs/transformacao.md).
 A [comparação com SQL direto e as evidências](docs/evidencias/issue-48/comparacao.md)
 registram os tempos, os testes e a validação do fluxo completo.
 
-## Painel analítico (E3, issue #53)
+## Painel analítico
 
 O [painel no GitHub Pages](https://daviegito.github.io/bd2_2026_2_eduinfra/painel.html)
-é atualizado pelo workflow de documentação. Ele usa HTML estático e Plotly para
-permitir interação no Pages, sem servidor de aplicação ou serviço pago.
+é atualizado pelo workflow de documentação. Ele usa HTML estático e Plotly, sem
+servidor de aplicação ou serviço pago.
 
 Para gerar localmente com Censo, ENEM e eventos canônicos reais:
 
@@ -357,24 +357,25 @@ uv run mkdocs serve
 ```
 
 Abra `http://127.0.0.1:8000/painel.html`. O arquivo gerado é `docs/painel.html`;
-ele não é versionado. `construir-gold` sozinho só entrega a infraestrutura e
-não substitui a transformação completa com ENEM exigida pelo painel.
+ele não é versionado.
 
-A visualização seleciona `ANO_ENEM` (2024 por padrão) e usa o vínculo
-`fato_desempenho_escola_ano.escola_infra_sk` com a dimensão SCD para comparar a
-infraestrutura na referência analítica da prova. Os itens vêm do JSON `itens`
-e seus nomes, do catálogo Gold. Estados desconhecidos, em obra e inutilizáveis
-permanecem separados da ausência confirmada. O painel mostra média simples das
-médias escolares válidas por rede/item, n e um desvio padrão; não estima efeito
-causal nem controla INSE, que não está disponível neste contrato. Grupos com
-menos de dez escolas com média válida são suprimidos e a regra é informada.
+O painel lê só as tabelas de consumo da Gold, em `transformacao/models/marts/gestao`.
+O dbt já entrega cada número pronto, por UF, rede e item: a média das escolas com e
+sem cada item, o percentual de escolas com cada característica (item, localização,
+UF e quantidade de itens) entre as de maior e as de menor desempenho da rede em cada
+área da prova, a situação da infraestrutura de todas as escolas do Censo e a cobertura
+da junção ENEM x Censo. O navegador só escolhe as linhas do recorte e escreve as frases
+do topo da página. Ele não calcula média, desvio nem grupo.
 
-Os gráficos leem exclusivamente fatos e dimensões Gold. A cobertura completa
-ENEM × Censo usa também o retrato `entrada_transformacao.enem_escola_ano`, pois
-o fato Gold já exclui escolas sem correspondência. O total sem Censo e o total
-com perfil temporal conhecido ficam explícitos, sem converter dados ausentes em
-zero. O CI constrói a Gold real, testa o gerador, confere o HTML no site e publica
-o mesmo artefato validado; ausência do painel ou de dados obrigatórios falha.
+A página também lista as escolas das faixas de maior e de menor desempenho pela média
+geral, com os itens que cada uma declarou, e baixa essa lista em CSV. A faixa com menos
+de dez escolas no recorte não é listada.
+
+Grupos com menos de dez escolas com nota não têm média publicada, e essa regra está
+no `dbt_project.yml`, valendo para todo consumidor. As comparações são associações:
+o painel não controla o nível socioeconômico, que não está disponível neste contrato.
+O CI constrói a Gold real, testa o gerador, confere o HTML no site e publica o mesmo
+artefato validado.
 
 ## O que a carga produz
 
@@ -617,7 +618,7 @@ Os registros de retry e backfill estão em
 Com a Gold completa construída, execute a auditoria de dados:
 
 ```bash
-docker compose run --no-deps --rm --entrypoint uv carga run --no-sync python -m unittest tests.test_e3_gold -v
+docker compose run --no-deps --rm --entrypoint uv carga run --no-sync python -m unittest tests.gold.test_e3_gold -v
 ```
 
 Para os testes sem banco, com Python e uv disponíveis:
@@ -642,54 +643,37 @@ mesmo retrato de origem usado em sua construção.
 
 ## Estrutura do repositório
 
+O código em `src/eduinfra/` está agrupado em pacotes pelo caminho do dado. O mapa completo, a regra de
+dependência entre os pacotes e a tabela dos caminhos antigos estão em
+[docs/estrutura-do-codigo.md](docs/estrutura-do-codigo.md).
+
 ```
-alembic/versions/   migrações do esquema, em ordem (0001 a 0009)
-src/eduinfra/       CLI, download, ingestão, CDC e camada analítica
-  cli.py            comandos da CLI eduinfra
-  configuracao.py   variáveis de ambiente, URLs e anos das fontes
-  microdados.py     download retomável do pacote do INEP
-  tls.py            completa a cadeia de certificados do INEP (ADR 0002)
-  transformacao.py  valida o cabeçalho e gera a Silver em Parquet
-  carga.py          staging, consolidação idempotente e resumo
-  ingestao.py       ingestão em lote idempotente, com manifesto (E2)
-  enem.py           Silver do ENEM: resultados agregados por escola
-  ingestao_enem.py  ingestão idempotente do ENEM, no mesmo manifesto
-  cobertura_enem.py junção das escolas do ENEM com as do Censo
-  cdc.py            leitura do slot de replicação lógica da origem
-  pgoutput.py       decodificação das mensagens do plugin pgoutput
-  fluxo_cdc.py      consumidor do CDC: do slot à tabela Delta de eventos
-  contrato_cdc.py   colunas que o consumidor espera da origem (ADR 0007)
-  telemetria_cdc.py telemetria por transação entregue (ADR 0007)
-  fila_de_erros.py  fila do que o CDC leu e não aplicou (ADR 0007)
-  eventos.py        tabela Delta de eventos de vistoria
-  janelas.py        eventos em janelas mensais, com dado atrasado tratado
-  camada_analitica.py tabela Delta da camada analítica e conferência com o OLTP
-  caracterizacao.py contagens e tamanhos da base populada
-  comparacao_*.py   medições citadas nos ADRs e em docs/
-  demonstracao_*.py demonstrações do CDC e do dado atrasado
-  vistorias_de_teste.py vistorias sintéticas para medições e demonstrações
-  sample_generator.py amostra sintética da origem (gerar_amostra)
-  otimizacao_consulta.py planos de execução da consulta otimizada
-  orquestrador.py   pipeline em lote, agenda, retry e backfill no Dagster
-  fontes_transformacao.py prepara e confere as sources PostgreSQL do dbt
-  modelo_analitico.py construtor SQL e consultas de comparação
-  frescor.py        medição do SLA da Gold
-  painel.py         geração do painel HTML a partir da Gold
-  auditoria_cdc.py  conferência da origem, Delta, fila e slot
-  recuperacao_cdc.py reprocessamento seletivo e recibos do CDC
-transformacao/      projeto dbt: modelos, contratos e testes
-  scripts/          executar.py (fluxo completo) e comparar.py (dbt × SQL)
-tests/              testes unitários e de integração (ver docs/testes.md)
-docs/               guias, decisões e evidências da E1, E2 e E3
-docs/adr/           registros de decisão de arquitetura
-docs/diario/        diário de bordo semanal
-docs/evidencias/    medições, logs e scripts citados nos documentos
-mkdocs.yml          site de documentação publicado no GitHub Pages
-.github/workflows/  CI: constrói a Gold, gera o painel e publica o site
-docker-compose.yml  PostgreSQL, carga, CDC, transformação dbt e Dagster
-Dockerfile          imagem da carga, com uv
-.env.example        variáveis de ambiente; copie para .env
-AI-USAGE.md         registro de uso de IA
+alembic/versions/     migrações do esquema, em ordem (0001 a 0009)
+src/eduinfra/
+  cli.py              comandos da CLI eduinfra; cada pacote registra os seus em comandos.py
+  orquestrador.py     pipeline em lote, agenda, retry e backfill no Dagster
+  nucleo/             configuração por variável de ambiente e gravação da saída em arquivo
+  origem/             OLTP: carga a partir da Silver, vistorias sintéticas e amostra
+  ingestao/           download do INEP, TLS (ADR 0002) e ingestão em lote do Censo e do ENEM
+  lake/               Silver do Censo e do ENEM em Parquet e tabela Delta da camada analítica
+  cdc/                slot lógico, pgoutput, fonte canônica de eventos, janelas, fila de erros e auditoria
+  gold/               preparo das fontes do dbt e SLA de frescor (os modelos ficam em transformacao/)
+  consumo/            painel HTML gerado a partir da Gold
+  experimentos/       medições, comparações e demonstrações dos ADRs; fora do pipeline agendado
+transformacao/        projeto dbt da Gold: staging, intermediate, marts (estrela) e marts/gestao (consumo)
+  scripts/            executar.py (fluxo completo) e comparar.py (dbt x SQL)
+tests/                mesmos pacotes de src/, com testes unitários e de integração (ver docs/testes.md)
+scripts/              verificar_caminhos.py: falha se um documento citar caminho inexistente
+docs/                 guias, decisões e evidências da E1 à E4
+docs/adr/             registros de decisão de arquitetura
+docs/diario/          diário de bordo semanal
+docs/evidencias/      medições, logs e scripts citados nos documentos
+mkdocs.yml            site de documentação publicado no GitHub Pages
+.github/workflows/    CI: constrói a Gold, gera o painel, confere os caminhos e publica o site
+docker-compose.yml    PostgreSQL, carga, CDC, transformação dbt e Dagster
+Dockerfile            imagem da carga, com uv
+.env.example          variáveis de ambiente; copie para .env
+AI-USAGE.md           registro de uso de IA
 ```
 
 ## Documentação do processo
