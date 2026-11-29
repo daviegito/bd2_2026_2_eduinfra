@@ -29,9 +29,9 @@ flowchart LR
   bem. Se uma falha, as seguintes não rodam.
 - **Gold.** A Gold é construída pelo dbt, com o mesmo script do serviço
   `transformacao`, que também ingere o ENEM.
-- **Testes de dados.** Depois da Gold, o `testar_gold` roda os testes de
-  `tests/gold/test_e3_gold.py`: esquema, volume, unicidade, integridade referencial,
-  distribuição e domínio da situação. Ele não tem retry, porque um teste que falha
+- **Testes de dados.** Depois da Gold, o `testar_gold` roda o comando `auditar-gold`
+  (`src/eduinfra/gold/auditoria.py`): esquema, volume, unicidade, integridade referencial,
+  distribuição e domínio da situação. Ele não tem retry, porque uma verificação que falha
   aponta defeito na Gold, e repetir não corrige.
 - **Frescor.** Depois da Gold, o `medir_frescor` falha se alguma vistoria
   estiver há mais de 25 horas sem aparecer nela.
@@ -108,3 +108,4 @@ medições de [Transformação declarativa](transformacao.md).
 | 1.1 | Inclui a Gold pelo dbt e o frescor no pipeline | [Lucas Mendonça Arruda](https://github.com/lucasarruda9) |  | 9 de novembro de 2026 |
 | 1.2 | Inclui os testes de dados no pipeline e registra as execuções de retry e backfill | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 9 de novembro de 2026 |
 | 1.3 | Caminhos de código atualizados para os pacotes de `src/` e `tests/` (issue #97) | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 22 de novembro de 2026 |
+| 1.4 | Auditoria da Gold pelo comando `auditar-gold` no `testar_gold` | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 28 de novembro de 2026 |

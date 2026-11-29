@@ -13,7 +13,7 @@ nome e o `eduinfra --help` saiu idêntico ao de antes.
 | Ingestão em lote | [`ingestao/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/ingestao/) | download do INEP (com a cadeia TLS do ADR 0002) e ingestão idempotente do Censo e do ENEM |
 | Bronze e Silver | [`lake/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/lake/) | Silver do Censo e do ENEM em Parquet e a tabela Delta da camada analítica |
 | CDC | [`cdc/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/cdc/) | slot lógico, decodificação do pgoutput, fonte canônica de eventos, janelas, fila de erros, telemetria, auditoria e recuperação |
-| Gold | [`transformacao/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/transformacao/) e [`gold/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/gold/) | os modelos dbt ficam em `transformacao/models`; o pacote Python prepara as fontes do dbt e mede o SLA de frescor |
+| Gold | [`transformacao/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/transformacao/) e [`gold/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/gold/) | os modelos dbt ficam em `transformacao/models`; o pacote Python prepara as fontes do dbt, audita a Gold construída e mede o SLA de frescor |
 | Consumo | [`consumo/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/consumo/) | painel HTML gerado a partir das tabelas de consumo da Gold |
 | Experimentos | [`experimentos/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/experimentos/) | medições, comparações e demonstrações citadas nos ADRs; nada aqui roda no pipeline agendado |
 
@@ -193,3 +193,4 @@ python scripts/verificar_caminhos.py
 | 1.0 | Mapa de pacotes de `src/` e `tests/`, regra de dependência e verificação de caminhos (issues #96 e #97) | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 23 de novembro de 2026 |
 | 1.1 | Camadas da Gold no dbt e tabelas de consumo da gestão (issues #94 e #95) | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 23 de novembro de 2026 |
 | 1.2 | Inclui no mapa os módulos da anonimização (#106) e da medição do ADR 0003 (#109), que chegaram pela main | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 28 de novembro de 2026 |
+| 1.3 | Inclui a auditoria da Gold no pacote `gold` | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 28 de novembro de 2026 |

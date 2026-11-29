@@ -900,3 +900,16 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   acusação e `eduinfra --help` listando o `anonimizar-tecnico`. Os testes de integração da anonimização e o
   `docker compose up --build` não foram executados nesta atualização.
 - **Quem revisou:** revisão de outro membro da squad pendente.
+
+### 2026-11-28 — Auditoria da Gold como módulo de produção
+
+- **Ferramenta:** Claude Code, como assistente de refatoração.
+- **O que foi pedido:** retirar da produção a auditoria da Gold que rodava por unittest e limpar sobras da reorganização.
+- **Onde:** `gold/auditoria.py`, comando `auditar-gold`, `testar_gold` do orquestrador, passo do `docs.yml`,
+  testes, documentos e limpeza em `origem`.
+- **O que foi aproveitado:** as seis verificações que rodavam por unittest foram levadas para um módulo do pacote,
+  com testes das regras. O `tests.test_metricas` continua rodando por unittest no orquestrador.
+- **Como foi verificado:** suíte sem banco com 268 testes aprovados e 4 ignorados e script de caminhos sem
+  acusação. No Docker, com a carga nacional, os 23 modelos e os 42 testes do dbt e as seis verificações do
+  `auditar-gold` passaram, e o painel foi gerado e aberto. A execução pelo Dagster não foi testada.
+- **Quem revisou:** revisão de outro membro da squad pendente.

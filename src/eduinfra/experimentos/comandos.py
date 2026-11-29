@@ -100,7 +100,7 @@ def construir_gold(opcoes: argparse.Namespace, configuracao: Configuracao) -> in
         log.info("gold.%s: %d linhas", tabela, linhas)
     # Cada construção registra o frescor; a violação só reprova em medir-frescor.
     frescor.medir(configuracao.dsn, comando="construir-gold")
-    return 0 if comandos_da_gold.auditar_gold() else 1
+    return 0 if comandos_da_gold.auditar_gold(configuracao) else 1
 
 
 def comparar_granularidades(opcoes: argparse.Namespace, configuracao: Configuracao) -> int:
