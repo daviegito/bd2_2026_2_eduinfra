@@ -18,7 +18,7 @@
         <link rel="prev" href="../testes/">
       
       
-        <link rel="next" href="../estrutura-do-codigo/">
+        <link rel="next" href="../controle-de-acesso/">
       
       
         
@@ -1110,6 +1110,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../controle-de-acesso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controle de acesso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../estrutura-do-codigo/" class="md-nav__link">
         
   
@@ -1676,6 +1704,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../adr/0006-consumo-etl-reverso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0006 — Consumo e ETL reverso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../adr/0007-telemetria-e-fila-de-erros-do-cdc/" class="md-nav__link">
         
   
@@ -2204,30 +2260,41 @@ cada etapa roda, tenta de novo quando uma etapa falha e guarda o histórico de
 tudo que foi executado, que pode ser acompanhado por uma interface web.</p>
 <h2 id="o-que-ele-faz-neste-projeto">O que ele faz neste projeto<a class="headerlink" href="#o-que-ele-faz-neste-projeto" title="Permanent link">&para;</a></h2>
 <p>O Dagster roda o pipeline em lote chamando os comandos que já existiam na CLI
-<code>eduinfra</code>, como <code>migrar</code>, <code>ingerir</code> e <code>processar-janelas</code>, e o script do dbt para a Gold. O código está em
+<code>eduinfra</code>, como <code>ingerir</code> e <code>processar-janelas</code>, e o script do dbt para a Gold.
+A migração fica no serviço dedicado <code>migracao</code> (<code>profiles: [admin]</code>), que
+mantém <code>DATABASE_URL_ADMIN</code>; o orquestrador não recebe superusuário. O código está em
 <a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/src/eduinfra/orquestrador.py">orquestrador.py</a>.</p>
 <pre class="mermaid"><code>flowchart LR
-    MIGRAR["migrar"] --&gt; INGERIR["ingerir"]
+    INGERIR["ingerir"]
+    SLOT["preparar_slot_cdc"]
     INGERIR --&gt; ANALITICA["publicar_analitica"]
     INGERIR --&gt; BASE["publicar_linha_de_base"]
+    SLOT --&gt; BASE
     BASE --&gt; JANELAS["processar_janelas"]
     JANELAS --&gt; GOLD["construir_gold"]
-    GOLD --&gt; TESTES["testar_gold"]
+    GOLD --&gt; METRICAS["publicar_metricas"]
+    METRICAS --&gt; TESTES["testar_gold"]
     GOLD --&gt; FRESCOR["medir_frescor"]
     REPROC["reprocessar_janela&lt;br/&gt;(partição mensal)"]</code></pre>
 <ul>
 <li><strong>Ordem das etapas.</strong> Cada etapa só roda depois que as anteriores terminam
   bem. Se uma falha, as seguintes não rodam.</li>
+<li><strong>Slot do CDC.</strong> <code>preparar_slot_cdc</code> cria o slot lógico como <code>eduinfra_cdc</code>
+  antes da linha de base; o orquestrador não tem <code>REPLICATION</code>.</li>
 <li><strong>Gold.</strong> A Gold é construída pelo dbt, com o mesmo script do serviço
   <code>transformacao</code>, que também ingere o ENEM.</li>
-<li><strong>Testes de dados.</strong> Depois da Gold, o <code>testar_gold</code> roda os testes de
-  <code>tests/gold/test_e3_gold.py</code>: esquema, volume, unicidade, integridade referencial,
+<li><strong>Métricas.</strong> Depois do dbt, <code>publicar_metricas</code> publica as views e funções do catálogo
+  em uma transação. A etapa tem retry e precisa de permissão de criação no schema
+  <code>metricas</code>. Consulte o <a href="../metricas/">contrato de leitura</a>.</li>
+<li><strong>Testes de dados.</strong> Depois da publicação das métricas, o <code>testar_gold</code> roda os testes de
+  <code>tests/gold/test_e3_gold.py</code> e a completude do catálogo em <code>tests/test_metricas.py</code>: esquema, volume, unicidade, integridade referencial,
   distribuição e domínio da situação. Ele não tem retry, porque um teste que falha
   aponta defeito na Gold, e repetir não corrige.</li>
 <li><strong>Frescor.</strong> Depois da Gold, o <code>medir_frescor</code> falha se alguma vistoria
   estiver há mais de 25 horas sem aparecer nela.</li>
-<li><strong>Retry.</strong> Cada etapa tem até 3 novas tentativas, com espera de 30, 90 e
-  210 s entre elas. Isso cobre falhas passageiras, como o banco reiniciando.</li>
+<li><strong>Retry.</strong> As etapas com política de retry têm até 3 novas tentativas, com espera de 30, 90 e
+  210 s entre elas. Isso cobre falhas passageiras, como o banco reiniciando.
+  <code>testar_gold</code> e <code>medir_frescor</code> não têm retry; apontam falhas de qualidade e SLA.</li>
 <li><strong>Agendamento.</strong> O pipeline roda sozinho no horário de <code>AGENDA_ORQUESTRADOR</code>
   do <code>.env</code>, que por padrão é todo dia às 3h. Cada execução reconstrói a Gold
   inteira. A agenda só dispara enquanto o serviço está no ar.</li>
@@ -2246,7 +2313,7 @@ estar no ar para o dbt construir a Gold</p>
 <ol>
 <li>Com o ambiente no ar, derrube o banco com <code>docker compose stop banco</code>.</li>
 <li>Na interface, abra o job <code>pipeline</code> e clique em <em>Materialize all</em>.</li>
-<li>Em <em>Runs</em>, o passo <code>migrar</code> falha e o log avisa que vai tentar de novo em
+<li>Em <em>Runs</em>, o passo <code>ingerir</code> falha e o log avisa que vai tentar de novo em
    30 segundos.</li>
 <li>Religue o banco com <code>docker compose start banco</code>.</li>
 <li>A tentativa seguinte passa e o pipeline vai até o fim.</li>
@@ -2283,7 +2350,7 @@ itens cada.</p>
 <tbody>
 <tr>
 <td>Retry</td>
-<td>Com o banco parado, <code>migrar</code> falhou ao conectar e o Dagster agendou nova tentativa em 30 s. O banco voltou 26 s depois de parado, a segunda tentativa passou e a execução terminou com <code>RUN_SUCCESS</code></td>
+<td>Com o banco parado, <code>ingerir</code> falhou ao conectar e o Dagster agendou nova tentativa em 30 s. O banco voltou 26 s depois de parado, a segunda tentativa passou e a execução terminou com <code>RUN_SUCCESS</code></td>
 <td><a href="../evidencias/orquestracao/retry.log">retry.log</a></td>
 </tr>
 <tr>

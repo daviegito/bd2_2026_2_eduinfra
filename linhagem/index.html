@@ -1099,6 +1099,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../controle-de-acesso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controle de acesso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../estrutura-do-codigo/" class="md-nav__link">
         
   
@@ -1645,6 +1673,34 @@
     
   
     ADR 0005 — Transformação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0006-consumo-etl-reverso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0006 — Consumo e ETL reverso
   
 
     
@@ -2516,9 +2572,9 @@ juntam com o Censo, então não chegam à Gold (<a href="../lgpd/">LGPD</a>).</p
 <td>exposure <code>painel_analitico</code></td>
 </tr>
 <tr>
-<td>Camada semântica (PR #103)</td>
-<td>a definir no merge</td>
-<td>entra como exposure quando for mergeada</td>
+<td>Camada semântica (PR #110)</td>
+<td><code>dim_escola</code>, <code>dim_municipio</code>, <code>fato_desempenho_escola_ano</code> e <code>dim_escola_infraestrutura</code> via views/funções em <code>metricas</code></td>
+<td>exposure dbt ainda não declarado; pendente da #88</td>
 </tr>
 <tr>
 <td>ETL reverso (issue #85)</td>
@@ -2550,6 +2606,13 @@ juntam com o Censo, então não chegam à Gold (<a href="../lgpd/">LGPD</a>).</p
 <td>1.0</td>
 <td>Fontes públicas, caminho por camada, linhagem de três colunas do painel e consumidores</td>
 <td><a href="https://github.com/BrzGab">Gabriel Lopes de Amorim</a></td>
+<td></td>
+<td>28 de novembro de 2026</td>
+</tr>
+<tr>
+<td>1.1</td>
+<td>Registra a camada semântica entregue pela PR #110 e a pendência de exposure dbt</td>
+<td>Davi do Egito</td>
 <td></td>
 <td>28 de novembro de 2026</td>
 </tr>

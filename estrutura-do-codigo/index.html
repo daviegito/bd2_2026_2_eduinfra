@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://daviegito.github.io/bd2_2026_2_eduinfra/estrutura-do-codigo/">
       
       
-        <link rel="prev" href="../orquestracao/">
+        <link rel="prev" href="../controle-de-acesso/">
       
       
         <link rel="next" href="../caracterizacao/">
@@ -955,6 +955,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../controle-de-acesso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controle de acesso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -1659,6 +1687,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../adr/0006-consumo-etl-reverso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0006 — Consumo e ETL reverso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../adr/0007-telemetria-e-fila-de-erros-do-cdc/" class="md-nav__link">
         
   
@@ -2208,6 +2264,16 @@ nome e o <code>eduinfra --help</code> saiu idêntico ao de antes.</p>
 <td>painel HTML gerado a partir das tabelas de consumo da Gold</td>
 </tr>
 <tr>
+<td>Semântica</td>
+<td><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/semantica/"><code>semantica/</code></a></td>
+<td>catálogo versionado, publicação e leitura das métricas em PostgreSQL</td>
+</tr>
+<tr>
+<td>Segurança</td>
+<td><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/seguranca/"><code>seguranca/</code></a></td>
+<td>papéis, RLS por UF, recorte de coluna e demonstração de privilégios mínimos</td>
+</tr>
+<tr>
 <td>Experimentos</td>
 <td><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/experimentos/"><code>experimentos/</code></a></td>
 <td>medições, comparações e demonstrações citadas nos ADRs; nada aqui roda no pipeline agendado</td>
@@ -2281,7 +2347,7 @@ quebrar ou se um módulo importar uma função com sublinhado de outro.</p>
 </tr>
 <tr>
 <td><code>origem</code></td>
-<td><code>nucleo</code>, <code>lake</code></td>
+<td><code>nucleo</code>, <code>lake</code>, <code>semantica</code></td>
 </tr>
 <tr>
 <td><code>ingestao</code></td>
@@ -2300,11 +2366,22 @@ quebrar ou se um módulo importar uma função com sublinhado de outro.</p>
 <td><code>nucleo</code></td>
 </tr>
 <tr>
+<td><code>seguranca</code></td>
+<td><code>nucleo</code></td>
+</tr>
+<tr>
 <td><code>experimentos</code></td>
 <td>todos, menos <code>consumo</code></td>
 </tr>
+<tr>
+<td><code>semantica</code></td>
+<td><code>nucleo</code></td>
+</tr>
 </tbody>
 </table>
+<p>A única travessia contra o sentido do dado é administrativa: <code>origem.migrar</code> chama
+<code>semantica.preparar_acesso</code> depois do Alembic para normalizar publicações antigas. Ela fica no
+hook da migração porque o acesso concedido depende da revisão aplicada.</p>
 <h2 id="o-que-mudou-alem-do-lugar-dos-arquivos">O que mudou além do lugar dos arquivos<a class="headerlink" href="#o-que-mudou-alem-do-lugar-dos-arquivos" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Os nomes que se repetiam com o pacote mudaram: <code>cdc.py</code> virou <code>cdc/replicacao.py</code> e <code>ingestao.py</code> virou

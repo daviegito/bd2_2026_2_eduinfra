@@ -962,6 +962,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#o-que-roda-no-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O que roda no CI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#preparar-as-dependencias" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1049,6 +1060,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#contrato-semantico-da-e4-no-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contrato semântico da E4 no CI
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1073,6 +1095,34 @@
     
   
     Orquestração
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../controle-de-acesso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controle de acesso
   
 
     
@@ -1659,6 +1709,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../adr/0006-consumo-etl-reverso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0006 — Consumo e ETL reverso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../adr/0007-telemetria-e-fila-de-erros-do-cdc/" class="md-nav__link">
         
   
@@ -2055,6 +2133,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#o-que-roda-no-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O que roda no CI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#preparar-as-dependencias" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2142,6 +2231,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#contrato-semantico-da-e4-no-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contrato semântico da E4 no CI
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2166,6 +2266,35 @@
 <p>Execute os comandos na raiz do repositório. Os testes sem banco e os testes de
 integração têm pré-requisitos diferentes; uma execução com testes ignorados não
 comprova o funcionamento completo da integração.</p>
+<h2 id="o-que-roda-no-ci">O que roda no CI<a class="headerlink" href="#o-que-roda-no-ci" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>Quando</th>
+<th>O que executa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>testes.yml</code></td>
+<td>todo pull request e push na <code>main</code></td>
+<td><code>uv run pytest -m "not integracao" -q -rs</code>, com Node 22; os dez testes do painel rodam sem skips</td>
+</tr>
+<tr>
+<td><code>caminhos.yml</code></td>
+<td>todo pull request e push na <code>main</code></td>
+<td><code>scripts/verificar_caminhos.py</code>, que acusa caminhos de código citados e inexistentes</td>
+</tr>
+<tr>
+<td><code>docs.yml</code></td>
+<td>mudanças em documentação, painel, dbt, CLI e workflows</td>
+<td>integração em Docker com PostgreSQL: migração, papéis, CDC, Gold/dbt, painel real, controle de acesso e contrato semântico</td>
+</tr>
+</tbody>
+</table>
+<p>Os testes de integração continuam locais (ou no job de documentação, com banco
+descartável); o <code>testes.yml</code> não sobe PostgreSQL.</p>
 <h2 id="preparar-as-dependencias">Preparar as dependências<a class="headerlink" href="#preparar-as-dependencias" title="Permanent link">&para;</a></h2>
 <p>Com Python e <a href="https://docs.astral.sh/uv/">uv</a> disponíveis:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>dev
@@ -2283,13 +2412,18 @@ O script injetará dados fora do domínio esperado (ERRO_DE_DOMINIO), comprovar�
 <td><code>tests/consumo/test_painel.py</code></td>
 </tr>
 <tr>
+<td>Papéis, RLS por UF e recorte de coluna</td>
+<td><code>tests/seguranca/test_controle_de_acesso.py</code></td>
+</tr>
+<tr>
 <td>Comandos da CLI, dependência entre pacotes e caminhos citados nos documentos</td>
 <td><code>tests/test_cli.py</code>, <code>tests/test_estrutura_do_codigo.py</code>, <code>tests/test_verificar_caminhos.py</code></td>
 </tr>
 </tbody>
 </table>
 <h2 id="verificacoes-opcionais">Verificações opcionais<a class="headerlink" href="#verificacoes-opcionais" title="Permanent link">&para;</a></h2>
-<p>Para testes baseados em propriedades e fuzzing, instale os extras:</p>
+<p>Os testes baseados em propriedades usam <code>hypothesis</code>, que já vem no grupo <code>dev</code>.
+Para fuzzing, instale o extra:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>--extra<span class="w"> </span>dev_extra
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>tests/lake/fuzz_example_atheris.py
 </span></code></pre></div>
@@ -2315,8 +2449,19 @@ o preparo antes de iniciar a integração. Carga, CDC, dbt, auditoria e painel c
 sendo executados sobre banco novo. A comparação remota registrou
 16 min 14 s sem reaproveitamento e 5 min 29 s com cache; o relatório documenta
 as revisões, os hashes, os testes mantidos e os limites dessa amostra.</p>
-<p>Isso não substitui o workflow de suíte geral solicitado na #99. O cache e seu
-bind em <code>/dados/bruto</code> são habilitados apenas pelo override <code>docker-compose.ci.yml</code>.</p>
+<p>Isso não substitui o <code>testes.yml</code>, que roda a suíte geral em todo pull request.
+O cache e seu bind em <code>/dados/bruto</code> são habilitados apenas pelo override
+<code>docker-compose.ci.yml</code>.</p>
+<h2 id="contrato-semantico-da-e4-no-ci">Contrato semântico da E4 no CI<a class="headerlink" href="#contrato-semantico-da-e4-no-ci" title="Permanent link">&para;</a></h2>
+<p>O workflow de documentação também executa o job <code>Validar contrato semântico e
+papéis</code>, com PostgreSQL descartável e dados sintéticos. Ele roda
+<code>tests/test_semantica.py</code>, <code>tests/test_semantica_cli.py</code>, <code>tests/test_metricas.py</code>
+e <code>tests/test_orquestrador.py</code>. Inclui integração com o snapshot da migração 0010
+do #110 e falha se algum desses testes for ignorado. A preparação e os comandos
+locais estão na <a href="../evidencias/issue-83/">bancada da #83</a>.</p>
+<p>Esse job não substitui a construção da Gold com as fontes reais no outro job nem
+a suíte geral do <code>testes.yml</code>, que já inclui Node e o prazo declarado do teste de
+propriedade da Silver.</p>
 
 
 

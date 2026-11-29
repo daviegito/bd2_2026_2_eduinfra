@@ -761,6 +761,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#interface-executavel-da-camada-semantica" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interface executável da camada semântica
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Interface executável da camada semântica">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#gold-sem-enem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gold sem ENEM
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#validacao-do-contrato-no-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validação do contrato no CI
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1040,6 +1079,34 @@
     
   
     Orquestração
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../controle-de-acesso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controle de acesso
   
 
     
@@ -1626,6 +1693,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../adr/0006-consumo-etl-reverso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0006 — Consumo e ETL reverso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../adr/0007-telemetria-e-fila-de-erros-do-cdc/" class="md-nav__link">
         
   
@@ -2076,6 +2171,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#interface-executavel-da-camada-semantica" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interface executável da camada semântica
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Interface executável da camada semântica">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#gold-sem-enem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gold sem ENEM
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#validacao-do-contrato-no-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validação do contrato no CI
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2115,25 +2249,25 @@ seguir essa definição.</p>
 <td><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/media_enem_escolas.yml"><code>media_enem_escolas</code></a></td>
 <td>Média das escolas no ENEM, por área</td>
 <td>grupo filtrado</td>
-<td>1.0.0</td>
+<td>1.2.0</td>
 </tr>
 <tr>
 <td><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/diferenca_media_com_sem_item.yml"><code>diferenca_media_com_sem_item</code></a></td>
 <td>Diferença de nota entre escolas com e sem um item, na mesma rede</td>
 <td>rede x item</td>
-<td>1.0.0</td>
+<td>1.2.0</td>
 </tr>
 <tr>
 <td><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/pct_escolas_por_situacao_do_item.yml"><code>pct_escolas_por_situacao_do_item</code></a></td>
 <td>Percentual de escolas por situação de um item</td>
 <td>grupo filtrado x situação</td>
-<td>1.0.0</td>
+<td>1.2.0</td>
 </tr>
 <tr>
 <td><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/cobertura_enem_censo.yml"><code>cobertura_enem_censo</code></a></td>
 <td>Percentual de escolas do ENEM encontradas no Censo</td>
 <td>nacional x ano</td>
-<td>1.0.0</td>
+<td>1.2.0</td>
 </tr>
 <tr>
 <td><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/prioridade_vistoria.yml"><code>prioridade_vistoria</code></a></td>
@@ -2181,7 +2315,7 @@ seguir essa definição.</p>
 </tr>
 <tr>
 <td><code>formula</code></td>
-<td>SQL de referência sobre a Gold, com um exemplo de filtro</td>
+<td>SQL executável sobre as views, com o CTE <code>parametros</code> fornecido pelo publicador</td>
 </tr>
 <tr>
 <td><code>grao</code></td>
@@ -2202,6 +2336,10 @@ seguir essa definição.</p>
 <tr>
 <td><code>consumidores</code></td>
 <td>quem usa a métrica</td>
+</tr>
+<tr>
+<td><code>interface</code></td>
+<td>nomes técnicos dos filtros aceitos e se exige item</td>
 </tr>
 </tbody>
 </table>
@@ -2244,6 +2382,114 @@ supressão do painel é o mesmo da definição. Roda com os testes sem banco e n
 <code>testar_gold</code> do orquestrador.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/test_metricas.py<span class="w"> </span>-q
 </span></code></pre></div>
+<h2 id="interface-executavel-da-camada-semantica">Interface executável da camada semântica<a class="headerlink" href="#interface-executavel-da-camada-semantica" title="Permanent link">&para;</a></h2>
+<p>Depois de construir a Gold, publique as definições ativas. O orquestrador já executa
+<code>publicar_metricas</code> depois do dbt e antes de <code>testar_gold</code>. Para execução manual:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>publicar-metricas
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>consultar-metrica<span class="w"> </span>--metrica<span class="w"> </span>media_enem_escolas<span class="w"> </span>--filtros<span class="w"> </span><span class="s1">'{"ano":2024,"uf":"DF","area":"media_mt"}'</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>consultar-metrica<span class="w"> </span>--metrica<span class="w"> </span>diferenca_media_com_sem_item<span class="w"> </span>--filtros<span class="w"> </span><span class="s1">'{"ano":2024,"item":"biblioteca"}'</span>
+</span></code></pre></div>
+<p>A leitura devolve JSON com <code>metrica</code>, <code>versao</code>, <code>filtros</code> enviados e <code>dados</code>.
+Python: <code>eduinfra.semantica.consultar(dsn, nome, filtros)</code> devolve o mesmo objeto.
+No SQL, a função homônima devolve somente o array de dados:</p>
+<div class="language-sql highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">select</span><span class="w"> </span><span class="n">metricas</span><span class="p">.</span><span class="n">media_enem_escolas</span><span class="p">(</span><span class="s1">'{"ano":2024,"uf":"DF","area":"media_mt"}'</span><span class="p">::</span><span class="n">jsonb</span><span class="p">);</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">select</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">from</span><span class="w"> </span><span class="n">metricas</span><span class="p">.</span><span class="n">definicoes</span><span class="p">;</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Métrica</th>
+<th>Filtros aceitos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>media_enem_escolas</code></td>
+<td><code>ano</code>, <code>uf</code>, <code>municipio</code>, <code>rede</code>, <code>localizacao</code>, <code>area</code>, <code>item</code> e <code>situacao</code> juntos</td>
+</tr>
+<tr>
+<td><code>diferenca_media_com_sem_item</code></td>
+<td><code>ano</code>, <code>uf</code>, <code>municipio</code>, <code>rede</code>, <code>localizacao</code>, <code>area</code>, <code>item</code> obrigatório</td>
+</tr>
+<tr>
+<td><code>pct_escolas_por_situacao_do_item</code></td>
+<td><code>ano</code>, <code>uf</code>, <code>municipio</code>, <code>rede</code>, <code>localizacao</code>, <code>item</code> obrigatório</td>
+</tr>
+<tr>
+<td><code>cobertura_enem_censo</code></td>
+<td>somente <code>ano</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>ano</code> é inteiro obrigatório entre 1 e 9999; não existe ano implícito.
+Um ano sem dados é um recorte vazio válido. <code>municipio</code> é código IBGE inteiro
+e precisa existir em <code>gold.dim_municipio</code>; código desconhecido é erro. UF em maiúsculas; rede: <code>federal</code>, <code>estadual</code>, <code>municipal</code>, <code>privada</code>;
+localização: <code>urbana</code>, <code>rural</code>. Área padrão <code>media_geral</code>, ou <code>media_cn</code>, <code>media_ch</code>,
+<code>media_lc</code>, <code>media_mt</code>, <code>media_redacao</code>. Item deve existir em <code>gold.dim_item</code>.
+Situação: <code>existente</code>, <code>inexistente</code>, <code>em_obra</code>, <code>inutilizavel</code>, <code>nao_informado</code>.</p>
+<p>Filtros desconhecidos e combinações inválidas falham no servidor, inclusive quando
+a população está vazia. Cobertura não aceita UF/rede: códigos ENEM sem correspondência
+não podem receber esses atributos com segurança. Filtro opcional ausente significa
+sem restrição; JSON <code>null</code> nos filtros textuais também significa ausência.</p>
+<p>Média devolve <code>n_escolas</code>, <code>media</code>, <code>desvio_padrao</code> amostral. Diferença devolve uma
+linha por rede com <code>n_com</code>, <code>n_sem</code>, <code>media_com</code>, <code>media_sem</code>, <code>diferenca</code>; um lado
+abaixo de dez escolas suprime toda a rede. Percentuais devolvem <code>situacao</code>,
+<code>n_escolas</code>, <code>percentual</code>, incluindo desconhecidos no denominador; arredondamento
+individual pode fazer a soma diferir de 100,0. Cobertura devolve <code>escolas_enem</code>,
+<code>encontradas</code>, <code>nao_encontradas</code>, <code>mascaradas</code>, <code>percentual</code>.</p>
+<p>População vazia ou média suprimida devolve <code>[]</code>; cobertura vazia devolve contagens
+zero e percentual <code>null</code>. Notas nulas não entram na contagem de médias. O percentual
+de infraestrutura usa todas as escolas Censo do ano e o perfil SCD na data de
+referência, incluindo escolas sem ENEM; médias usam o perfil referenciado pelo fato.</p>
+<p>A publicação é transacional e não escreve na origem nem materializa outra cópia da
+Gold. Precisa de permissão para criar objetos em <code>metricas</code> e ler suas fontes.
+Com o #110, <strong>eduinfra_dbt publica e é dono dos objetos</strong>. A CLI usa
+<code>DATABASE_URL_TRANSFORMACAO</code> para publicar e <code>DATABASE_URL_ANALISE</code> para
+consultar, com fallback para <code>DATABASE_URL</code> enquanto o papel de análise não é
+configurado. Na ausência da primeira, a publicação usa a DSN configurada. O
+orquestrador pode publicar assumindo o papel dbt, do qual é membro. A carga não
+recebe <code>EXECUTE</code> nas funções nem leitura da entrada congelada para contornar
+essa separação.</p>
+<p>Funções públicas são <code>SECURITY DEFINER</code>, com <code>search_path</code> fixo em
+<code>pg_catalog, pg_temp</code>, SQL versionado e referências qualificadas. Painel e análise
+recebem somente <code>USAGE</code> no schema, <code>SELECT</code> em <code>metricas.definicoes</code> e <code>EXECUTE</code>
+nas funções ativas. Não recebem acesso a <code>base_analise</code>, <code>base_cobertura</code> ou ao
+validador interno; <code>PUBLIC</code> não recebe execução. A publicação revoga também os
+privilégios padrão amplos que a 0010 cria para tabelas futuras em <code>metricas</code>.
+Isso restringe esta interface; não revoga o acesso direto à Gold que o #110
+concede separadamente a painel/análise. Se a supressão precisar proteger toda a
+Gold, a matriz de acesso da #86 também terá de restringir essas tabelas.</p>
+<p>Na atualização de uma instalação já publicada, a etapa administrativa de migração
+chama <code>semantica.preparar_acesso</code>: normaliza donos das funções antigas e fecha
+as bases antes da publicação de rotina. No #110, que reorganizou a CLI, essa chamada
+precisa ser preservada em <code>origem/comandos.py:migrar</code>, após o Alembic, usando a DSN
+administrativa. Depois, a publicação dbt recria o contrato com os privilégios
+restritos. Não executar novamente a 0010 isoladamente depois dessa etapa.
+A bancada aplica o snapshot <code>0d83bc2</code> da 0010 e cobre a atualização de objetos
+anteriores ao controle de acesso. Não expõe credenciais no resultado.</p>
+<p>Após mudar o catálogo ou reconstruir a Gold, execute a publicação novamente.
+A interface Python verifica versão e hash composto (YAML, todos os arquivos SQL e versão da interface) contra <code>metricas.definicoes</code>; se divergirem,
+a leitura falha pedindo republicação. Leitores SQL devem acompanhar essa view para
+identificar a versão publicada. <code>prioridade_vistoria</code> segue como rascunho, sem função
+publicada: depende da confirmação das regras para a #85.</p>
+<p>A migração dos cálculos duplicados do painel e dos outros consumidores deve ocorrer
+nas respectivas issues. Esta interface não altera a branch de outro integrante.
+A <a href="../evidencias/issue-83/">comparação reproduzível</a> e o
+<a href="../adr/0006-consumo-etl-reverso/">ADR 0006</a> fundamentam a escolha.</p>
+<h3 id="gold-sem-enem">Gold sem ENEM<a class="headerlink" href="#gold-sem-enem" title="Permanent link">&para;</a></h3>
+<p>Se o fato de desempenho ou a entrada ENEM não existir, a publicação mantém apenas
+<code>pct_escolas_por_situacao_do_item</code>; as funções dependentes do ENEM deixam de ser
+publicadas e a API informa indisponibilidade, em vez de simular dados ausentes.
+O perfil de infraestrutura usa o fechamento do ano (ou o instante atual, se anterior),
+a mesma referência temporal anual da Gold de infraestrutura. Ao reconstruir com ENEM,
+a republicação volta a expor as quatro métricas. Métricas desativadas/renomeadas têm
+as funções da publicação anterior removidas na mesma transação.</p>
+<h3 id="validacao-do-contrato-no-ci">Validação do contrato no CI<a class="headerlink" href="#validacao-do-contrato-no-ci" title="Permanent link">&para;</a></h3>
+<p>O job <code>Validar contrato semântico e papéis</code> usa PostgreSQL descartável e a fixture
+sintética, separadamente da carga nacional. Executa testes de semântica, publicação,
+CLI, catálogo e orquestração; o job falha se houver teste ignorado. O teste conjunto
+usa a migração do #110 em commit fixado, que precisa ser atualizado e revalidado
+quando o contrato de acesso mudar. Veja a <a href="../evidencias/issue-83/">bancada</a>.</p>
 
 
 

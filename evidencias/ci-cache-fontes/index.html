@@ -947,6 +947,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../controle-de-acesso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controle de acesso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../estrutura-do-codigo/" class="md-nav__link">
         
   
@@ -1493,6 +1521,34 @@
     
   
     ADR 0005 — Transformação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0006-consumo-etl-reverso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0006 — Consumo e ETL reverso
   
 
     
@@ -2064,7 +2120,7 @@ um PR reutiliza seu próprio cache e o da base; caches de outro PR não são com
 automaticamente. Após integração, uma execução na <code>main</code> precisa semear o cache comum.
 Os demais PRs precisam incorporar o novo workflow para usufruir da otimização.</p>
 <h2 id="verificacao-local">Verificação local<a class="headerlink" href="#verificacao-local" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>pytest<span class="w"> </span>tests/test_preparar_fontes_ci.py<span class="w"> </span>tests/test_painel.py<span class="w"> </span>-q
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>pytest<span class="w"> </span>tests/test_preparar_fontes_ci.py<span class="w"> </span>tests/consumo/test_painel.py<span class="w"> </span>-q
 </span></code></pre></div>
 <p>Um servidor HTTP local entrega ZIPs de teste. A execução fria faz duas requisições;
 outra pasta, recebendo <strong>apenas os ZIPs</strong>, gera os mesmos CSVs sem novas requisições.

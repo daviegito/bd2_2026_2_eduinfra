@@ -953,6 +953,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../controle-de-acesso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controle de acesso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../estrutura-do-codigo/" class="md-nav__link">
         
   
@@ -1504,6 +1532,34 @@
     
   
     ADR 0005 — Transformação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0006-consumo-etl-reverso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0006 — Consumo e ETL reverso
   
 
     
@@ -2322,11 +2378,11 @@ gatilho. Nesses casos ele fica aberto, sem ser dado como respeitado.</p>
 <td style="text-align: right;">1</td>
 </tr>
 <tr>
-<td>0006 Consumo e ETL reverso</td>
-<td>A escrever (PR #103)</td>
-<td style="text-align: right;">—</td>
-<td style="text-align: right;">—</td>
-<td style="text-align: right;">—</td>
+<td><a href="../0006-consumo-etl-reverso/">0006</a> Consumo e ETL reverso</td>
+<td>Proposto (PR #110)</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
 </tr>
 <tr>
 <td><a href="../0007-telemetria-e-fila-de-erros-do-cdc/">0007</a> Telemetria e fila do CDC</td>
@@ -2502,8 +2558,48 @@ Esta tabela resume aquela revisão.</p>
 </tbody>
 </table>
 <h3 id="0006-consumo-e-etl-reverso">0006 — Consumo e ETL reverso<a class="headerlink" href="#0006-consumo-e-etl-reverso" title="Permanent link">&para;</a></h3>
-<p>O ADR está sendo escrito na PR #103 e ainda não está na <code>main</code>. Os gatilhos dele
-entram nesta tabela quando a PR for mergeada.</p>
+<table>
+<thead>
+<tr>
+<th>Gatilho</th>
+<th>Disparou?</th>
+<th>Evidência</th>
+<th>O que foi feito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Novas equipes precisarem combinar métricas sem escrever SQL</td>
+<td>Não medido</td>
+<td>Não foram medidos usabilidade nem uso por novas equipes; a interface entregue é SQL/Python/CLI, sem combinação livre</td>
+<td>Nada</td>
+</tr>
+<tr>
+<td>Consumidores exigirem API remota, autorização por linha ou disponibilidade durante rebuild</td>
+<td>Não</td>
+<td>A interface é local (PostgreSQL, Python e CLI); não há API remota nem autorização por linha, e as views consultam a Gold na leitura</td>
+<td>Nada</td>
+</tr>
+<tr>
+<td>Medições com a Gold nacional violarem o SLA de consulta acordado pelo grupo</td>
+<td>Não medido</td>
+<td>A bancada usou 6.000 escolas sintéticas; carga nacional e SLA de consulta não foram medidos (<a href="../0006-consumo-etl-reverso/">ADR 0006</a>)</td>
+<td>Nada</td>
+</tr>
+<tr>
+<td>Duplicações voltarem a gerar divergência mesmo com testes e interface</td>
+<td>Não medido</td>
+<td>Testes comparam alternativas e a fixture, mas não há operação real que mostre reincidência de divergência</td>
+<td>Nada</td>
+</tr>
+<tr>
+<td>Destino de ETL reverso ou regras de priorização mudarem</td>
+<td>Não</td>
+<td>O ETL reverso continua fora desta entrega e <code>prioridade_vistoria</code> segue como rascunho 0.1.0 (<a href="../0006-consumo-etl-reverso/">ADR 0006</a>)</td>
+<td>Nada</td>
+</tr>
+</tbody>
+</table>
 <h2 id="registros-complementares">Registros complementares<a class="headerlink" href="#registros-complementares" title="Permanent link">&para;</a></h2>
 <h3 id="0007-telemetria-por-transacao-e-fila-de-erros-do-cdc">0007 — Telemetria por transação e fila de erros do CDC<a class="headerlink" href="#0007-telemetria-por-transacao-e-fila-de-erros-do-cdc" title="Permanent link">&para;</a></h3>
 <table>
@@ -2581,13 +2677,13 @@ entram nesta tabela quando a PR for mergeada.</p>
 </table>
 <h2 id="o-que-fica-para-a-squad">O que fica para a Squad<a class="headerlink" href="#o-que-fica-para-a-squad" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Aceitar ou registrar o que impede os ADRs 0003, 0005 e 0008, que estão como
+<li>Aceitar ou registrar o que impede os ADRs 0003, 0005, 0006 e 0008, que estão como
   propostos.</li>
 <li>Decidir o destino da <code>warehouse/vistoria_item</code> (gatilho disparado do ADR 0003).</li>
 <li>Registrar no ADR 0004 que o gatilho do slot disparou e por que o consumidor
   próprio foi mantido.</li>
 <li>Reescrever o gatilho do aplicativo no ADR 0001.</li>
-<li>Incluir o ADR 0006 quando a PR #103 for mergeada.</li>
+<li>Registrar a decisão da Squad sobre o ADR 0006 e sobre o destino do ETL reverso (#85).</li>
 </ul>
 <h2 id="historico-de-versoes">Histórico de Versões<a class="headerlink" href="#historico-de-versoes" title="Permanent link">&para;</a></h2>
 <table>
@@ -2613,6 +2709,13 @@ entram nesta tabela quando a PR for mergeada.</p>
 <td>Deixa claro que o gatilho do slot do ADR 0004 disparou durante a construção da Gold, não em regime contínuo</td>
 <td><a href="https://github.com/BrzGab">Gabriel Lopes de Amorim</a></td>
 <td><a href="https://github.com/daviegito">Davi Coelho</a></td>
+<td>28 de novembro de 2026</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>Inclui os gatilhos do ADR 0006 entregue pela PR #110</td>
+<td>Davi do Egito</td>
+<td></td>
 <td>28 de novembro de 2026</td>
 </tr>
 </tbody>

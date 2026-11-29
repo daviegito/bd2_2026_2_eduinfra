@@ -953,6 +953,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../controle-de-acesso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controle de acesso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../estrutura-do-codigo/" class="md-nav__link">
         
   
@@ -1659,6 +1687,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../adr/0006-consumo-etl-reverso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0006 — Consumo e ETL reverso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../adr/0007-telemetria-e-fila-de-erros-do-cdc/" class="md-nav__link">
         
   
@@ -2245,7 +2301,10 @@ este SLA inclui esse trecho e a construção da Gold.</p>
   num horário fixo, a vistoria registrada logo depois espera quase 24 h. A margem
   cobre a construção e uma nova tentativa se a primeira falhar.</li>
 </ul>
-<p>O valor é ajustável com <code>medir-frescor --sla-horas</code>.</p>
+<p>O valor é ajustável com <code>medir-frescor --sla-horas</code>. O <code>construir-gold</code> roda
+como <code>eduinfra_orquestrador</code> e entra como <code>eduinfra_dbt</code> só na escrita da Gold;
+<code>medir-frescor</code> registra a leitura como <code>eduinfra_carga</code>, que tem <code>SELECT</code> na
+Gold e na origem, sem ser superusuário.</p>
 <h2 id="registro-e-falha">Registro e falha<a class="headerlink" href="#registro-e-falha" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>construir-gold<span class="w">   </span><span class="c1"># constrói e registra uma medição</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>medir-frescor<span class="w">    </span><span class="c1"># registra; código 1 fora do SLA</span>
@@ -2257,10 +2316,10 @@ este SLA inclui esse trecho e a construção da Gold.</p>
   violado. É o comando que a orquestração (issue #50) deve agendar depois de cada
   construção, para a falha aparecer como falha da execução.</li>
 </ul>
-<p>O registro fica fora do schema <code>gold</code>, que é apagado a cada construção. O comando
-cria <code>monitoramento.frescor_gold</code> na primeira medição, como <code>construir-gold</code> cria o
-schema <code>gold</code>: são dados derivados, não da origem, e por isso ficam fora das
-migrações.</p>
+<p>O registro fica fora do schema <code>gold</code>, que é limpo a cada construção. A migração
+0010 cria <code>monitoramento</code> e <code>gold</code>; <code>medir-frescor</code> grava em
+<code>monitoramento.frescor_gold</code>. São dados derivados, não da origem, e por isso não
+entram nas migrações de origem.</p>
 <div class="language-sql highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">select</span><span class="w"> </span><span class="n">medido_em</span><span class="p">,</span><span class="w"> </span><span class="n">comando</span><span class="p">,</span><span class="w"> </span><span class="n">vistorias_pendentes</span><span class="p">,</span><span class="w"> </span><span class="n">frescor_s</span><span class="p">,</span><span class="w"> </span><span class="n">sla_s</span><span class="p">,</span><span class="w"> </span><span class="n">dentro_do_sla</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">from</span><span class="w"> </span><span class="n">monitoramento</span><span class="p">.</span><span class="n">frescor_gold</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">order</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">desc</span>
