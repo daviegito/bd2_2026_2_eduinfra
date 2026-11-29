@@ -127,7 +127,7 @@ juntam com o Censo, então não chegam à Gold ([LGPD](lgpd.md)).
 | Consumidor | O que lê | Declaração |
 | --- | --- | --- |
 | Painel analítico (`consumo/painel.py`) | `escola_desempenho_infra`, `cobertura_enem`, `dim_item`, `infra_por_uf`, `desempenho_por_recorte`, `comparacao_com_sem_item` e `perfil_alto_baixo_desempenho` | exposure `painel_analitico` |
-| Camada semântica (PR #103) | a definir no merge | entra como exposure quando for mergeada |
+| Camada semântica (PR #110) | `dim_escola`, `dim_municipio`, `fato_desempenho_escola_ano` e `dim_escola_infraestrutura` via views/funções em `metricas` | exposure dbt ainda não declarado; pendente da #88 |
 | ETL reverso (issue #85) | a definir | entra como exposure quando for mergeado |
 
 O teste `tests/gold/test_catalogo_gold.py` falha em quatro casos:
@@ -142,3 +142,4 @@ O teste `tests/gold/test_catalogo_gold.py` falha em quatro casos:
 | Versão | Descrição | Autor | Revisão | Data |
 | --- | --- | --- | --- | --- |
 | 1.0 | Fontes públicas, caminho por camada, linhagem de três colunas do painel e consumidores | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 28 de novembro de 2026 |
+| 1.1 | Registra a camada semântica entregue pela PR #110 e a pendência de exposure dbt | Davi do Egito |  | 28 de novembro de 2026 |

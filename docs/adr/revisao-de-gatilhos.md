@@ -16,7 +16,7 @@ gatilho. Nesses casos ele fica aberto, sem ser dado como respeitado.
 | [0003](0003-armazenamento.md) Delta e Parquet | Proposto | 6 | 1 | 2 |
 | [0004](0004-ingestao.md) Lote e CDC | Aceito | 3 | 1 | 1 |
 | [0005](0005-ferramenta-de-transformacao.md) dbt na Gold | Proposto | 3 | 0 | 1 |
-| 0006 Consumo e ETL reverso | A escrever (PR #103) | — | — | — |
+| [0006](0006-consumo-etl-reverso.md) Consumo e ETL reverso | Proposto (PR #110) | 5 | 0 | 3 |
 | [0007](0007-telemetria-e-fila-de-erros-do-cdc.md) Telemetria e fila do CDC | Aceito | 4 | 0 | 1 |
 | [0008](0008-fonte-canonica-de-eventos.md) Fonte única de eventos | Proposto | 4 | 0 | 1 |
 
@@ -75,8 +75,13 @@ Esta tabela resume aquela revisão.
 
 ### 0006 — Consumo e ETL reverso
 
-O ADR está sendo escrito na PR #103 e ainda não está na `main`. Os gatilhos dele
-entram nesta tabela quando a PR for mergeada.
+| Gatilho | Disparou? | Evidência | O que foi feito |
+| --- | --- | --- | --- |
+| Novas equipes precisarem combinar métricas sem escrever SQL | Não medido | Não foram medidos usabilidade nem uso por novas equipes; a interface entregue é SQL/Python/CLI, sem combinação livre | Nada |
+| Consumidores exigirem API remota, autorização por linha ou disponibilidade durante rebuild | Não | A interface é local (PostgreSQL, Python e CLI); não há API remota nem autorização por linha, e as views consultam a Gold na leitura | Nada |
+| Medições com a Gold nacional violarem o SLA de consulta acordado pelo grupo | Não medido | A bancada usou 6.000 escolas sintéticas; carga nacional e SLA de consulta não foram medidos ([ADR 0006](0006-consumo-etl-reverso.md)) | Nada |
+| Duplicações voltarem a gerar divergência mesmo com testes e interface | Não medido | Testes comparam alternativas e a fixture, mas não há operação real que mostre reincidência de divergência | Nada |
+| Destino de ETL reverso ou regras de priorização mudarem | Não | O ETL reverso continua fora desta entrega e `prioridade_vistoria` segue como rascunho 0.1.0 ([ADR 0006](0006-consumo-etl-reverso.md)) | Nada |
 
 ## Registros complementares
 
@@ -100,13 +105,13 @@ entram nesta tabela quando a PR for mergeada.
 
 ## O que fica para a Squad
 
-- Aceitar ou registrar o que impede os ADRs 0003, 0005 e 0008, que estão como
+- Aceitar ou registrar o que impede os ADRs 0003, 0005, 0006 e 0008, que estão como
   propostos.
 - Decidir o destino da `warehouse/vistoria_item` (gatilho disparado do ADR 0003).
 - Registrar no ADR 0004 que o gatilho do slot disparou e por que o consumidor
   próprio foi mantido.
 - Reescrever o gatilho do aplicativo no ADR 0001.
-- Incluir o ADR 0006 quando a PR #103 for mergeada.
+- Registrar a decisão da Squad sobre o ADR 0006 e sobre o destino do ETL reverso (#85).
 
 ## Histórico de Versões
 
@@ -114,3 +119,4 @@ entram nesta tabela quando a PR for mergeada.
 | --- | --- | --- | --- | --- |
 | 1.0 | Revisão dos gatilhos dos ADRs 0001, 0003, 0004, 0005, 0007 e 0008 no fim da E4 | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 28 de novembro de 2026 |
 | 1.1 | Deixa claro que o gatilho do slot do ADR 0004 disparou durante a construção da Gold, não em regime contínuo | [Gabriel Lopes de Amorim](https://github.com/BrzGab) | [Davi Coelho](https://github.com/daviegito) | 28 de novembro de 2026 |
+| 1.2 | Inclui os gatilhos do ADR 0006 entregue pela PR #110 | Davi do Egito |  | 28 de novembro de 2026 |

@@ -2,7 +2,7 @@ from pathlib import Path
 import tempfile
 from datetime import date
 
-from hypothesis import given, strategies as st
+from hypothesis import given, settings, strategies as st
 
 from eduinfra.lake.silver_censo import preparar_camada_silver
 from eduinfra.nucleo.configuracao import Configuracao, DATA_REFERENCIA_CENSO_2024
@@ -37,8 +37,10 @@ def csv_row(draw):
     }
 
 
+@settings(deadline=None)
 @given(rows=st.lists(csv_row(), min_size=1, max_size=5))
 def test_preparar_camada_silver_with_generated_rows(rows):
+    """O prazo padrão mediria a gravação Parquet/DuckDB, não a propriedade testada."""
     header = ";".join(rows[0].keys())
     lines = [header]
     for r in rows:

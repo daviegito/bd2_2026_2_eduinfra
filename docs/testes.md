@@ -4,6 +4,17 @@ Execute os comandos na raiz do repositório. Os testes sem banco e os testes de
 integração têm pré-requisitos diferentes; uma execução com testes ignorados não
 comprova o funcionamento completo da integração.
 
+## O que roda no CI
+
+| Workflow | Quando | O que executa |
+| --- | --- | --- |
+| `testes.yml` | todo pull request e push na `main` | `uv run pytest -m "not integracao" -q -rs`, com Node 22; os dez testes do painel rodam sem skips |
+| `caminhos.yml` | todo pull request e push na `main` | `scripts/verificar_caminhos.py`, que acusa caminhos de código citados e inexistentes |
+| `docs.yml` | mudanças em documentação, painel, dbt, CLI e workflows | integração em Docker com PostgreSQL: migração, papéis, CDC, Gold/dbt, painel real, controle de acesso e contrato semântico |
+
+Os testes de integração continuam locais (ou no job de documentação, com banco
+descartável); o `testes.yml` não sobe PostgreSQL.
+
 ## Preparar as dependências
 
 Com Python e [uv](https://docs.astral.sh/uv/) disponíveis:
@@ -76,11 +87,13 @@ O script injetará dados fora do domínio esperado (ERRO_DE_DOMINIO), comprovar�
 | Frescor e SLA da Gold | `tests/gold/test_frescor.py`, `tests/gold/test_frescor_integracao.py` (exige `construir-gold` antes) |
 | Tabelas de consumo da Gold, construídas pelo dbt com 60 escolas de resultado conhecido | `tests/gold/test_gestao_dbt.py` |
 | Painel lendo só a Gold de consumo, frases geradas e proteção contra script no JSON | `tests/consumo/test_painel.py` |
+| Papéis, RLS por UF e recorte de coluna | `tests/seguranca/test_controle_de_acesso.py` |
 | Comandos da CLI, dependência entre pacotes e caminhos citados nos documentos | `tests/test_cli.py`, `tests/test_estrutura_do_codigo.py`, `tests/test_verificar_caminhos.py` |
 
 ## Verificações opcionais
 
-Para testes baseados em propriedades e fuzzing, instale os extras:
+Os testes baseados em propriedades usam `hypothesis`, que já vem no grupo `dev`.
+Para fuzzing, instale o extra:
 
 ```bash
 uv sync --group dev --extra dev_extra
@@ -121,5 +134,19 @@ sendo executados sobre banco novo. A comparação remota registrou
 16 min 14 s sem reaproveitamento e 5 min 29 s com cache; o relatório documenta
 as revisões, os hashes, os testes mantidos e os limites dessa amostra.
 
-Isso não substitui o workflow de suíte geral solicitado na #99. O cache e seu
-bind em `/dados/bruto` são habilitados apenas pelo override `docker-compose.ci.yml`.
+Isso não substitui o `testes.yml`, que roda a suíte geral em todo pull request.
+O cache e seu bind em `/dados/bruto` são habilitados apenas pelo override
+`docker-compose.ci.yml`.
+
+## Contrato semântico da E4 no CI
+
+O workflow de documentação também executa o job `Validar contrato semântico e
+papéis`, com PostgreSQL descartável e dados sintéticos. Ele roda
+`tests/test_semantica.py`, `tests/test_semantica_cli.py`, `tests/test_metricas.py`
+e `tests/test_orquestrador.py`. Inclui integração com o snapshot da migração 0010
+do #110 e falha se algum desses testes for ignorado. A preparação e os comandos
+locais estão na [bancada da #83](evidencias/issue-83/README.md).
+
+Esse job não substitui a construção da Gold com as fontes reais no outro job nem
+a suíte geral do `testes.yml`, que já inclui Node e o prazo declarado do teste de
+propriedade da Silver.

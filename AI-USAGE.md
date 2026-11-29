@@ -717,6 +717,42 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   --strict` sem avisos novos; fórmulas SQL executadas no banco do projeto.
 - **Quem revisou:** lucasarruda9.
 
+## 2026-11-24 — Camada semântica e ADR de consumo (#83 / #7)
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** Pedrovargas10.
+- **Pedido:** comparar uma ferramenta de métricas com views PostgreSQL, expor a
+  interface nome/filtros e registrar a decisão de consumo e ETL reverso.
+- **O que foi aproveitado:** protótipos MetricFlow/PostgreSQL e catálogo executável,
+  publicador transacional, contrato SQL/Python/CLI, etapa após dbt no Dagster,
+  testes de filtros/supressão e ADR 0006 proposto com perdas e gatilhos de revisão.
+- **Autorização:** bancada isolada, dependências experimentais e PostgreSQL
+  descartável aprovados pelo usuário; regras gerais permitem os arquivos da tarefa.
+- **Como foi verificado:** comparação A/B em seis cenários e cinco repetições,
+  incluindo mudança isolada do mínimo; testes de integração sobre fixture sintética,
+  oráculo Python independente e testes do grafo Dagster. Evidências e comandos em
+  `docs/evidencias/issue-83/`. O painel de outro integrante não foi migrado nesta branch.
+- **Limites:** sem validação de carga nacional/concorrência, usabilidade humana,
+  escrita de ETL reverso ou tamanho final de imagem com MetricFlow; o custo instalado
+  foi comparado em venvs. A prioridade de vistoria continua como rascunho.
+- **Quem revisou:** revisão humana pendente; ADR proposto para a Squad.
+
+## 2026-11-24 — Corrigir a checagem do painel no CI (#103)
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** Pedrovargas10.
+- **Pedido:** investigar e corrigir a falha do CI, conferindo também o estado dos demais PRs.
+- **O que foi aproveitado:** troca da busca pelo título antigo por três marcadores
+  funcionais do HTML: dados, cálculos e gráfico de relação. Mantém a geração real
+  do painel, a checagem de arquivo não vazio e as demais validações do workflow.
+- **Como foi verificado:** a checagem antiga falhou sobre o HTML atual; a nova
+  passou. Remover cada componente, ou fornecer apenas o título antigo sem o painel,
+  continuou retornando falha. Testes do painel: 13 aprovados e quatro ignorados
+  pela ausência de Node no contêiner. `git diff --check` sem erros.
+- **Limites:** o resultado integral no GitHub depende da nova execução após o push.
+  O #104 apresentou a mesma falha do título antigo; o #101 falhou antes, na
+  inicialização dos papéis, conforme registrado no review.
+- **Quem revisou:** revisão humana pendente.
 ### 2026-11-23 — Reorganização do src/ e dos testes em pacotes (issues #96 e #97)
 
 - **Ferramenta:** Claude Code, como assistente de refatoração.
@@ -886,6 +922,109 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   Os gatilhos de tamanho de arquivo não foram medidos.
 - **Quem revisou:** Artur Mendonça Arruda; aguarda revisão da Squad.
 
+### 2026-11-25 — Integração da issue #86 com a reorganização de pacotes (PR #107)
+
+- **Ferramenta:** Claude Code, como assistente de integração.
+- **O que foi pedido:** adaptar o controle de acesso da issue #86 e os ajustes do PR #101 ao código atual,
+  mantendo a integração com a branch `refactor/pacotes-src`, que já contém o #108, e com os PRs #106 e #109.
+- **Onde:** worktree `feat/controle-acesso-integrado`, criada de `origin/refactor/pacotes-src` com merge de
+  `origin/main`; pacote `src/eduinfra/seguranca/`, migração `0010`, papéis nos serviços do Compose,
+  CLI, orquestrador, transformação dbt, documentação, CI e testes movidos para os pacotes correspondentes.
+- **O que foi aproveitado:** os papéis de privilégio mínimo e a RLS da #86, a anonimização da #106,
+  os módulos de comparação da #109 em `experimentos/`, e os modelos de gestão e o painel da #108. O painel
+  passou a ler apenas a Gold, sem depender de `entrada_transformacao`, para funcionar como `eduinfra_painel`.
+- **Como foi verificado:** `python -m compileall`, `scripts/verificar_caminhos.py`, `docker compose config`
+  com os perfis `admin` e `analitico`, `mkdocs build --strict` com `docs/painel.html` gerado, suíte sem
+  banco com 258 testes aprovados e 4 skips, migração 0010, preparo do slot CDC, `dbt build` com 66/66 nós,
+  auditoria da Gold, 16 testes de integração de acesso, 3 de anonimização e geração do painel como
+  `eduinfra_painel`, tudo em contêineres com a porta PostgreSQL alternativa 55432. A primeira tentativa
+  da transformação falhou por margem insuficiente do slot e passou após o CDC drenar a carga inicial;
+  o teste de CDC da suíte de acesso precisou de `tecnico_id`, `origem` válida e limpeza com superusuário.
+- **Quem revisou:** revisão de outro membro da squad pendente.
+
+### 2026-11-25 — Acoplamento das branches do PR #110 sem perder o controle de acesso
+
+- **Ferramenta:** Claude Code, como assistente de integração.
+- **O que foi pedido:** comparar as branches do PR #110 — `refactor/pacotes-src` (base) e
+  `feat/controle_acesso` (head) — e integrá-las preservando o controle de acesso da issue #86,
+  objetivo principal da branch.
+- **Onde:** merge de `origin/refactor/pacotes-src` em `feat/controle_acesso` com resolução `-X ours`
+  e este registro.
+- **O que foi aproveitado:** o merge-base `f38633e` e o `git diff` mostraram que o commit `00b536e`
+  já tinha reaplicado manualmente o refactor de pacotes e os PRs #106, #108 e #109. Por isso o Git
+  apontava 18 conflitos aparentes (12 de conteúdo e 6 de `add/add`) em arquivos como `cli.py`,
+  `README.md`, `AI-USAGE.md`, `mkdocs.yml`, `docs/testes.md` e comandos dos pacotes. A simulação
+  `git merge-tree --write-tree -X ours feat/controle_acesso origin/refactor/pacotes-src` deu zero
+  conflitos e árvore idêntica à do head, então a resolução manteve integralmente
+  `src/eduinfra/seguranca/`, a migração `0010`, `docs/controle-de-acesso.md` e `tests/seguranca/`.
+- **Como foi verificado:** o merge foi feito sem conflitos e a árvore do commit resultante é igual à
+  de `00b536e`, confirmando que nenhum arquivo do controle de acesso foi perdido; `git diff --check`
+  e `scripts/verificar_caminhos.py` sem acusação; suíte sem banco com 258 testes aprovados, 4 skips
+  e 42 subtests. Testes de integração, Docker e dbt não refeitos nesta etapa.
+- **Quem revisou:** revisão de outro membro da squad pendente.
+## 2026-11-27 — Integrar a main no PR #103
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** Pedrovargas10.
+- **Pedido:** resolver os conflitos do PR #103 e conferir o motivo do Draft.
+- **O que foi aproveitado:** integração da main preservando o workflow de cache
+  do #105, as regras de ignore, os registros anteriores de IA e os comandos de
+  métricas e anonimização na CLI. Os ADRs 0003 e 0006 permanecem no índice.
+- **Como foi verificado:** 28 testes de semântica em PostgreSQL isolado, dez testes
+  de orquestração em imagem existente, testes do catálogo, painel e preparo das
+  fontes; comandos preservados no help e `mkdocs build --strict` aprovado usando
+  o painel HTML local existente. Não foi reconstruída a Gold nacional.
+- **Limites:** CI remoto ainda depende de commit e push aprovados. O controle de
+  acesso do #101 foi substituído pelo #110 e não faz parte desta integração;
+  criação/propriedade do schema metricas e concessões continuam exigindo
+  validação conjunta antes da integração dos papéis. O ADR 0006 segue proposto.
+- **Recursos:** bancada PostgreSQL parada após os testes; contêiner de validação
+  efêmero, sem instalar dependências e com limite de CPU e memória.
+- **Quem revisou:** revisão humana pendente.
+
+## 2026-11-27 — Atender à revisão técnica do PR #103
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** Pedrovargas10.
+- **Pedido:** conferir e corrigir os apontamentos da revisão do Davi.
+- **O que foi aproveitado:** publicação pelo papel dbt, funções de leitura com
+  contexto fixo e permissões explícitas, bases internas restritas, preparação
+  administrativa de objetos antigos, hash dos SQLs, validação de município,
+  disponibilidade de infraestrutura sem ENEM e remoção de funções desativadas.
+  Catálogo atualizado para 1.2.0; fórmulas das quatro métricas preservadas.
+- **Testes:** regressões reproduziram antes da correção três SQLs ausentes do
+  hash, município inexistente, catálogo vazio e função desativada remanescente.
+  PostgreSQL novo com publicação legada, migração 0010 do #110 e publicação de
+  rotina: 63 testes e 42 subtestes passaram sem skips, em imagem já existente.
+- **CI:** job independente com fixture sintética, snapshot explícito da migração
+  e falha em caso de skips; disparos incluem semântica, catálogo e testes.
+  A publicação do site passa a depender dos dois jobs de validação.
+- **Evidências:** a conclusão da mudança de regra foi restringida à supressão da
+  média; os tempos originais A/B não foram medidos novamente nem apresentados
+  como tempos da implementação revisada. ADR e documentação corrigidos.
+- **Limites:** validação remota depende de commit/push autorizados; preservar no
+  merge do #110 a preparação administrativa na CLI reorganizada. O acesso direto
+  à Gold concedido pelo #110 é separado da proteção da interface semântica.
+  ETL reverso e adoção do ADR pela Squad continuam nas respectivas entregas.
+- **Recursos:** testes locais com CPU/memória limitadas; PostgreSQL descartável
+  encerrado ao fim; nenhuma dependência instalada.
+- **Quem revisou:** revisão humana pendente.
+
+### Validação final da revisão do #103
+
+- Suíte sem integração: 232 aprovados, sete skips opcionais (PyIceberg/Node) e
+  42 subtestes. Os 17 testes do painel passaram no host com Node, sem skips.
+- Hypothesis e extensões DuckDB vieram do cache local já existente, somente para
+  leitura; nenhuma dependência foi instalada. Antes disso, a coleta sem Hypothesis
+  e os testes Delta sem extensão/rede falharam por configuração da bancada.
+  Um subprocesso ainda usava o código antigo da imagem; o PYTHONPATH do checkout
+  foi propagado e a suíte foi executada novamente, sem falhas.
+- Revisão independente somente leitura encontrou execução duplicada da 0010 no
+  preparador após o merge do #110. A migração passou a ser administrada pelo Alembic
+  numa cópia temporária, com a publicação legada antes da 0010 e sem reaplicação
+  na segunda chamada. Preparação repetida e 63 testes passaram sem skips.
+- Evidências em docs/evidencias/issue-83/validacao-contrato-103.txt e
+  docs/evidencias/issue-83/validacao-unitarios-103.txt. Banco e contêineres encerrados.
 ### 2026-11-28 — Atualização da reorganização com a main depois do #106 e do #109 (PR #107)
 
 - **Ferramenta:** Claude Code, como assistente de integração.
@@ -900,3 +1039,55 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   acusação e `eduinfra --help` listando o `anonimizar-tecnico`. Os testes de integração da anonimização e o
   `docker compose up --build` não foram executados nesta atualização.
 - **Quem revisou:** revisão de outro membro da squad pendente.
+
+## 2026-11-28 — Rebase da camada semântica sobre o refactor/pacotes-src
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** Pedrovargas10.
+- **Pedido:** adaptar o PR #103 à main que já contém o #107, sem duplicar a CLI nem o orquestrador.
+- **O que foi aproveitado:** `semantica` virou pacote com `comandos.py`, o `preparar_acesso` passou a ser
+  chamado pelo hook de `origem.migrar` e a consulta passou a usar `DATABASE_URL_ANALISE` com fallback para
+  `DATABASE_URL`. O grafo do Dagster manteve `publicar_metricas` entre a Gold e os testes, com o caminho
+  `tests.gold.test_e3_gold`. A única exceção de dependência é administrativa e está documentada.
+- **Como foi verificado:** suíte sem integração com 256 testes aprovados, quatro skips opcionais e 42
+  subtestes; `scripts/verificar_caminhos.py` sem acusação. Testes de integração e CI remoto não refeitos
+  nesta etapa.
+- **Quem revisou:** revisão humana pendente.
+
+## 2026-11-28 — Integração do controle de acesso e da suíte no CI (#110 e #99)
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** daviegito.
+- **Pedido:** levar o #110 para a main com o #103 já integrado e incorporar a #99 ao mesmo PR.
+- **O que foi aproveitado:** papéis/RLS/migração 0010, `DATABASE_URL_ANALISE` para `consultar-metrica`
+  e `DATABASE_URL_TRANSFORMACAO` para publicar, senhas dos papéis no serviço `carga`, `cdc` voltou a
+  depender de `carga` concluída, e o orquestrador combinou `preparar_slot_cdc` com `publicar_metricas`.
+  A #99 entrou com `testes.yml` (Node no host), falha do painel sem Node no CI, prazo do Hypothesis
+  declarado e `docs/testes.md` com o que roda em cada workflow.
+- **Como foi verificado:** cinco execuções seguidas da suíte sem integração com 264 aprovados, quatro
+  skips opcionais e 42 subtestes; os 13 testes do painel passaram com Node e nenhum ignorado;
+  `scripts/verificar_caminhos.py`, `mkdocs build --strict` e `docker compose config` sem acusação.
+  Testes de integração com banco, `docker compose up --build` e execução remota dos workflows não
+  refeitos nesta etapa.
+- **Quem revisou:** revisão humana pendente.
+
+### 2026-11-28 — Correção do CI do #110 e alinhamento do slot com a #103
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** daviegito.
+- **Pedido:** corrigir as falhas dos workflows após integrar #110 e #99 e adotar para o slot do CDC
+  o comportamento da #103, compatível com os PRs #113 e #114, sem fazer push.
+- **O que foi aproveitado:** o passo explícito `preparar-slot-cdc` saiu do `docs.yml`;
+  `publicar_linha_de_base` cria o slot via `eduinfra_cdc` quando ele não existe, depois da ingestão
+  e antes da linha de base. `hypothesis` passou de `dev_extra` para o grupo `dev`, com `uv.lock`
+  ajustado ao mínimo necessário.
+- **Documentação:** quickstarts do README e de `docs/execucao.md` alinhados à #103; o comando
+  `preparar-slot-cdc` continua documentado como preparo isolado em tabelas e demonstrações.
+- **Testes:** acrescentado teste de integração para a criação do slot por `dsn_cdc` e para a falha
+  sem `dsn_cdc`. Suíte sem integração com 264 aprovados, quatro skips opcionais e 42 subtestes;
+  `uv lock --check`, `verificar_caminhos.py`, `mkdocs build --strict` e `docker compose config`
+  sem acusação.
+- **Limites:** o pipeline nacional Docker, a integração com PostgreSQL e a execução remota dos
+  workflows não foram refeitos nesta etapa; a #113 não toca em workflows e a #114 não acrescenta
+  dependência ao passo removido.
+- **Quem revisou:** revisão humana pendente.

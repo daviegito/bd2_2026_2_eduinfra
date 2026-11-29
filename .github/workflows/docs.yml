@@ -7,6 +7,15 @@ on:
       - "mkdocs.yml"
       - ".github/workflows/docs.yml"
       - "src/eduinfra/consumo/painel.py"
+      - "src/eduinfra/semantica/**"
+      - "src/eduinfra/cli.py"
+      - "src/eduinfra/orquestrador.py"
+      - "metricas/**"
+      - "tests/test_semantica*.py"
+      - "tests/test_metricas.py"
+      - "tests/test_orquestrador.py"
+      - "tests/preparar_semantica.py"
+      - "alembic/**"
       - "transformacao/**"
       - "tests/consumo/test_painel.py"
       - "tests/gold/test_e3_gold.py"
@@ -21,6 +30,18 @@ on:
       - "tests/test_preparar_fontes_ci.py"
       - "src/eduinfra/ingestao/microdados.py"
       - "src/eduinfra/nucleo/configuracao.py"
+      - "alembic/**"
+      - "src/eduinfra/seguranca/**"
+      - "src/eduinfra/origem/**"
+      - "src/eduinfra/cli.py"
+      - "src/eduinfra/cdc/**"
+      - "src/eduinfra/orquestrador.py"
+      - "tests/seguranca/**"
+      - "tests/origem/**"
+      - "tests/test_orquestrador.py"
+      - "tests/test_cli.py"
+      - "tests/test_estrutura_do_codigo.py"
+      - "transformacao/macros/**"
   push:
     branches: [main]
     paths:
@@ -28,6 +49,15 @@ on:
       - "mkdocs.yml"
       - ".github/workflows/docs.yml"
       - "src/eduinfra/consumo/painel.py"
+      - "src/eduinfra/semantica/**"
+      - "src/eduinfra/cli.py"
+      - "src/eduinfra/orquestrador.py"
+      - "metricas/**"
+      - "tests/test_semantica*.py"
+      - "tests/test_metricas.py"
+      - "tests/test_orquestrador.py"
+      - "tests/preparar_semantica.py"
+      - "alembic/**"
       - "transformacao/**"
       - "tests/consumo/test_painel.py"
       - "tests/gold/test_e3_gold.py"
@@ -42,6 +72,18 @@ on:
       - "tests/test_preparar_fontes_ci.py"
       - "src/eduinfra/ingestao/microdados.py"
       - "src/eduinfra/nucleo/configuracao.py"
+      - "alembic/**"
+      - "src/eduinfra/seguranca/**"
+      - "src/eduinfra/origem/**"
+      - "src/eduinfra/cli.py"
+      - "src/eduinfra/cdc/**"
+      - "src/eduinfra/orquestrador.py"
+      - "tests/seguranca/**"
+      - "tests/origem/**"
+      - "tests/test_orquestrador.py"
+      - "tests/test_cli.py"
+      - "tests/test_estrutura_do_codigo.py"
+      - "transformacao/macros/**"
   workflow_dispatch:
 
 permissions:
@@ -52,6 +94,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  semantica:
+    name: Validar contrato semântico e papéis
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SEMANTICA_BANCADA_DSN: postgresql://eduinfra83:validacao83_local@127.0.0.1:55483/eduinfra83
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eduinfra83
+          POSTGRES_PASSWORD: validacao83_local
+          POSTGRES_DB: eduinfra83
+        ports:
+          - 55483:5432
+        options: >-
+          --health-cmd "pg_isready -U eduinfra83"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      - name: Preparar dependências já declaradas
+        run: uv sync --locked --group dev
+      - name: Conferir a migração de acesso do PR 110
+        run: |
+          # Snapshot explícito; atualizar e revalidar quando o contrato do #110 mudar.
+          git fetch --depth=1 origin 0d83bc291bf49a3c6c28842cfb8e2ed305c6bb84
+          git show 0d83bc291bf49a3c6c28842cfb8e2ed305c6bb84:alembic/versions/0010_controle_de_acesso.py > /tmp/controle_acesso_0010.py
+          git fetch --depth=1 origin 8e873976a975a1053969196b2deddad8212ed475
+          mkdir -p /tmp/eduinfra103-legado
+          git show 8e873976a975a1053969196b2deddad8212ed475:src/eduinfra/semantica.py > /tmp/eduinfra103-legado/semantica.py
+          SEMANTICA_PUBLICADOR_LEGADO=/tmp/eduinfra103-legado/semantica.py uv run --no-sync python tests/preparar_semantica.py --dsn "$SEMANTICA_BANCADA_DSN" --migracao-acesso /tmp/controle_acesso_0010.py
+          # Repetir não reaplica políticas nem retrocede a revisão do Alembic.
+          SEMANTICA_PUBLICADOR_LEGADO=/tmp/eduinfra103-legado/semantica.py uv run --no-sync python tests/preparar_semantica.py --dsn "$SEMANTICA_BANCADA_DSN" --migracao-acesso /tmp/controle_acesso_0010.py
+      - name: Testar publicação, leitura, CLI e orquestração sem skips
+        run: |
+          uv run --no-sync pytest tests/test_semantica.py tests/test_semantica_cli.py tests/test_metricas.py tests/test_orquestrador.py -q -rs --junitxml=/tmp/semantica.xml
+          uv run --no-sync python -c "import xml.etree.ElementTree as E; r=E.parse('/tmp/semantica.xml'); assert sum(int(s.get('skipped',0)) for s in r.iter('testsuite')) == 0, 'Testes semânticos não podem ser ignorados no CI'"
+
   validar:
     name: Validar o site
     runs-on: ubuntu-latest
@@ -64,6 +148,15 @@ jobs:
       ANO_ENEM: 2024
       DATA_REFERENCIA_ENEM: "2024-11-03"
       MAX_SLOT_WAL_KEEP_SIZE: 2GB
+      EDUINFRA_SENHA_CARGA: senha_local_carga
+      EDUINFRA_SENHA_DBT: senha_local_dbt
+      EDUINFRA_SENHA_CDC: senha_local_cdc
+      EDUINFRA_SENHA_CDC_BANCADA: senha_local_cdc_bancada
+      EDUINFRA_SENHA_PAINEL: senha_local_painel
+      EDUINFRA_SENHA_ANALISE: senha_local_analise
+      EDUINFRA_SENHA_TECNICO_DF: senha_local_tecnico_df
+      EDUINFRA_SENHA_TECNICO_SP: senha_local_tecnico_sp
+      EDUINFRA_SENHA_ORQUESTRADOR: senha_local_orquestrador
       COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
       # Aumentar a revisão força o download se a fonte do mesmo ano for republicada.
       REVISAO_CACHE_FONTES: v1
@@ -80,10 +173,15 @@ jobs:
         id: diretorios-cache
         run: mkdir -p .cache/fontes-inep/enem
       - name: Construir as imagens
-        run: docker compose build carga cdc transformacao
-      - name: Conferir o painel e o preparo das fontes antes da carga nacional
+        run: docker compose build carga migracao cdc transformacao
+      - name: Aplicar a migração de papéis e RLS
+        run: docker compose --profile admin run --rm migracao
+      - name: Validar declarações de controle de acesso (sem banco)
         run: |
-          docker compose run --no-deps --rm -v "$PWD/.github/workflows:/app/.github/workflows:ro" --entrypoint uv carga run --locked --group dev --group transformacao pytest tests/consumo/test_painel.py tests/test_preparar_fontes_ci.py tests/gold/test_catalogo_gold.py -q
+          docker compose run --no-deps --rm --entrypoint uv carga run --locked --group dev pytest tests/seguranca/test_controle_de_acesso.py -q -m "not integracao"
+      - name: Conferir o preparo das fontes antes da carga nacional
+        run: |
+          docker compose run --no-deps --rm -v "$PWD/.github/workflows:/app/.github/workflows:ro" --entrypoint uv carga run --locked --group dev --group transformacao pytest tests/test_preparar_fontes_ci.py tests/gold/test_catalogo_gold.py -q
       - name: Restaurar os ZIPs públicos do INEP
         id: fontes-cache
         uses: actions/cache/restore@v4
@@ -110,9 +208,15 @@ jobs:
       - name: Conferir a auditoria da Gold
         run: |
           docker compose run --no-deps --rm --entrypoint uv carga run --no-sync python -m unittest tests.gold.test_e3_gold -v
+      - name: Validar controle de acesso no PostgreSQL (integração)
+        run: |
+          docker compose run --no-deps --rm -e DATABASE_URL_ADMIN=postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@banco:5432/$POSTGRES_DB --entrypoint uv carga run --locked --group dev pytest tests/seguranca/test_controle_de_acesso.py -q -m integracao
+      - name: Validar anonimização no PostgreSQL (integração)
+        run: |
+          docker compose --profile admin run --no-deps --rm --entrypoint uv migracao run --locked --group dev pytest tests/origem/test_anonimizacao_integracao.py -q -m integracao
       - name: Gerar o painel real
         run: |
-          docker compose run --no-deps --rm -v "$PWD/docs:/app/docs" carga gerar-painel
+          docker compose --profile analitico run --no-deps --rm -v "$PWD/docs:/app/docs" painel
           test -s docs/painel.html
           # Confere componentes funcionais sem depender do texto dos títulos.
           grep -Fq 'id="dados-painel"' docs/painel.html
@@ -134,7 +238,7 @@ jobs:
           if-no-files-found: ignore
       - name: Mostrar logs do pipeline se houver falha
         if: failure()
-        run: docker compose logs banco carga cdc
+        run: docker compose logs banco migracao carga cdc
       - name: Gerar o site e verificar a inclusão do painel
         run: |
           mkdocs build --strict
@@ -150,7 +254,7 @@ jobs:
 
   publicar:
     name: Publicar no GitHub Pages
-    needs: validar
+    needs: [validar, semantica]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
