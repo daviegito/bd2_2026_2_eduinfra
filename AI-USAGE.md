@@ -913,3 +913,14 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   acusação. No Docker, com a carga nacional, os 23 modelos e os 42 testes do dbt e as seis verificações do
   `auditar-gold` passaram, e o painel foi gerado e aberto. A execução pelo Dagster não foi testada.
 - **Quem revisou:** revisão de outro membro da squad pendente.
+
+### 2026-11-28 — Barras de menor desempenho no painel
+
+- **Ferramenta:** Claude Code, como assistente de depuração.
+- **O que foi pedido:** abrir o painel gerado com a carga nacional e corrigir as barras que não apareciam.
+- **Onde:** `src/eduinfra/consumo/painel.py` e `tests/consumo/test_painel.py`.
+- **O que foi aproveitado:** a opção do Plotly que mantém a cor de fundo da hachura e um teste dessa configuração.
+- **Como foi verificado:** o teste falhou antes da correção, e os 14 testes do painel passaram depois. O painel foi
+  gerado de novo com os dados reais, e as barras apareceram nos dois gráficos que comparam as faixas. A troca de
+  filtros não foi testada no navegador.
+- **Quem revisou:** revisão de outro membro da squad pendente.

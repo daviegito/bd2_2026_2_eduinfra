@@ -159,6 +159,13 @@ def test_json_nao_permite_que_nome_da_fonte_execute_script(ambiente):
     assert ataque in [item[1] for item in json.loads(serializado)["itens"]]
 
 
+def test_hachura_das_barras_de_menor_desempenho_mantem_a_cor_de_fundo(ambiente):
+    conexao, _ = ambiente
+    html = painel.renderizar_html(painel.ler_dados(conexao, 2024))
+    hachura = re.search(r"marker: \{color: COR_BAIXO, pattern: \{(.*?)\}\}", html).group(1)
+    assert "fillmode: 'overlay'" in hachura
+
+
 def test_perfil_das_faixas_e_nacional_mesmo_com_estado_no_filtro(ambiente):
     conexao, _ = ambiente
     conexao.execute("""insert into pg.gold.desempenho_por_recorte values
