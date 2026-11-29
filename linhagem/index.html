@@ -2572,9 +2572,9 @@ juntam com o Censo, então não chegam à Gold (<a href="../lgpd/">LGPD</a>).</p
 <td>exposure <code>painel_analitico</code></td>
 </tr>
 <tr>
-<td>Camada semântica (PR #110)</td>
-<td><code>dim_escola</code>, <code>dim_municipio</code>, <code>fato_desempenho_escola_ano</code> e <code>dim_escola_infraestrutura</code> via views/funções em <code>metricas</code></td>
-<td>exposure dbt ainda não declarado; pendente da #88</td>
+<td>Camada semântica (<code>src/eduinfra/semantica</code>, <code>eduinfra consultar-metrica</code>)</td>
+<td><code>dim_escola</code>, <code>dim_escola_infraestrutura</code>, <code>dim_municipio</code>, <code>dim_item</code>, <code>fato_desempenho_escola_ano</code> e a entrada <code>enem_escola_ano</code>, pelas views e funções do schema <code>metricas</code>. Sem o ENEM, publica só <code>pct_escolas_por_situacao_do_item</code> e lê <code>dim_escola</code>, <code>dim_escola_infraestrutura</code>, <code>dim_municipio</code> e <code>dim_item</code></td>
+<td>exposure <code>camada_semantica</code>, com uma variante para cada modo</td>
 </tr>
 <tr>
 <td>ETL reverso (issue #85)</td>
@@ -2583,12 +2583,17 @@ juntam com o Censo, então não chegam à Gold (<a href="../lgpd/">LGPD</a>).</p
 </tr>
 </tbody>
 </table>
-<p>O teste <code>tests/gold/test_catalogo_gold.py</code> falha em quatro casos:</p>
+<p>O teste <code>tests/gold/test_catalogo_gold.py</code> falha em cinco casos:</p>
 <ul>
 <li>um modelo da Gold sem descrição;</li>
 <li>uma das colunas rastreadas acima sem descrição;</li>
-<li>um exposure sem dono ou apontando para modelo que não existe;</li>
-<li>o painel passando a ler uma tabela da Gold que não está no exposure.</li>
+<li>um exposure sem dono ou apontando para modelo ou fonte que não existe;</li>
+<li>o painel passando a ler uma tabela da Gold que não está no exposure;</li>
+<li>a camada semântica passando a ler uma tabela que não está no exposure, com ou
+  sem ENEM. A comparação usa o SQL de <code>metricas/sql/</code> de cada modo, e o campo
+  <code>fonte</code> das métricas ativas precisa estar no exposure. Com o dbt instalado, o
+  teste também gera o catálogo nos dois modos e confere o exposure no
+  <code>manifest.json</code>.</li>
 </ul>
 <h2 id="historico-de-versoes">Histórico de Versões<a class="headerlink" href="#historico-de-versoes" title="Permanent link">&para;</a></h2>
 <table>
@@ -2615,6 +2620,13 @@ juntam com o Censo, então não chegam à Gold (<a href="../lgpd/">LGPD</a>).</p
 <td>Davi do Egito</td>
 <td></td>
 <td>28 de novembro de 2026</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>Declara o exposure <code>camada_semantica</code>, com e sem ENEM, e os testes que o comparam com o SQL das métricas</td>
+<td><a href="https://github.com/BrzGab">Gabriel Lopes de Amorim</a></td>
+<td></td>
+<td>29 de novembro de 2026</td>
 </tr>
 </tbody>
 </table>

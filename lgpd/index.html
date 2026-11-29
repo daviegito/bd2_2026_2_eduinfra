@@ -746,6 +746,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#quem-alcanca-o-dado-pessoal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quem alcança o dado pessoal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#base-legal-retencao-e-descarte" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2128,6 +2139,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#quem-alcanca-o-dado-pessoal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quem alcança o dado pessoal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#base-legal-retencao-e-descarte" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2292,6 +2314,18 @@ e de município não é dado pessoal.</p>
 <td>Não pessoal</td>
 </tr>
 <tr>
+<td>Origem</td>
+<td><code>acesso_uf_papel</code></td>
+<td>mapa papel do banco → UF usado no recorte de linha (#86)</td>
+<td>Não pessoal hoje: os papéis são por UF (<code>eduinfra_tecnico_df</code>, <code>eduinfra_tecnico_sp</code>). Com um papel por pessoa, passaria a ser pseudonimizado</td>
+</tr>
+<tr>
+<td>Origem</td>
+<td>view <code>fila_vistoria</code></td>
+<td>registros da UF do papel, com escola, município, <code>tecnico_id</code> e <code>observacao</code></td>
+<td>Pseudonimizado, pelo <code>tecnico_id</code>; não traz nome nem matrícula</td>
+</tr>
+<tr>
 <td>Bruto</td>
 <td><code>dados/bruto/</code> (Censo)</td>
 <td>ZIP dos microdados do Censo; o projeto lê só a tabela de escolas</td>
@@ -2364,6 +2398,12 @@ e de município não é dado pessoal.</p>
 <td>Não se aplica</td>
 </tr>
 <tr>
+<td>Métricas</td>
+<td>schema <code>metricas</code> (<code>base_analise</code>, <code>base_cobertura</code>, <code>definicoes</code> e funções)</td>
+<td>views sobre a Gold e o catálogo das métricas publicadas</td>
+<td>Agregado ou público, não pessoal</td>
+</tr>
+<tr>
 <td>Painel</td>
 <td><code>painel.html</code> (site público)</td>
 <td>médias de grupos de escolas, com supressão de grupos com menos de 10 escolas</td>
@@ -2381,6 +2421,71 @@ e de município não é dado pessoal.</p>
 publicação <code>eduinfra_cdc</code> só inclui <code>vistoria</code> e <code>vistoria_item</code>
 (<code>alembic/versions/0005_habilita_cdc_logico.py</code>). Do técnico, a Delta, a Gold e o
 painel recebem no máximo o <code>tecnico_id</code>, e hoje nem ele chega à Delta.</p>
+<h2 id="quem-alcanca-o-dado-pessoal">Quem alcança o dado pessoal<a class="headerlink" href="#quem-alcanca-o-dado-pessoal" title="Permanent link">&para;</a></h2>
+<p>Desde a migração <code>0010_controle_de_acesso.py</code> (<a href="../controle-de-acesso/">controle de acesso</a>),
+cada serviço usa um papel próprio. Esta tabela diz quem consegue ler e quem consegue
+alterar o nome e a matrícula da tabela <code>tecnico</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Papel</th>
+<th>Lê <code>nome</code> e <code>matricula</code></th>
+<th>Altera</th>
+<th>Por quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>superusuário (<code>DATABASE_URL_ADMIN</code>, só no serviço <code>migracao</code>)</td>
+<td>sim</td>
+<td>sim</td>
+<td>migrações e <code>anonimizar-tecnico</code></td>
+</tr>
+<tr>
+<td><code>eduinfra_carga</code></td>
+<td>sim</td>
+<td>só <code>INSERT</code></td>
+<td><code>select, insert</code> na tabela inteira; a carga cria a própria conta (<code>SISTEMA-CENSO</code>)</td>
+</tr>
+<tr>
+<td><code>eduinfra_orquestrador</code></td>
+<td>sim</td>
+<td>só <code>INSERT</code></td>
+<td>herda <code>eduinfra_carga</code></td>
+</tr>
+<tr>
+<td><code>eduinfra_cdc_bancada</code></td>
+<td>sim</td>
+<td>só <code>INSERT</code></td>
+<td><code>select, insert</code> na tabela inteira; as ferramentas de bancada criam técnicos de demonstração</td>
+</tr>
+<tr>
+<td><code>eduinfra_analise</code></td>
+<td><strong>não</strong></td>
+<td>não</td>
+<td><code>select</code> só em <code>id</code>, <code>lotacao_uf</code>, <code>ativo</code> e <code>registrado_em</code>; a demonstração <code>demonstrar-acesso</code> registra a coluna negada</td>
+</tr>
+<tr>
+<td><code>eduinfra_dbt</code>, <code>eduinfra_cdc</code>, <code>eduinfra_painel</code></td>
+<td>não</td>
+<td>não</td>
+<td>nenhuma permissão em <code>tecnico</code></td>
+</tr>
+<tr>
+<td><code>eduinfra_tecnico_df</code>, <code>eduinfra_tecnico_sp</code></td>
+<td>não</td>
+<td>não</td>
+<td>leem só a <code>fila_vistoria</code> da própria UF, que traz o <code>tecnico_id</code></td>
+</tr>
+</tbody>
+</table>
+<p>Nenhum papel de rotina tem <code>UPDATE</code> ou <code>DELETE</code> em <code>tecnico</code>. Por isso a
+anonimização só roda com o superusuário.</p>
+<p>O código de rotina só lê <code>id</code> e <code>matricula</code> de <code>tecnico</code>, para achar a própria
+conta (<code>origem/carga.py</code>, <code>origem/amostra.py</code>, <code>origem/vistorias_de_teste.py</code> e
+<code>experimentos/demonstracao_atraso.py</code>). Ler <code>nome</code> é privilégio a mais para
+<code>eduinfra_carga</code>, <code>eduinfra_orquestrador</code> e <code>eduinfra_cdc_bancada</code>. O recorte de
+coluna que já vale para o papel de análise resolveria o caso, com <code>select (id, matricula)</code>.</p>
 <h2 id="base-legal-retencao-e-descarte">Base legal, retenção e descarte<a class="headerlink" href="#base-legal-retencao-e-descarte" title="Permanent link">&para;</a></h2>
 <p>Só as linhas com dado pessoal ou pseudonimizado entram aqui. As bases legais são
 a leitura da squad e estão <strong>a confirmar com a orientação da disciplina</strong>.</p>
@@ -2400,7 +2505,7 @@ a leitura da squad e estão <strong>a confirmar com a orientação da disciplina
 <td>saber quem registrou cada informação de infraestrutura e recortar o acesso por UF (#86)</td>
 <td>art. 7º, III: execução de política pública pela administração</td>
 <td>enquanto a pessoa estiver em atividade</td>
-<td><code>eduinfra anonimizar-tecnico --matricula …</code>, ao fim do vínculo ou a pedido do titular (art. 18, IV)</td>
+<td><code>anonimizar-tecnico</code> com o superusuário, ao fim do vínculo ou a pedido do titular (art. 18, IV)</td>
 </tr>
 <tr>
 <td><code>vistoria.tecnico_id</code></td>
@@ -2453,6 +2558,13 @@ não é insert-only, então o comando <code>anonimizar-tecnico</code>
 <li>desativa o cadastro (<code>ativo = false</code>);</li>
 <li>mantém o <code>id</code> e a <code>lotacao_uf</code>, e não toca em nenhuma vistoria.</li>
 </ul>
+<p>Como nenhum papel de rotina tem <code>UPDATE</code> em <code>tecnico</code>, o comando usa o
+<code>DATABASE_URL_ADMIN</code> e sai com código 1 se ele não estiver definido. No Compose,
+só o serviço <code>migracao</code> tem essa variável:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>admin<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>migracao<span class="w"> </span>anonimizar-tecnico<span class="w"> </span>--matricula<span class="w"> </span>T-0042
+</span></code></pre></div>
+<p>Fora do Docker, exporte <code>DATABASE_URL_ADMIN</code> com o superusuário, como em
+<code>.env.example</code>, e rode <code>uv run eduinfra anonimizar-tecnico --matricula T-0042</code>.</p>
 <p>Depois disso, os registros continuam válidos e contáveis, mas não apontam mais
 para uma pessoa. Pelo art. 12, dado anonimizado deixa de ser dado pessoal.</p>
 <p>O comando falha (código 1) se a matrícula não existir, inclusive quando o técnico
@@ -2557,8 +2669,9 @@ por escola (<code>CO_ESCOLA</code> = <code>CO_ENTIDADE</code>, <a href="../enem/
 <li>Rodar <code>VACUUM FULL tecnico</code> ao final do <code>anonimizar-tecnico</code>, ou registrar o
   passo no procedimento.</li>
 <li>Automatizar o descarte de <code>dados/bruto/enem/</code> depois da publicação da Silver.</li>
-<li>Incluir no inventário a tabela do ETL reverso (#85) e os papéis do controle de
-  acesso (#86) quando forem mergeados.</li>
+<li>Incluir no inventário a tabela do ETL reverso (#85) quando ela for criada.</li>
+<li>Restringir <code>eduinfra_carga</code> e <code>eduinfra_cdc_bancada</code> a <code>select (id, matricula)</code>
+  em <code>tecnico</code>; hoje eles leem também o nome sem precisar.</li>
 </ul>
 <h2 id="historico-de-versoes">Histórico de Versões<a class="headerlink" href="#historico-de-versoes" title="Permanent link">&para;</a></h2>
 <table>
@@ -2578,6 +2691,13 @@ por escola (<code>CO_ESCOLA</code> = <code>CO_ENTIDADE</code>, <a href="../enem/
 <td><a href="https://github.com/BrzGab">Gabriel Lopes de Amorim</a></td>
 <td></td>
 <td>24 de novembro de 2026</td>
+</tr>
+<tr>
+<td>1.1</td>
+<td>Inclui os papéis do controle de acesso (#86), o mapa de UF, a fila e o schema <code>metricas</code>, e o modo de rodar a anonimização com o superusuário</td>
+<td><a href="https://github.com/BrzGab">Gabriel Lopes de Amorim</a></td>
+<td></td>
+<td>29 de novembro de 2026</td>
 </tr>
 </tbody>
 </table>
