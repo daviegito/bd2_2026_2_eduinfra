@@ -28,6 +28,7 @@ transformacao/dbt_packages/
 transformacao/.user.yml
 
 dbt-docs/
+docs/dbt/
 
 # Arquivos públicos restaurados pelo cache do CI
 .cache/fontes-inep/

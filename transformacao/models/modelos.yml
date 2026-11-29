@@ -19,6 +19,8 @@ models:
         arguments:
           to: ref('dim_municipio')
           field: co_municipio
+  - name: rede
+    description: Tradução do TP_DEPENDENCIA do Censo Escolar (1 federal, 2 estadual, 3 municipal, 4 privada).
   description: Uma linha por escola, com o cadastro do último ano ingerido.
 - name: dim_escola_infraestrutura
   columns:
@@ -102,6 +104,9 @@ models:
   - name: n_participantes
     data_tests:
     - not_null
+  - name: media_geral
+    description: Média, entre os participantes com as cinco notas válidas, da média das quatro provas objetivas
+      e da redação. Calculada na Silver do ENEM (desempenho_escola.parquet) a partir de RESULTADOS_AAAA.csv.
   - name: escola_infra_sk
     data_tests:
     - relationships:
