@@ -101,7 +101,8 @@ def executar() -> None:
             dbt("build", configuracao.dsn, resumo["com_enem"])
             if schema == "gold":
                 print(frescor.resumo(frescor.medir(configuracao.dsn, comando="transformar-dbt")), flush=True)
-        dbt("docs generate", configuracao.dsn, com_enem)
+        # --static grava também o static_index.html, publicado no site pelo CI (docs/linhagem.md).
+        dbt("docs generate --static", configuracao.dsn, com_enem)
 
 
 if __name__ == "__main__":
