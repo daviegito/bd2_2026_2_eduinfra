@@ -19,6 +19,7 @@ on:
       - "transformacao/**"
       - "tests/consumo/test_painel.py"
       - "tests/gold/test_e3_gold.py"
+      - "tests/gold/test_catalogo_gold.py"
       - "scripts/verificar_caminhos.py"
       - "pyproject.toml"
       - "uv.lock"
@@ -60,6 +61,7 @@ on:
       - "transformacao/**"
       - "tests/consumo/test_painel.py"
       - "tests/gold/test_e3_gold.py"
+      - "tests/gold/test_catalogo_gold.py"
       - "scripts/verificar_caminhos.py"
       - "pyproject.toml"
       - "uv.lock"
@@ -179,7 +181,7 @@ jobs:
           docker compose run --no-deps --rm --entrypoint uv carga run --locked --group dev pytest tests/seguranca/test_controle_de_acesso.py -q -m "not integracao"
       - name: Conferir o preparo das fontes antes da carga nacional
         run: |
-          docker compose run --no-deps --rm -v "$PWD/.github/workflows:/app/.github/workflows:ro" --entrypoint uv carga run --locked --group dev --group transformacao pytest tests/test_preparar_fontes_ci.py -q
+          docker compose run --no-deps --rm -v "$PWD/.github/workflows:/app/.github/workflows:ro" --entrypoint uv carga run --locked --group dev --group transformacao pytest tests/test_preparar_fontes_ci.py tests/gold/test_catalogo_gold.py -q
       - name: Restaurar os ZIPs públicos do INEP
         id: fontes-cache
         uses: actions/cache/restore@v4
@@ -220,6 +222,13 @@ jobs:
           grep -Fq 'id="dados-painel"' docs/painel.html
           grep -Fq 'id="painel-calculos"' docs/painel.html
           grep -Fq 'id="grafico-perfil"' docs/painel.html
+      - name: Exportar o catálogo do dbt para o site
+        run: |
+          # O transformacao grava o catálogo em /dados/dbt; o static_index.html já traz manifesto e catálogo.
+          docker compose run --rm --no-deps --entrypoint sh -v "$PWD/docs:/app/docs" transformacao \
+            -c 'mkdir -p /app/docs/dbt && cp /dados/dbt/static_index.html /app/docs/dbt/index.html'
+          test -s docs/dbt/index.html
+          grep -Fq 'painel_analitico' docs/dbt/index.html
       - name: Guardar os tempos de preparo das fontes
         if: always()
         uses: actions/upload-artifact@v4
@@ -234,6 +243,7 @@ jobs:
         run: |
           mkdocs build --strict
           test -s site/painel.html
+          test -s site/dbt/index.html
           cmp docs/painel.html site/painel.html
           cd site && sha256sum painel.html > painel.sha256
       - uses: actions/upload-artifact@v4

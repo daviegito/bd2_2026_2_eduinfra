@@ -28,6 +28,7 @@ transformacao/dbt_packages/
 transformacao/.user.yml
 
 dbt-docs/
+docs/dbt/
 
 # Bancada isolada da camada semântica (#83)
 docs/evidencias/issue-83/metricflow/target/

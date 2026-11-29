@@ -5,6 +5,9 @@ Registro das decisões da Squad EduInfra, no formato Nygard e seguindo o
 Para escrever um ADR novo, copie o [template](0000-template.md) e salve como
 `NNNN-titulo-em-kebab-case.md`.
 
+A [revisão dos gatilhos](revisao-de-gatilhos.md) relê, no fim da E4, os gatilhos de
+cada ADR contra o que o repositório mediu.
+
 ## Portfólio avaliado
 
 Os 5 ADRs obrigatórios da disciplina, um por tema.
@@ -37,3 +40,5 @@ arquitetura da camada de dados e ficam fora do portfólio avaliado.
 | 1.2 | Inclui o ADR 0008 nos registros complementares | Squad EduInfra |  | 8 de novembro de 2026 |
 | 1.3 | Marca o ADR 0007 como aceito | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 9 de novembro de 2026 |
 | 1.4 | Inclui o ADR 0003 no portfólio avaliado | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 24 de novembro de 2026 |
+| 1.5 | Aponta para a revisão dos gatilhos da E4 | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 28 de novembro de 2026 |
+| 1.6 | Aponta o ADR 0006 para a proposta entregue pela PR #110 | Davi do Egito |  | 28 de novembro de 2026 |
