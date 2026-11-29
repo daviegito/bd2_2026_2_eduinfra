@@ -10,6 +10,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 MODELOS = RAIZ / "transformacao" / "models"
 MARTS = MODELOS / "marts"
 PAINEL = RAIZ / "src" / "eduinfra" / "consumo" / "painel.py"
+METRICAS = RAIZ / "metricas"
 
 # As três colunas do painel rastreadas até a fonte pública em docs/linhagem.md.
 COLUNAS_RASTREADAS = {
@@ -105,3 +106,23 @@ def test_painel_le_so_tabelas_declaradas_no_exposure():
     lidas = set(re.findall(r"pg\.gold\.(\w+)", PAINEL.read_text(encoding="utf-8")))
     assert lidas, "nenhuma leitura da Gold encontrada no painel"
     assert lidas == _refs(_exposures()["painel_analitico"])
+
+
+def _lidas_pela_camada_semantica() -> tuple[set[str], set[tuple[str, str]]]:
+    """O campo fonte das métricas ativas e as tabelas citadas no SQL de metricas/sql."""
+    citadas = set()
+    for definicao in sorted(METRICAS.glob("*.yml")):
+        metrica = yaml.safe_load(definicao.read_text(encoding="utf-8"))
+        if metrica.get("status") == "ativa":
+            citadas |= set(metrica.get("fonte") or [])
+    for consulta in sorted((METRICAS / "sql").glob("*.sql")):
+        citadas |= set(re.findall(r"\b(?:gold|entrada_transformacao)\.\w+", consulta.read_text(encoding="utf-8")))
+    refs = {nome.split(".", 1)[1] for nome in citadas if nome.startswith("gold.")}
+    sources = {("analitico", nome.split(".", 1)[1]) for nome in citadas if nome.startswith("entrada_transformacao.")}
+    return refs, sources
+
+
+def test_camada_semantica_le_so_o_declarado_no_exposure():
+    refs, sources = _lidas_pela_camada_semantica()
+    assert refs, "nenhuma tabela da Gold encontrada nas métricas ativas"
+    assert (refs, sources) == _dependencias(_exposures()["camada_semantica"])

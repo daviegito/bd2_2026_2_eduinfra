@@ -132,3 +132,21 @@ exposures:
   - ref('dim_item')
   owner:
     name: Squad EduInfra
+- name: camada_semantica
+  label: Camada semântica das métricas
+  type: application
+  maturity: medium
+  description: Métricas de definição única (metricas/*.yml), publicadas como views e funções no schema metricas
+    por src/eduinfra/semantica e lidas por `eduinfra consultar-metrica`. As dependências são o campo fonte das
+    métricas ativas e o SQL de metricas/sql; tests/gold/test_catalogo_gold.py falha se divergirem.
+  config:
+    enabled: '{{ var(''com_enem'', false) }}'
+  depends_on:
+  - ref('dim_escola')
+  - ref('dim_escola_infraestrutura')
+  - ref('dim_municipio')
+  - ref('dim_item')
+  - ref('fato_desempenho_escola_ano')
+  - source('analitico', 'enem_escola_ano')
+  owner:
+    name: Squad EduInfra

@@ -127,15 +127,18 @@ juntam com o Censo, então não chegam à Gold ([LGPD](lgpd.md)).
 | Consumidor | O que lê | Declaração |
 | --- | --- | --- |
 | Painel analítico (`consumo/painel.py`) | `escola_desempenho_infra`, `cobertura_enem`, `dim_item`, `infra_por_uf`, `desempenho_por_recorte`, `comparacao_com_sem_item` e `perfil_alto_baixo_desempenho` | exposure `painel_analitico` |
-| Camada semântica (PR #110) | `dim_escola`, `dim_municipio`, `fato_desempenho_escola_ano` e `dim_escola_infraestrutura` via views/funções em `metricas` | exposure dbt ainda não declarado; pendente da #88 |
+| Camada semântica (`src/eduinfra/semantica`, `eduinfra consultar-metrica`) | `dim_escola`, `dim_escola_infraestrutura`, `dim_municipio`, `dim_item`, `fato_desempenho_escola_ano` e a entrada `enem_escola_ano`, pelas views e funções do schema `metricas` | exposure `camada_semantica` |
 | ETL reverso (issue #85) | a definir | entra como exposure quando for mergeado |
 
-O teste `tests/gold/test_catalogo_gold.py` falha em quatro casos:
+O teste `tests/gold/test_catalogo_gold.py` falha em cinco casos:
 
 - um modelo da Gold sem descrição;
 - uma das colunas rastreadas acima sem descrição;
-- um exposure sem dono ou apontando para modelo que não existe;
-- o painel passando a ler uma tabela da Gold que não está no exposure.
+- um exposure sem dono ou apontando para modelo ou fonte que não existe;
+- o painel passando a ler uma tabela da Gold que não está no exposure;
+- a camada semântica passando a ler uma tabela que não está no exposure. A
+  comparação usa o campo `fonte` das métricas ativas em `metricas/*.yml` e o SQL
+  de `metricas/sql/`.
 
 ## Histórico de Versões
 
@@ -143,3 +146,4 @@ O teste `tests/gold/test_catalogo_gold.py` falha em quatro casos:
 | --- | --- | --- | --- | --- |
 | 1.0 | Fontes públicas, caminho por camada, linhagem de três colunas do painel e consumidores | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 28 de novembro de 2026 |
 | 1.1 | Registra a camada semântica entregue pela PR #110 e a pendência de exposure dbt | Davi do Egito |  | 28 de novembro de 2026 |
+| 1.2 | Declara o exposure `camada_semantica` e o teste que o compara com as métricas ativas | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 29 de novembro de 2026 |
