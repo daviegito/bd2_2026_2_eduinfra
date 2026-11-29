@@ -1,6 +1,4 @@
 import random
-from pathlib import Path
-from typing import Iterable
 
 from eduinfra.nucleo.configuracao import Configuracao
 

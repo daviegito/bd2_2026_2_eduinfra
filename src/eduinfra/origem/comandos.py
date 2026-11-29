@@ -20,8 +20,6 @@ def reverter(opcoes: argparse.Namespace, configuracao: Configuracao) -> int:
     return 0
 
 
-
-
 def gerar_amostra(opcoes: argparse.Namespace, configuracao: Configuracao) -> int:
     from eduinfra.origem.amostra import gerar_amostra as gerar
 
