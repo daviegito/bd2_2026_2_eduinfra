@@ -132,3 +132,39 @@ exposures:
   - ref('dim_item')
   owner:
     name: Squad EduInfra
+- name: camada_semantica
+  label: Camada semântica das métricas
+  type: application
+  maturity: medium
+  description: Métricas de definição única (metricas/*.yml), publicadas como views e funções no schema metricas
+    por src/eduinfra/semantica e lidas por `eduinfra consultar-metrica`. As dependências são o campo fonte das
+    métricas ativas e o SQL de metricas/sql; tests/gold/test_catalogo_gold.py falha se divergirem.
+  config:
+    enabled: '{{ var(''com_enem'', false) }}'
+  depends_on:
+  - ref('dim_escola')
+  - ref('dim_escola_infraestrutura')
+  - ref('dim_municipio')
+  - ref('dim_item')
+  - ref('fato_desempenho_escola_ano')
+  - source('analitico', 'enem_escola_ano')
+  owner:
+    name: Squad EduInfra
+# Sem o ENEM, a camada semântica continua publicando pct_escolas_por_situacao_do_item sobre as views
+# metricas/sql/*_sem_enem.sql. O mesmo nome mantém o consumidor na linhagem nos dois modos.
+- name: camada_semantica
+  label: Camada semântica das métricas, sem ENEM
+  type: application
+  maturity: medium
+  description: Sem o ENEM, src/eduinfra/semantica publica só pct_escolas_por_situacao_do_item, sobre as views
+    de metricas/sql/*_sem_enem.sql, lidas por `eduinfra consultar-metrica`. tests/gold/test_catalogo_gold.py
+    falha se as dependências divergirem desse SQL.
+  config:
+    enabled: '{{ not var(''com_enem'', false) }}'
+  depends_on:
+  - ref('dim_escola')
+  - ref('dim_escola_infraestrutura')
+  - ref('dim_municipio')
+  - ref('dim_item')
+  owner:
+    name: Squad EduInfra
