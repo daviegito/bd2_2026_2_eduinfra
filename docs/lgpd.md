@@ -76,16 +76,24 @@ coluna que já vale para o papel de análise resolveria o caso, com `select (id,
 
 ## Base legal, retenção e descarte
 
-Só as linhas com dado pessoal ou pseudonimizado entram aqui. As bases legais são
-a leitura da squad e estão **a confirmar com a orientação da disciplina**.
+Só as linhas com dado pessoal ou pseudonimizado entram aqui.
+
+**Premissa.** A base legal depende de quem é o controlador, e um projeto de
+disciplina não tem um. A squad assume que a plataforma seria operada por uma
+**secretaria estadual de educação**, como controladora, para planejar
+investimento em infraestrutura escolar. É uma pessoa jurídica de direito público
+executando política pública, e por isso o tratamento segue o art. 7º, III, e o
+art. 23 da LGPD. As bases abaixo são a leitura da squad a partir dessa premissa.
+Com outro controlador, como uma universidade fazendo pesquisa, elas mudam: o
+estudo por órgão de pesquisa, por exemplo, cairia no art. 7º, IV.
 
 | Dado | Finalidade | Base legal proposta | Retenção | Descarte |
 | --- | --- | --- | --- | --- |
-| `tecnico` (nome, matrícula, UF) | saber quem registrou cada informação de infraestrutura e recortar o acesso por UF (#86) | art. 7º, III: execução de política pública pela administração | enquanto a pessoa estiver em atividade | `anonimizar-tecnico` com o superusuário, ao fim do vínculo ou a pedido do titular (art. 18, IV) |
+| `tecnico` (nome, matrícula, UF) | saber quem registrou cada informação de infraestrutura e recortar o acesso por UF (#86) | art. 7º, III, e art. 23: execução de política pública pela administração | enquanto a pessoa estiver em atividade | `anonimizar-tecnico` com o superusuário, ao fim do vínculo ou a pedido do titular (art. 18, IV) |
 | `vistoria.tecnico_id` | ligar o registro a quem o fez | a mesma do técnico | permanente: o histórico é insert-only (ADR 0001) | não se apaga; deixa de identificar a pessoa quando o técnico é anonimizado (art. 12) |
 | `vistoria.observacao` | contexto do registro | a mesma do técnico | permanente | não se apaga; a regra é não escrever dado pessoal no texto livre |
-| ENEM bruto (`RESULTADOS` e `PARTICIPANTES`) | calcular a média por escola | art. 7º, § 3º (dado de acesso público, usado na finalidade que justificou a publicação) e art. 7º, IV (estudo por órgão de pesquisa) | só o tempo de gerar a Silver e de reprocessar | apagar `dados/bruto/enem/` depois de publicar a Silver; o manifesto guarda o hash e permite baixar de novo |
-| `tratamentos_cdc.responsavel` | auditoria de quem tratou um item da fila | art. 7º, IX (legítimo interesse: segurança e auditoria) | enquanto existir o histórico da fila | o identificador `operador-NN` não tem nome; a tabela que liga o código à pessoa fica fora do sistema |
+| ENEM bruto (`RESULTADOS` e `PARTICIPANTES`) | calcular a média por escola | art. 7º, § 3º (dado de acesso público, usado na finalidade que justificou a publicação) e art. 7º, III (a mesma política pública) | só o tempo de gerar a Silver e de reprocessar | apagar `dados/bruto/enem/` depois de publicar a Silver; o manifesto guarda o hash e permite baixar de novo |
+| `tratamentos_cdc.responsavel` | auditoria de quem tratou um item da fila | art. 7º, III, e art. 23: auditoria da própria operação da política pública | enquanto existir o histórico da fila | o identificador `operador-NN` não tem nome; a tabela que liga o código à pessoa fica fora do sistema |
 | WAL | replicação e recuperação | a mesma do dado de origem | até a reciclagem do segmento; o slot segura no máximo `max_slot_wal_keep_size` (2 GB no Compose) | reciclagem automática depois do checkpoint, com o slot confirmado |
 
 ## Eliminação contra imutabilidade
@@ -200,7 +208,6 @@ por escola (`CO_ESCOLA` = `CO_ENTIDADE`, [ENEM e junção com o Censo](enem.md))
 
 ## Pendências
 
-- Confirmar as bases legais com a orientação da disciplina.
 - Revisão do documento pelo grupo.
 - Rodar `VACUUM FULL tecnico` ao final do `anonimizar-tecnico`, ou registrar o
   passo no procedimento.
@@ -215,3 +222,4 @@ por escola (`CO_ESCOLA` = `CO_ENTIDADE`, [ENEM e junção com o Censo](enem.md))
 | --- | --- | --- | --- | --- |
 | 1.0 | Inventário por dado, bases legais, anonimização do técnico com demonstração e risco de reidentificação | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 24 de novembro de 2026 |
 | 1.1 | Inclui os papéis do controle de acesso (#86), o mapa de UF, a fila e o schema `metricas`, e o modo de rodar a anonimização com o superusuário | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 29 de novembro de 2026 |
+| 1.2 | Registra a premissa do controlador (secretaria estadual de educação) e alinha a ela as bases legais | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 30 de novembro de 2026 |
