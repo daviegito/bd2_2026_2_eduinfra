@@ -13,7 +13,7 @@ import duckdb
 import pytest
 import yaml
 
-from eduinfra import cli
+from eduinfra import cli, semantica
 from eduinfra.consumo import painel
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -258,3 +258,26 @@ def test_logo_aparece_no_topo_no_rodape_e_na_aba(ambiente):
     assert topo == painel.logo("horizontal") and rodape.startswith(painel.logo("simbolo"))
     icone = re.search(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml;base64,([^"]+)">', html).group(1)
     assert base64.b64decode(icone).decode("utf-8") == painel.logo("icone")
+
+
+def test_rodape_mostra_a_versao_de_cada_metrica_ativa(ambiente):
+    _, destino = ambiente
+    assert cli.main(["gerar-painel"]) == 0
+    html, dados = exportado(destino)
+    versoes = {nome: str(definicao["versao"]) for nome, definicao in semantica.carregar_definicoes().items()}
+    assert versoes and dados["versoes_metricas"] == versoes
+    rodape = re.search(r'id="versoes-metricas">(.*?)</span>', html, re.S).group(1)
+    assert rodape.startswith("Métricas: ")
+    for nome, versao in versoes.items():
+        assert f"{nome} v{versao}" in rodape
+
+
+def test_rodape_sem_catalogo_diz_que_nao_ha_versao_em_vez_de_inventar(ambiente):
+    conexao, _ = ambiente
+    dados = painel.ler_dados(conexao, 2024) | {"versoes_metricas": {}}
+    assert "Métricas: catálogo indisponível" in painel.renderizar_html(dados)
+
+
+def test_minimo_do_painel_e_o_da_definicao_da_metrica():
+    minimo = int(semantica.carregar_definicoes()["media_enem_escolas"]["supressao"]["minimo"])
+    assert painel.MINIMO_ESCOLAS == minimo

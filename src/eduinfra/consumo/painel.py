@@ -5,6 +5,7 @@ import json
 import re
 from datetime import datetime, timezone
 from decimal import Decimal
+from html import escape
 from importlib import resources
 from pathlib import Path
 
@@ -12,6 +13,7 @@ import duckdb
 from plotly.offline import get_plotlyjs
 
 from eduinfra.nucleo.configuracao import carregar_configuracao
+from eduinfra.semantica import carregar_definicoes
 
 AREAS = (
     ("media_geral", "Média geral"),
@@ -83,6 +85,17 @@ def escolas_alto_baixo(conexao, ano, itens):
             for nome, municipio, uf, rede, faixa, media, existentes in escolas]
 
 
+def versoes_das_metricas():
+    """Versão de cada métrica ativa do catálogo, a mesma que as consultas semânticas devolvem."""
+    return {nome: str(definicao["versao"]) for nome, definicao in sorted(carregar_definicoes().items())}
+
+
+def rotulo_das_versoes(versoes):
+    if not versoes:
+        return "Métricas: catálogo indisponível"
+    return escape("Métricas: " + ", ".join(f"{nome} v{versao}" for nome, versao in sorted(versoes.items())))
+
+
 def ler_dados(conexao, ano):
     exigir_tabelas(conexao)
     referencia = referencia_do_ano(conexao, ano)
@@ -92,6 +105,7 @@ def ler_dados(conexao, ano):
     itens = conexao.execute("select item_codigo, descricao, categoria from pg.gold.dim_item order by descricao").fetchall()
     return {
         "ano": ano, "referencia": str(referencia), "minimo": MINIMO_ESCOLAS,
+        "versoes_metricas": versoes_das_metricas(),
         "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "itens": [list(item) for item in itens], "areas": AREAS,
         "ufs": [uf for (uf,) in conexao.execute("""select distinct uf from pg.gold.infra_por_uf
@@ -441,7 +455,7 @@ HTML = r"""<!DOCTYPE html>
 <dt>Margem de erro</dt><dd>Quanto a diferença pode variar só pelo número de escolas comparadas e pelo quanto elas diferem entre si. Quando a diferença não passa da margem, o painel não a destaca.</dd>
 <dt>Maior e menor desempenho</dt><dd>Os 20% de escolas com a nota mais alta e os 20% com a nota mais baixa da própria rede.</dd>
 </dl></section>
-<footer class="rodape">__SIMBOLO__EduInfra AI · gerado em __GERADO__ a partir da Gold</footer>
+<footer class="rodape">__SIMBOLO__EduInfra AI · gerado em __GERADO__ a partir da Gold · <span id="versoes-metricas">__VERSOES__</span></footer>
 </main>
 <script type="application/json" id="dados-painel">__DADOS__</script>
 <script id="painel-calculos">__CALCULOS__</script>
@@ -467,6 +481,7 @@ def renderizar_html(dados):
         "__GERADO__": datetime.fromisoformat(dados["gerado_em"]).strftime("%d/%m/%Y"),
         "__LOGO__": logo("horizontal"), "__SIMBOLO__": logo("simbolo"),
         "__FAVICON__": "data:image/svg+xml;base64," + base64.b64encode(logo("icone").encode("utf-8")).decode("ascii"),
+        "__VERSOES__": rotulo_das_versoes(dados.get("versoes_metricas")),
         "__DADOS__": serializado, "__CALCULOS__": CALCULOS, "__INTERFACE__": INTERFACE,
     }
     return re.sub("|".join(map(re.escape, substituicoes)), lambda m: substituicoes[m.group()], HTML)
