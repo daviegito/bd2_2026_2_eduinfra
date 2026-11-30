@@ -6,30 +6,72 @@ models:
     data_tests:
     - unique
     - not_null
+    description: 'Código do item de infraestrutura, por exemplo lab_ciencias.'
+    data_type: text
+  - name: descricao
+    description: 'Nome do item para exibição.'
+    data_type: text
+  - name: categoria
+    description: 'Grupo do item no catálogo da origem (migração 0002).'
+    data_type: text
   description: Uma linha por item de infraestrutura do catálogo.
+  config:
+    meta:
+      dono: Pedrovargas10
 - name: dim_escola
   columns:
   - name: co_entidade
     data_tests:
     - unique
     - not_null
+    description: 'Código INEP da escola (CO_ENTIDADE do Censo Escolar).'
+    data_type: integer
   - name: co_municipio
     data_tests:
     - relationships:
         arguments:
           to: ref('dim_municipio')
           field: co_municipio
+    description: 'Código IBGE do município da escola.'
+    data_type: integer
   - name: rede
     description: Tradução do TP_DEPENDENCIA do Censo Escolar (1 federal, 2 estadual, 3 municipal, 4 privada).
+    data_type: text
+  - name: localizacao
+    description: 'urbana ou rural, tradução do TP_LOCALIZACAO do Censo Escolar.'
+    data_type: text
+  - name: ano_censo_referencia
+    description: 'Ano do Censo Escolar do cadastro da escola.'
+    data_type: smallint
   description: Uma linha por escola, com o cadastro do último ano ingerido.
+  config:
+    meta:
+      dono: Pedrovargas10
 - name: dim_escola_infraestrutura
   columns:
   - name: escola_infra_sk
     data_tests:
     - unique
     - not_null
+    description: 'Chave do perfil, calculada a partir do código da escola e de valid_from.'
+    data_type: bigint
+  - name: co_entidade
+    description: 'Código INEP da escola.'
+    data_type: integer
+  - name: valid_from
+    description: 'Início da vigência do perfil.'
+    data_type: timestamp with time zone
+  - name: valid_to
+    description: 'Fim da vigência do perfil, exclusivo.'
+    data_type: timestamp with time zone
+  - name: itens
+    description: 'JSON item → situação vigente; itens sem informação não aparecem.'
+    data_type: jsonb
   description: 'SCD tipo 2: uma linha por escola e intervalo [valid_from, valid_to) de perfil estável.
     Quantidade ausente e nao_informado preservam conhecimento anterior.'
+  config:
+    meta:
+      dono: Pedrovargas10
 - name: fato_vistoria_item
   columns:
   - name: situacao
@@ -68,6 +110,14 @@ models:
     data_tests:
     - unique
     - not_null
+    description: 'Código IBGE do município (CO_MUNICIPIO do Censo Escolar).'
+    data_type: integer
+  - name: sg_uf
+    description: 'Sigla da UF do município.'
+    data_type: character(2)
+  config:
+    meta:
+      dono: Pedrovargas10
 - name: fato_infra_escola_ano
   description: Uma linha por escola e ano civil em que houve vistoria; perfil no fim do ano, ou no instante
     de construção para o ano corrente.
@@ -87,6 +137,8 @@ models:
     explicitamente configurada, sem corte adicional de participantes.
   config:
     enabled: '{{ var(''com_enem'', false) }}'
+    meta:
+      dono: Pedrovargas10
   columns:
   - name: co_entidade
     data_tests:
@@ -95,24 +147,49 @@ models:
         arguments:
           to: ref('dim_escola')
           field: co_entidade
+    description: 'Código INEP da escola; só entram as escolas que existem em dim_escola.'
+    data_type: integer
   - name: ano
     data_tests:
     - not_null
+    description: 'Ano da edição do ENEM.'
+    data_type: smallint
   - name: data_referencia_infraestrutura
     data_tests:
     - not_null
+    description: 'Data em que o perfil de infraestrutura é associado à nota.'
+    data_type: date
   - name: n_participantes
     data_tests:
     - not_null
   - name: media_geral
     description: Média, entre os participantes com as cinco notas válidas, da média das quatro provas objetivas
       e da redação. Calculada na Silver do ENEM (desempenho_escola.parquet) a partir de RESULTADOS_AAAA.csv.
+    data_type: numeric
   - name: escola_infra_sk
     data_tests:
     - relationships:
         arguments:
           to: ref('dim_escola_infraestrutura')
           field: escola_infra_sk
+    description: 'Perfil de dim_escola_infraestrutura vigente na data de referência; nulo se a escola não tem
+      perfil nessa data.'
+    data_type: bigint
+  - name: media_cn
+    description: 'Média em Ciências da Natureza entre os participantes presentes com nota válida.'
+    data_type: numeric
+  - name: media_ch
+    description: 'Média em Ciências Humanas entre os participantes presentes com nota válida.'
+    data_type: numeric
+  - name: media_lc
+    description: 'Média em Linguagens e Códigos entre os participantes presentes com nota válida.'
+    data_type: numeric
+  - name: media_mt
+    description: 'Média em Matemática entre os participantes presentes com nota válida.'
+    data_type: numeric
+  - name: media_redacao
+    description: 'Média das notas de redação, inclusive o zero oficial de redação anulada.'
+    data_type: numeric
 - name: int_mudanca_item
   description: Uma linha por mudança de situação ou quantidade de cada escola/item, com intervalo de vigência.
 - name: stg_censo_escola

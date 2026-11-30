@@ -187,3 +187,30 @@ def test_catalogo_gerado_pelo_dbt_registra_a_camada_semantica(com_enem, tmp_path
         f"source.eduinfra_gold.{fonte}.{tabela}" for fonte, tabela in sources
     }
     assert set(exposure["depends_on"]["nodes"]) == esperados
+
+
+def _consumidos() -> set[str]:
+    return {nome for exposure in _exposures() for nome in _dependencias(exposure)[0]}
+
+
+@pytest.mark.parametrize("modelo", sorted(_consumidos()))
+def test_modelo_consumido_tem_dono_e_colunas_descritas_com_tipo(modelo):
+    declarado = _modelos_declarados()[modelo]
+    meta = ((declarado.get("config") or {}).get("meta") or {})
+    assert meta.get("dono"), f"{modelo} está sem config.meta.dono"
+    sem_tipo = [
+        coluna["name"] for coluna in declarado.get("columns", [])
+        if (coluna.get("description") or "").strip() and not coluna.get("data_type")
+    ]
+    assert not sem_tipo, f"{modelo}: colunas descritas sem data_type: {sem_tipo}"
+
+
+def test_colunas_que_o_painel_seleciona_estao_descritas():
+    codigo = PAINEL.read_text(encoding="utf-8")
+    declarados = _modelos_declarados()
+    faltando = []
+    # Só listas explícitas de colunas; "select * exclude (...)" não entra.
+    for lista, modelo in re.findall(r"select\s+(?:distinct\s+)?([\w\s,]+?)\s+from\s+pg\.gold\.(\w+)", codigo, re.I):
+        descritas = {c["name"] for c in declarados[modelo].get("columns", []) if (c.get("description") or "").strip()}
+        faltando += [f"{modelo}.{coluna.strip()}" for coluna in lista.split(",") if coluna.strip() not in descritas]
+    assert not faltando, f"colunas lidas pelo painel sem descrição: {faltando}"
