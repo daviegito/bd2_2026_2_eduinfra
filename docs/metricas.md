@@ -174,3 +174,44 @@ sintética, separadamente da carga nacional. Executa testes de semântica, publi
 CLI, catálogo e orquestração; o job falha se houver teste ignorado. O teste conjunto
 usa a migração do #110 em commit fixado, que precisa ser atualizado e revalidado
 quando o contrato de acesso mudar. Veja a [bancada](evidencias/issue-83/README.md).
+
+## Consumo duplo: painel e consulta do analista
+
+Dois consumidores leem a mesma métrica por caminhos independentes, e um teste compara
+os dois.
+
+| Consumidor | De onde vem o número |
+| --- | --- |
+| Painel (`src/eduinfra/consumo/painel.py`) | tabelas prontas da Gold, em `transformacao/models/marts/gestao` |
+| Consulta do analista (`metricas/consumidores/consumidor_analista.sql`) | funções publicadas em `metricas`, sem ler as views-base nem repetir fórmula |
+
+O rodapé do painel (`id="versoes-metricas"`) lista a versão de cada métrica ativa do
+catálogo. `tests/consumo/test_consumo_duplo.py` compara, no mesmo banco:
+
+- média, desvio e número de escolas por UF, rede e área (`media_enem_escolas`);
+- diferença com e sem item por UF, rede, item e área (`diferenca_media_com_sem_item`);
+- as contagens de cobertura (`cobertura_enem_censo`);
+- as versões do rodapé com `metricas.definicoes`;
+- o resultado do consumidor SQL com o da interface Python.
+
+A Gold guarda médias com uma casa decimal e a camada semântica não arredonda, então
+a média tem tolerância de 0,05 ponto (0,10 na diferença, que sai de duas médias).
+Contagens e supressão têm de coincidir exatamente: um lado mostrar a média e o outro
+suprimir é divergência. Os testes sem banco provam que o mínimo ou a fórmula alterados
+em um só lado são detectados.
+
+```bash
+docker compose run --rm carga publicar-metricas
+docker compose run --rm --no-deps -v "${PWD}/metricas:/app/metricas:ro" \
+  -e CONSUMO_DUPLO_DSN="postgresql://eduinfra_painel:senha_local_painel@banco:5432/eduinfra" \
+  --entrypoint uv carga run --locked --group dev pytest tests/consumo/test_consumo_duplo.py -q -rs
+```
+
+Para ver o teste falhar, mude `supressao.minimo` de `media_enem_escolas` para 12,
+rode `publicar-metricas` e repita o comando: a camada semântica passa a suprimir
+grupos com 10 e 11 escolas que a Gold ainda publica. Desfaça a mudança depois.
+
+Limites desta etapa. Os números do painel continuam vindo das tabelas da Gold: o teste
+garante que coincidem com a camada semântica, mas o painel ainda não os lê dela
+(#94). O ETL reverso (#85) não existe, então não entra na comparação.
+`prioridade_vistoria` segue em rascunho e fora do consumo.

@@ -1,0 +1,299 @@
+"""Consumo duplo (#84): o painel e a camada semântica entregam o mesmo número.
+
+O painel exporta tabelas prontas da Gold (marts/gestao). A camada semântica calcula as
+mesmas métricas pelas views de `metricas`. Aqui as duas pontas são lidas no mesmo banco e
+comparadas. Sem banco (CONSUMO_DUPLO_DSN ausente) rodam só os testes da lógica de
+comparação, que provam que uma definição alterada em apenas um dos lados é detectada.
+"""
+
+import json
+import os
+import re
+from pathlib import Path
+from types import SimpleNamespace
+
+import psycopg
+import pytest
+
+from eduinfra import semantica
+from eduinfra.consumo import painel
+
+# A Gold guarda médias com uma casa decimal; a camada semântica devolve o valor sem arredondar.
+ARREDONDAMENTO = 0.0501
+REDES = ("federal", "estadual", "municipal", "privada")
+AREAS = ("media_geral", "media_mt")
+CONSUMIDOR_SQL = Path(__file__).resolve().parents[2] / "metricas" / "consumidores" / "consumidor_analista.sql"
+CAMPOS_COBERTURA = (
+    ("n_codigos_enem", "escolas_enem"),
+    ("n_identificadas_no_censo", "encontradas"),
+    ("n_sem_juncao", "nao_encontradas"),
+    ("n_sem_juncao_poucos_participantes", "mascaradas"),
+)
+
+
+def difere(a, b, tolerancia=0.0):
+    if a is None or b is None:
+        return (a is None) != (b is None)
+    return abs(float(a) - float(b)) > tolerancia
+
+
+def divergencias_da_media(rotulo, linha_painel, semantico):
+    """linha_painel: desempenho_por_recorte (ou None); semantico: `dados` de media_enem_escolas."""
+    n_painel = linha_painel["n_escolas_com_nota"] if linha_painel else 0
+    media_painel = linha_painel["media"] if linha_painel else None
+    if media_painel is None:
+        if semantico:
+            return [f"{rotulo}: o painel suprime a média ({n_painel} escolas com nota), "
+                    f"a camada semântica devolve {semantico[0]['n_escolas']} escolas"]
+        return []
+    if not semantico:
+        return [f"{rotulo}: o painel mostra média com {n_painel} escolas com nota, a camada semântica suprime"]
+    linha = semantico[0]
+    erros = []
+    if int(linha["n_escolas"]) != int(n_painel):
+        erros.append(f"{rotulo}: escolas com nota {n_painel} no painel e {linha['n_escolas']} na camada semântica")
+    if difere(media_painel, linha["media"], ARREDONDAMENTO):
+        erros.append(f"{rotulo}: média {media_painel} no painel e {linha['media']} na camada semântica")
+    if difere(linha_painel["desvio_padrao"], linha["desvio_padrao"], ARREDONDAMENTO):
+        erros.append(f"{rotulo}: desvio {linha_painel['desvio_padrao']} no painel e {linha['desvio_padrao']} na camada semântica")
+    return erros
+
+
+def divergencias_da_diferenca(rotulo, linha_painel, da_rede):
+    """linha_painel: comparacao_com_sem_item (ou None); da_rede: a linha da rede em diferenca_media_com_sem_item."""
+    diferenca = linha_painel["diferenca"] if linha_painel else None
+    if diferenca is None:
+        if da_rede is not None:
+            return [f"{rotulo}: o painel não mostra diferença, a camada semântica devolve {da_rede['diferenca']}"]
+        return []
+    if da_rede is None:
+        return [f"{rotulo}: o painel mostra diferença {diferenca}, a camada semântica suprime a rede"]
+    erros = []
+    for campo_painel, campo in (("n_com_item", "n_com"), ("n_sem_item", "n_sem")):
+        if int(linha_painel[campo_painel]) != int(da_rede[campo]):
+            erros.append(f"{rotulo}: {campo} {linha_painel[campo_painel]} no painel e {da_rede[campo]} na camada semântica")
+    # A diferença do painel sai de duas médias já arredondadas, então a tolerância dobra.
+    if difere(diferenca, da_rede["diferenca"], 2 * ARREDONDAMENTO):
+        erros.append(f"{rotulo}: diferença {diferenca} no painel e {da_rede['diferenca']} na camada semântica")
+    return erros
+
+
+def divergencias_da_cobertura(cobertura_painel, semantico):
+    if not semantico:
+        return ["cobertura: a camada semântica não devolveu linha"]
+    linha = semantico[0]
+    erros = [f"cobertura: {p} {cobertura_painel[p]} no painel e {linha[s]} ({s}) na camada semântica"
+             for p, s in CAMPOS_COBERTURA if int(cobertura_painel[p]) != int(linha[s])]
+    if difere(cobertura_painel["pct_identificadas"], linha["percentual"], ARREDONDAMENTO):
+        erros.append(f"cobertura: {cobertura_painel['pct_identificadas']}% no painel e {linha['percentual']}% na camada semântica")
+    return erros
+
+
+def filtros_do_recorte(ano, uf, rede, area):
+    filtros = {"ano": ano, "area": area}
+    if uf != "BR":
+        filtros["uf"] = uf
+    if rede != "todas":
+        filtros["rede"] = rede
+    return filtros
+
+
+def comparar_medias(dados, ano, consultar):
+    linhas = {(r["uf"], r["rede"], r["area"]): r for r in dados["recortes"]}
+    ufs = [uf for uf in ("BR", "DF", "SP", "AC") if uf == "BR" or uf in dados["ufs"]]
+    erros, comparados = [], 0
+    for uf in ufs:
+        for rede in ("todas", *REDES):
+            for area in AREAS:
+                semantico = consultar("media_enem_escolas", filtros_do_recorte(ano, uf, rede, area))
+                erros += divergencias_da_media(f"média {uf}/{rede}/{area}", linhas.get((uf, rede, area)), semantico)
+                comparados += 1
+    return erros, comparados
+
+
+def comparar_diferencas(dados, ano, consultar):
+    linhas = {(c["uf"], c["rede"], c["item_codigo"], c["area"]): c for c in dados["comparacoes"]}
+    ufs = [uf for uf in ("BR", "DF", "SP") if uf == "BR" or uf in dados["ufs"]]
+    itens = [item[0] for item in dados["itens"]][:3]
+    erros, comparados = [], 0
+    for uf in ufs:
+        for item in itens:
+            for area in AREAS:
+                filtros = {"ano": ano, "item": item, "area": area} | ({} if uf == "BR" else {"uf": uf})
+                por_rede = {linha["rede"]: linha for linha in consultar("diferenca_media_com_sem_item", filtros)}
+                for rede in REDES:
+                    erros += divergencias_da_diferenca(f"diferença {uf}/{rede}/{item}/{area}",
+                                                       linhas.get((uf, rede, item, area)), por_rede.get(rede))
+                    comparados += 1
+    return erros, comparados
+
+
+def instrucoes_do_consumidor_sql():
+    texto = "\n".join(l for l in CONSUMIDOR_SQL.read_text(encoding="utf-8").splitlines() if not l.lstrip().startswith("--"))
+    return [i.strip() for i in texto.split(";") if i.strip()]
+
+
+# --- Sem banco: a comparação detecta uma definição alterada em só um dos lados ---------------
+
+def dados_de_exemplo():
+    return {
+        "ufs": ["DF"], "itens": [["biblioteca", "Biblioteca", "x"]],
+        "recortes": [
+            {"uf": "BR", "rede": "todas", "area": "media_geral", "n_escolas": 30, "n_escolas_com_nota": 25, "media": 510.5, "desvio_padrao": 5.9},
+            {"uf": "DF", "rede": "estadual", "area": "media_geral", "n_escolas": 8, "n_escolas_com_nota": 8, "media": None, "desvio_padrao": None},
+        ],
+        "comparacoes": [
+            {"uf": "BR", "rede": "estadual", "item_codigo": "biblioteca", "area": "media_geral", "n_com_item": 12, "n_sem_item": 11,
+             "media_com_item": 552.5, "media_sem_item": 452.5, "diferenca": 100.0},
+            {"uf": "BR", "rede": "federal", "item_codigo": "biblioteca", "area": "media_geral", "n_com_item": 15, "n_sem_item": 3,
+             "media_com_item": 500.0, "media_sem_item": None, "diferenca": None},
+        ],
+        "cobertura": {"n_codigos_enem": 21, "n_identificadas_no_censo": 20, "n_sem_juncao": 1,
+                      "n_sem_juncao_poucos_participantes": 1, "pct_identificadas": 95.2},
+    }
+
+
+def espelho(dados, minimo=10):
+    """O que a camada semântica devolveria se aplicasse o mesmo número com o mínimo `minimo`."""
+    def consultar(nome, filtros):
+        uf, rede = filtros.get("uf", "BR"), filtros.get("rede", "todas")
+        if nome == "media_enem_escolas":
+            linha = next((r for r in dados["recortes"] if (r["uf"], r["rede"], r["area"]) == (uf, rede, filtros["area"])), None)
+            if linha is None or linha["n_escolas_com_nota"] < minimo:
+                return []
+            media = linha["media"] if linha["media"] is not None else 500.0
+            return [{"n_escolas": linha["n_escolas_com_nota"], "media": media,
+                     "desvio_padrao": linha["desvio_padrao"] if linha["desvio_padrao"] is not None else 1.0}]
+        if nome == "diferenca_media_com_sem_item":
+            saida = []
+            for c in dados["comparacoes"]:
+                if (c["uf"], c["item_codigo"], c["area"]) == (uf, filtros["item"], filtros["area"]) \
+                        and min(c["n_com_item"], c["n_sem_item"]) >= minimo:
+                    saida.append({"rede": c["rede"], "n_com": c["n_com_item"], "n_sem": c["n_sem_item"],
+                                  "media_com": c["media_com_item"], "media_sem": c["media_sem_item"] if c["media_sem_item"] is not None else 0.0,
+                                  "diferenca": c["diferenca"] if c["diferenca"] is not None else 0.0})
+            return saida
+        raise AssertionError(nome)
+    return consultar
+
+
+def test_painel_e_camada_semantica_com_a_mesma_definicao_nao_divergem():
+    dados = dados_de_exemplo()
+    assert comparar_medias(dados, 2024, espelho(dados)) == ([], 2 * 5 * 2)  # BR e DF x 5 redes x 2 áreas
+    erros, comparados = comparar_diferencas(dados, 2024, espelho(dados))
+    assert erros == [] and comparados == 2 * 1 * 2 * 4  # BR e DF x 1 item x 2 áreas x 4 redes
+
+
+def test_minimo_alterado_so_na_camada_semantica_e_detectado():
+    dados = dados_de_exemplo()
+    erros, _ = comparar_medias(dados, 2024, espelho(dados, minimo=5))
+    assert any("DF/estadual/media_geral" in e and "o painel suprime" in e for e in erros)
+    erros, _ = comparar_diferencas(dados, 2024, espelho(dados, minimo=12))
+    assert any("BR/estadual/biblioteca" in e and "a camada semântica suprime" in e for e in erros)
+
+
+def test_minimo_alterado_so_no_painel_e_detectado():
+    dados = dados_de_exemplo()
+    dados["recortes"][1] |= {"n_escolas_com_nota": 8, "media": 505.0, "desvio_padrao": 4.0}
+    erros, _ = comparar_medias(dados, 2024, espelho(dados))
+    assert any("DF/estadual/media_geral" in e and "o painel mostra média" in e for e in erros)
+
+
+def test_formula_alterada_so_em_um_lado_e_detectada():
+    dados = dados_de_exemplo()
+    consultar = espelho(dados)
+    def formula_alterada(nome, filtros):
+        return [dict(linha, media=linha["media"] + 3.0) for linha in consultar(nome, filtros)] if nome == "media_enem_escolas" else consultar(nome, filtros)
+    erros, _ = comparar_medias(dados, 2024, formula_alterada)
+    assert any("BR/todas/media_geral" in e and "média 510.5" in e for e in erros)
+
+
+def test_arredondamento_da_gold_nao_conta_como_divergencia():
+    linha = {"n_escolas_com_nota": 25, "media": 510.5, "desvio_padrao": 5.9}
+    assert divergencias_da_media("x", linha, [{"n_escolas": 25, "media": 510.54, "desvio_padrao": 5.93}]) == []
+    assert divergencias_da_media("x", linha, [{"n_escolas": 25, "media": 510.6, "desvio_padrao": 5.9}])
+
+
+def test_cobertura_com_contagem_diferente_e_detectada():
+    cobertura = dados_de_exemplo()["cobertura"]
+    igual = [{"escolas_enem": 21, "encontradas": 20, "nao_encontradas": 1, "mascaradas": 1, "percentual": 95.2}]
+    assert divergencias_da_cobertura(cobertura, igual) == []
+    assert divergencias_da_cobertura(cobertura, [igual[0] | {"mascaradas": 2}])
+    assert divergencias_da_cobertura(cobertura, [])
+
+
+def test_minimo_do_painel_e_o_da_definicao():
+    assert painel.MINIMO_ESCOLAS == int(semantica.carregar_definicoes()["media_enem_escolas"]["supressao"]["minimo"])
+
+
+def test_consumidor_sql_so_chama_a_interface_publicada_de_cada_metrica_ativa():
+    instrucoes = instrucoes_do_consumidor_sql()
+    assert instrucoes and all(re.match(r"select\b", i, re.I) for i in instrucoes)
+    assert not any(re.search(r"base_analise|base_cobertura|validar_filtros|gold\.", i) for i in instrucoes)
+    assert {nome for i in instrucoes for nome in re.findall(r"metricas\.(\w+)\(", i)} == set(semantica.carregar_definicoes())
+
+
+# --- Com banco: Gold construída e métricas publicadas (CI: depois de publicar-metricas) -------
+
+@pytest.fixture(scope="module")
+def real():
+    dsn = os.environ.get("CONSUMO_DUPLO_DSN")
+    if not dsn:
+        pytest.skip("defina CONSUMO_DUPLO_DSN (papel do painel, Gold construída, métricas publicadas)")
+    ano = int(os.environ.get("ANO_ENEM", "2024"))
+    with painel.conectar(SimpleNamespace(dsn=dsn)) as conexao:
+        dados = painel.ler_dados(conexao, ano)
+    return dsn, ano, dados
+
+
+def consulta_semantica(dsn):
+    return lambda nome, filtros: semantica.consultar(dsn, nome, filtros)["dados"]
+
+
+@pytest.mark.integracao
+def test_media_do_painel_e_da_camada_semantica_coincidem(real):
+    dsn, ano, dados = real
+    erros, comparados = comparar_medias(dados, ano, consulta_semantica(dsn))
+    assert not erros, "\n".join(erros)
+    assert comparados >= 20
+    assert next(r for r in dados["recortes"] if (r["uf"], r["rede"], r["area"]) == ("BR", "todas", "media_geral"))["media"] is not None
+
+
+@pytest.mark.integracao
+def test_diferenca_do_painel_e_da_camada_semantica_coincidem(real):
+    dsn, ano, dados = real
+    erros, comparados = comparar_diferencas(dados, ano, consulta_semantica(dsn))
+    assert not erros, "\n".join(erros)
+    assert comparados >= 12
+
+
+@pytest.mark.integracao
+def test_cobertura_do_painel_e_da_camada_semantica_coincidem(real):
+    dsn, ano, dados = real
+    erros = divergencias_da_cobertura(dados["cobertura"], consulta_semantica(dsn)("cobertura_enem_censo", {"ano": ano}))
+    assert not erros, "\n".join(erros)
+
+
+@pytest.mark.integracao
+def test_versoes_do_rodape_sao_as_publicadas_no_banco(real):
+    dsn, _, dados = real
+    with psycopg.connect(dsn) as conexao:
+        publicadas = {nome: str(versao) for nome, versao in conexao.execute("select nome, versao from metricas.definicoes")}
+    assert publicadas == dados["versoes_metricas"]
+
+
+@pytest.mark.integracao
+def test_consumidor_sql_devolve_o_mesmo_que_a_interface_python(real):
+    dsn, _, _ = real
+    comparadas = 0
+    with psycopg.connect(dsn) as conexao:
+        for instrucao in instrucoes_do_consumidor_sql():
+            achado = re.search(r"metricas\.(\w+)\('(\{.*?\})'::jsonb\)", instrucao, re.S)
+            if not achado:
+                conexao.execute(instrucao)
+                continue
+            nome, filtros = achado.group(1), json.loads(achado.group(2))
+            via_sql = conexao.execute(instrucao).fetchone()[1]
+            assert via_sql == semantica.consultar(dsn, nome, filtros)["dados"], nome
+            comparadas += 1
+    assert comparadas == len(semantica.carregar_definicoes())
