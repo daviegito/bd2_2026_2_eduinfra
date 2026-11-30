@@ -2256,7 +2256,7 @@ Delta.</p>
 <td><code>https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2024.zip</code></td>
 <td><code>microdados_ed_basica_2024.csv</code>, uma linha por escola</td>
 <td>Anual</td>
-<td>A confirmar no portal do INEP</td>
+<td>CC-BY</td>
 </tr>
 <tr>
 <td>Microdados do ENEM 2024</td>
@@ -2264,10 +2264,17 @@ Delta.</p>
 <td><code>https://download.inep.gov.br/microdados/microdados_enem_2024.zip</code></td>
 <td><code>RESULTADOS_2024.csv</code>, uma linha por inscrito</td>
 <td>Anual</td>
-<td>A confirmar no portal do INEP</td>
+<td>CC-BY</td>
 </tr>
 </tbody>
 </table>
+<p>A licença é a que a ficha de cada conjunto no Portal Brasileiro de Dados Abertos
+informa: Creative Commons Atribuição (CC-BY), que permite reutilizar e
+redistribuir com crédito à fonte
+(<a href="https://dados.gov.br/dados/conjuntos-dados/inep-microdados-do-censo-escolar-da-educacao-basica">Censo Escolar</a>
+e <a href="https://dados.gov.br/dados/conjuntos-dados/inep-microdados-do-enem">ENEM</a>). O
+rodapé das páginas do INEP no gov.br cita a CC BY-ND 3.0, mas ela cobre o conteúdo
+do site, não os microdados.</p>
 <p>As URLs são as de <code>.env.example</code> (<code>URL_CENSO</code> e <code>URL_ENEM</code>), e os nomes dos arquivos
 vêm de <code>src/eduinfra/ingestao/microdados.py</code>. O download do INEP exige completar a
 cadeia TLS (<a href="../adr/0002-cadeia-tls-incompleta-do-inep/">ADR 0002</a>). O pacote do ENEM
@@ -2583,7 +2590,7 @@ juntam com o Censo, então não chegam à Gold (<a href="../lgpd/">LGPD</a>).</p
 </tr>
 </tbody>
 </table>
-<p>O teste <code>tests/gold/test_catalogo_gold.py</code> falha em cinco casos:</p>
+<p>O teste <code>tests/gold/test_catalogo_gold.py</code> falha em sete casos:</p>
 <ul>
 <li>um modelo da Gold sem descrição;</li>
 <li>uma das colunas rastreadas acima sem descrição;</li>
@@ -2594,6 +2601,9 @@ juntam com o Censo, então não chegam à Gold (<a href="../lgpd/">LGPD</a>).</p
   <code>fonte</code> das métricas ativas precisa estar no exposure. Com o dbt instalado, o
   teste também gera o catálogo nos dois modos e confere o exposure no
   <code>manifest.json</code>.</li>
+<li>um modelo lido pelo painel ou pela camada semântica sem dono (<code>config.meta.dono</code>)
+  ou com coluna descrita sem tipo (<code>data_type</code>, tirado do catálogo da Gold nacional);</li>
+<li>o painel passando a selecionar uma coluna sem descrição.</li>
 </ul>
 <h2 id="historico-de-versoes">Histórico de Versões<a class="headerlink" href="#historico-de-versoes" title="Permanent link">&para;</a></h2>
 <table>
@@ -2627,6 +2637,13 @@ juntam com o Censo, então não chegam à Gold (<a href="../lgpd/">LGPD</a>).</p
 <td><a href="https://github.com/BrzGab">Gabriel Lopes de Amorim</a></td>
 <td></td>
 <td>29 de novembro de 2026</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>Registra a licença CC-BY das duas fontes, conforme o dados.gov.br, e os donos, tipos e descrições das colunas consumidas</td>
+<td><a href="https://github.com/BrzGab">Gabriel Lopes de Amorim</a></td>
+<td></td>
+<td>30 de novembro de 2026</td>
 </tr>
 </tbody>
 </table>
