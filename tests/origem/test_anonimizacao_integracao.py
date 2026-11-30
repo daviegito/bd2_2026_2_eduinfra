@@ -11,8 +11,8 @@ from alembic import command
 from alembic.config import Config
 
 from eduinfra import cli
-from eduinfra.origem import anonimizacao
 from eduinfra.nucleo.configuracao import carregar_configuracao
+from eduinfra.origem import anonimizacao
 
 pytestmark = pytest.mark.integracao
 RAIZ = Path(__file__).resolve().parents[2]
@@ -20,14 +20,16 @@ RAIZ = Path(__file__).resolve().parents[2]
 
 @pytest.fixture
 def banco(monkeypatch, tmp_path):
-    admin_dsn = os.environ.get("DATABASE_URL")
+    admin_dsn = os.environ.get("DATABASE_URL_ADMIN") or os.environ.get("DATABASE_URL")
     if not admin_dsn:
-        pytest.skip("DATABASE_URL não definida")
+        pytest.skip("DATABASE_URL_ADMIN não definida")
     nome = f"eduinfra_anonimizacao_{uuid4().hex[:10]}"
     with psycopg.connect(admin_dsn, autocommit=True) as admin:
         admin.execute(f'create database "{nome}"')
     dsn = urlsplit(admin_dsn)._replace(path=f"/{nome}").geturl()
     monkeypatch.setenv("DATABASE_URL", dsn)
+    monkeypatch.setenv("DATABASE_URL_ADMIN", dsn)
+    monkeypatch.setenv("EDUINFRA_ALEMBIC_URL", dsn)
     monkeypatch.setenv("DIRETORIO_DADOS", str(tmp_path))
     try:
         command.upgrade(Config(str(RAIZ / "alembic.ini")), "head")

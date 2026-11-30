@@ -18,7 +18,7 @@ Os 5 ADRs obrigatórios da disciplina, um por tema.
 | [0003](0003-armazenamento.md) | Usar tabelas Delta sobre Parquet zstd nos destinos analíticos e manter a Silver anual em Parquet puro | Tema livre | Proposto | #4 |
 | [0004](0004-ingestao.md) | Combinar lote idempotente do Censo com CDC pelo slot lógico do PostgreSQL | E2 | Aceito | #5 |
 | [0005](0005-ferramenta-de-transformacao.md) | Usar o dbt para as transformações da Gold | E3 | Proposto | #6 |
-| 0006 | Consumo (painel e camada semântica) e ETL reverso | E4 | A escrever | #7 |
+| [0006](0006-consumo-etl-reverso.md) | Consumo (painel e camada semântica) e ETL reverso | E4 | Proposto | #7 / #83 |
 
 ## Registros complementares
 
@@ -41,3 +41,4 @@ arquitetura da camada de dados e ficam fora do portfólio avaliado.
 | 1.3 | Marca o ADR 0007 como aceito | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 9 de novembro de 2026 |
 | 1.4 | Inclui o ADR 0003 no portfólio avaliado | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 24 de novembro de 2026 |
 | 1.5 | Aponta para a revisão dos gatilhos da E4 | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 28 de novembro de 2026 |
+| 1.6 | Aponta o ADR 0006 para a proposta entregue pela PR #110 | Davi do Egito |  | 28 de novembro de 2026 |

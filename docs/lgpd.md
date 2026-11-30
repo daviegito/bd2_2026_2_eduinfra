@@ -26,6 +26,8 @@ e de município não é dado pessoal.
 | Origem | `escola`, `municipio`, `item_infraestrutura`, `escola_estado_atual` | cadastro público do Censo e catálogo de itens | Público, não pessoal |
 | Origem | `ingestao_execucao` | arquivo, contagens e horários de cada carga | Não pessoal |
 | Origem | `monitoramento.frescor_gold` | medições de frescor | Não pessoal |
+| Origem | `acesso_uf_papel` | mapa papel do banco → UF usado no recorte de linha (#86) | Não pessoal hoje: os papéis são por UF (`eduinfra_tecnico_df`, `eduinfra_tecnico_sp`). Com um papel por pessoa, passaria a ser pseudonimizado |
+| Origem | view `fila_vistoria` | registros da UF do papel, com escola, município, `tecnico_id` e `observacao` | Pseudonimizado, pelo `tecnico_id`; não traz nome nem matrícula |
 | Bruto | `dados/bruto/` (Censo) | ZIP dos microdados do Censo; o projeto lê só a tabela de escolas | Público, não pessoal |
 | Bruto | `dados/bruto/enem/` | ZIP do ENEM 2024: `RESULTADOS` tem uma linha por inscrito (`NU_SEQUENCIAL`, escola e notas); `PARTICIPANTES` traz o questionário | **Pseudonimizado e público**: sem nome nem CPF, publicado pelo INEP |
 | Silver | `silver/ano_censo=…` | escolas, municípios e itens do Censo em Parquet | Público, não pessoal |
@@ -38,6 +40,7 @@ e de município não é dado pessoal.
 | WAL e slot | `pg_wal`, slot `eduinfra_cdc` | todas as mudanças da origem, inclusive em `tecnico`; o CDC decodifica só `vistoria` e `vistoria_item` | Contém dado pessoal enquanto o segmento não é reciclado |
 | Gold | `dim_*`, `fato_*` | escolas, municípios, itens, perfis e desempenho por escola | Público ou agregado, não pessoal |
 | Métricas | `metricas/*.yml` | definições, sem dado | Não se aplica |
+| Métricas | schema `metricas` (`base_analise`, `base_cobertura`, `definicoes` e funções) | views sobre a Gold e o catálogo das métricas publicadas | Agregado ou público, não pessoal |
 | Painel | `painel.html` (site público) | médias de grupos de escolas, com supressão de grupos com menos de 10 escolas | Agregado, não pessoal |
 | Logs | saída da CLI e do Dagster | contagens e mensagens; o `anonimizar-tecnico` não repete nome nem matrícula | Não pessoal |
 
@@ -46,6 +49,31 @@ publicação `eduinfra_cdc` só inclui `vistoria` e `vistoria_item`
 (`alembic/versions/0005_habilita_cdc_logico.py`). Do técnico, a Delta, a Gold e o
 painel recebem no máximo o `tecnico_id`, e hoje nem ele chega à Delta.
 
+## Quem alcança o dado pessoal
+
+Desde a migração `0010_controle_de_acesso.py` ([controle de acesso](controle-de-acesso.md)),
+cada serviço usa um papel próprio. Esta tabela diz quem consegue ler e quem consegue
+alterar o nome e a matrícula da tabela `tecnico`.
+
+| Papel | Lê `nome` e `matricula` | Altera | Por quê |
+| --- | --- | --- | --- |
+| superusuário (`DATABASE_URL_ADMIN`, só no serviço `migracao`) | sim | sim | migrações e `anonimizar-tecnico` |
+| `eduinfra_carga` | sim | só `INSERT` | `select, insert` na tabela inteira; a carga cria a própria conta (`SISTEMA-CENSO`) |
+| `eduinfra_orquestrador` | sim | só `INSERT` | herda `eduinfra_carga` |
+| `eduinfra_cdc_bancada` | sim | só `INSERT` | `select, insert` na tabela inteira; as ferramentas de bancada criam técnicos de demonstração |
+| `eduinfra_analise` | **não** | não | `select` só em `id`, `lotacao_uf`, `ativo` e `registrado_em`; a demonstração `demonstrar-acesso` registra a coluna negada |
+| `eduinfra_dbt`, `eduinfra_cdc`, `eduinfra_painel` | não | não | nenhuma permissão em `tecnico` |
+| `eduinfra_tecnico_df`, `eduinfra_tecnico_sp` | não | não | leem só a `fila_vistoria` da própria UF, que traz o `tecnico_id` |
+
+Nenhum papel de rotina tem `UPDATE` ou `DELETE` em `tecnico`. Por isso a
+anonimização só roda com o superusuário.
+
+O código de rotina só lê `id` e `matricula` de `tecnico`, para achar a própria
+conta (`origem/carga.py`, `origem/amostra.py`, `origem/vistorias_de_teste.py` e
+`experimentos/demonstracao_atraso.py`). Ler `nome` é privilégio a mais para
+`eduinfra_carga`, `eduinfra_orquestrador` e `eduinfra_cdc_bancada`. O recorte de
+coluna que já vale para o papel de análise resolveria o caso, com `select (id, matricula)`.
+
 ## Base legal, retenção e descarte
 
 Só as linhas com dado pessoal ou pseudonimizado entram aqui. As bases legais são
@@ -53,7 +81,7 @@ a leitura da squad e estão **a confirmar com a orientação da disciplina**.
 
 | Dado | Finalidade | Base legal proposta | Retenção | Descarte |
 | --- | --- | --- | --- | --- |
-| `tecnico` (nome, matrícula, UF) | saber quem registrou cada informação de infraestrutura e recortar o acesso por UF (#86) | art. 7º, III: execução de política pública pela administração | enquanto a pessoa estiver em atividade | `eduinfra anonimizar-tecnico --matricula …`, ao fim do vínculo ou a pedido do titular (art. 18, IV) |
+| `tecnico` (nome, matrícula, UF) | saber quem registrou cada informação de infraestrutura e recortar o acesso por UF (#86) | art. 7º, III: execução de política pública pela administração | enquanto a pessoa estiver em atividade | `anonimizar-tecnico` com o superusuário, ao fim do vínculo ou a pedido do titular (art. 18, IV) |
 | `vistoria.tecnico_id` | ligar o registro a quem o fez | a mesma do técnico | permanente: o histórico é insert-only (ADR 0001) | não se apaga; deixa de identificar a pessoa quando o técnico é anonimizado (art. 12) |
 | `vistoria.observacao` | contexto do registro | a mesma do técnico | permanente | não se apaga; a regra é não escrever dado pessoal no texto livre |
 | ENEM bruto (`RESULTADOS` e `PARTICIPANTES`) | calcular a média por escola | art. 7º, § 3º (dado de acesso público, usado na finalidade que justificou a publicação) e art. 7º, IV (estudo por órgão de pesquisa) | só o tempo de gerar a Silver e de reprocessar | apagar `dados/bruto/enem/` depois de publicar a Silver; o manifesto guarda o hash e permite baixar de novo |
@@ -75,6 +103,17 @@ não é insert-only, então o comando `anonimizar-tecnico`
 - troca a matrícula por `anonimizado-<id>`, que continua única;
 - desativa o cadastro (`ativo = false`);
 - mantém o `id` e a `lotacao_uf`, e não toca em nenhuma vistoria.
+
+Como nenhum papel de rotina tem `UPDATE` em `tecnico`, o comando usa o
+`DATABASE_URL_ADMIN` e sai com código 1 se ele não estiver definido. No Compose,
+só o serviço `migracao` tem essa variável:
+
+```bash
+docker compose --profile admin run --rm migracao anonimizar-tecnico --matricula T-0042
+```
+
+Fora do Docker, exporte `DATABASE_URL_ADMIN` com o superusuário, como em
+`.env.example`, e rode `uv run eduinfra anonimizar-tecnico --matricula T-0042`.
 
 Depois disso, os registros continuam válidos e contáveis, mas não apontam mais
 para uma pessoa. Pelo art. 12, dado anonimizado deixa de ser dado pessoal.
@@ -166,11 +205,13 @@ por escola (`CO_ESCOLA` = `CO_ENTIDADE`, [ENEM e junção com o Censo](enem.md))
 - Rodar `VACUUM FULL tecnico` ao final do `anonimizar-tecnico`, ou registrar o
   passo no procedimento.
 - Automatizar o descarte de `dados/bruto/enem/` depois da publicação da Silver.
-- Incluir no inventário a tabela do ETL reverso (#85) e os papéis do controle de
-  acesso (#86) quando forem mergeados.
+- Incluir no inventário a tabela do ETL reverso (#85) quando ela for criada.
+- Restringir `eduinfra_carga` e `eduinfra_cdc_bancada` a `select (id, matricula)`
+  em `tecnico`; hoje eles leem também o nome sem precisar.
 
 ## Histórico de Versões
 
 | Versão | Descrição | Autor | Revisão | Data |
 | --- | --- | --- | --- | --- |
 | 1.0 | Inventário por dado, bases legais, anonimização do técnico com demonstração e risco de reidentificação | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 24 de novembro de 2026 |
+| 1.1 | Inclui os papéis do controle de acesso (#86), o mapa de UF, a fila e o schema `metricas`, e o modo de rodar a anonimização com o superusuário | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 29 de novembro de 2026 |

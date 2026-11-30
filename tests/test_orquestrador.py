@@ -14,6 +14,7 @@ from eduinfra.orquestrador import (
     construir_gold,
     defs,
     medir_frescor,
+    preparar_slot_cdc,
     processar_janelas,
     reprocessar_janela,
     testar_gold,
@@ -41,21 +42,22 @@ def test_pipeline_roda_cada_etapa_depois_das_suas_dependencias(chamadas):
     resultado = materialize(ETAPAS_DO_PIPELINE)
 
     assert resultado.success
-    assert chamadas[:2] == ["migrar", "ingerir"]
+    assert set(chamadas[:2]) == {"ingerir", "preparar-slot-cdc"}
     assert set(chamadas) == {
-        "migrar",
         "ingerir",
+        "preparar-slot-cdc",
         "publicar-analitica",
         "publicar-analitico",
         "processar-janelas",
         "dbt",
+        "publicar-metricas",
         "auditar-gold",
         "tests.test_metricas",
         "medir-frescor",
     }
     ordem = chamadas.index
     assert ordem("publicar-analitico") < ordem("processar-janelas") < ordem("dbt") < ordem("medir-frescor")
-    assert ordem("dbt") < ordem("auditar-gold") < ordem("tests.test_metricas")
+    assert ordem("dbt") < ordem("publicar-metricas") < ordem("auditar-gold") < ordem("tests.test_metricas")
 
 
 def test_gold_e_construida_pelo_dbt_e_nao_pelo_construir_gold(chamadas):
@@ -96,7 +98,7 @@ def test_comando_que_falha_vira_falha_que_o_retry_repete(monkeypatch):
     monkeypatch.setattr(orquestrador.subprocess, "run", lambda comando, env, cwd: subprocess.CompletedProcess(comando, 1))
 
     with pytest.raises(Failure) as falha:
-        orquestrador.rodar("migrar")
+        orquestrador.rodar("ingerir")
 
     assert falha.value.allow_retries
 

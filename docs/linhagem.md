@@ -127,18 +127,25 @@ juntam com o Censo, então não chegam à Gold ([LGPD](lgpd.md)).
 | Consumidor | O que lê | Declaração |
 | --- | --- | --- |
 | Painel analítico (`consumo/painel.py`) | `escola_desempenho_infra`, `cobertura_enem`, `dim_item`, `infra_por_uf`, `desempenho_por_recorte`, `comparacao_com_sem_item` e `perfil_alto_baixo_desempenho` | exposure `painel_analitico` |
-| Camada semântica (PR #103) | a definir no merge | entra como exposure quando for mergeada |
+| Camada semântica (`src/eduinfra/semantica`, `eduinfra consultar-metrica`) | `dim_escola`, `dim_escola_infraestrutura`, `dim_municipio`, `dim_item`, `fato_desempenho_escola_ano` e a entrada `enem_escola_ano`, pelas views e funções do schema `metricas`. Sem o ENEM, publica só `pct_escolas_por_situacao_do_item` e lê `dim_escola`, `dim_escola_infraestrutura`, `dim_municipio` e `dim_item` | exposure `camada_semantica`, com uma variante para cada modo |
 | ETL reverso (issue #85) | a definir | entra como exposure quando for mergeado |
 
-O teste `tests/gold/test_catalogo_gold.py` falha em quatro casos:
+O teste `tests/gold/test_catalogo_gold.py` falha em cinco casos:
 
 - um modelo da Gold sem descrição;
 - uma das colunas rastreadas acima sem descrição;
-- um exposure sem dono ou apontando para modelo que não existe;
-- o painel passando a ler uma tabela da Gold que não está no exposure.
+- um exposure sem dono ou apontando para modelo ou fonte que não existe;
+- o painel passando a ler uma tabela da Gold que não está no exposure;
+- a camada semântica passando a ler uma tabela que não está no exposure, com ou
+  sem ENEM. A comparação usa o SQL de `metricas/sql/` de cada modo, e o campo
+  `fonte` das métricas ativas precisa estar no exposure. Com o dbt instalado, o
+  teste também gera o catálogo nos dois modos e confere o exposure no
+  `manifest.json`.
 
 ## Histórico de Versões
 
 | Versão | Descrição | Autor | Revisão | Data |
 | --- | --- | --- | --- | --- |
 | 1.0 | Fontes públicas, caminho por camada, linhagem de três colunas do painel e consumidores | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 28 de novembro de 2026 |
+| 1.1 | Registra a camada semântica entregue pela PR #110 e a pendência de exposure dbt | Davi do Egito |  | 28 de novembro de 2026 |
+| 1.2 | Declara o exposure `camada_semantica`, com e sem ENEM, e os testes que o comparam com o SQL das métricas | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 29 de novembro de 2026 |
