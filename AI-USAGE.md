@@ -1043,15 +1043,24 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
 ### 2026-11-28 — Auditoria da Gold como módulo de produção
 
 - **Ferramenta:** Claude Code, como assistente de refatoração.
-- **O que foi pedido:** retirar da produção a auditoria da Gold que rodava por unittest e limpar sobras da reorganização.
+- **O que foi pedido:** retirar da produção a auditoria da Gold que rodava por unittest, limpar sobras da reorganização e,
+  em 2026-11-30, resolver os conflitos com a main e testar o resultado.
 - **Onde:** `gold/auditoria.py`, comando `auditar-gold`, `testar_gold` do orquestrador, passo do `docs.yml`,
-  testes, documentos e limpeza em `origem`.
+  testes, documentos, limpeza em `origem` e os conflitos em `cli.py`, `orquestrador.py`, `docs.yml`,
+  `test_orquestrador.py`, `docs/orquestracao.md` e neste registro.
 - **O que foi aproveitado:** as seis verificações que rodavam por unittest foram levadas para um módulo do pacote,
-  com testes das regras. O `tests.test_metricas` continua rodando por unittest no orquestrador.
-- **Como foi verificado:** suíte sem banco com 268 testes aprovados e 4 ignorados e script de caminhos sem
-  acusação. No Docker, com a carga nacional, os 23 modelos e os 42 testes do dbt e as seis verificações do
-  `auditar-gold` passaram, e o painel foi gerado e aberto. A execução pelo Dagster não foi testada.
-- **Quem revisou:** revisão de outro membro da squad pendente.
+  com testes das regras. O `tests.test_metricas` continua rodando por unittest no orquestrador. Na integração,
+  o `testar_gold` ficou depois do `publicar_metricas`, e o `cli.py` manteve os comandos das duas branches.
+- **Como foi verificado:** depois do #117 e do #118, suíte sem banco com 317 testes aprovados e 6 ignorados, 38
+  testes do catálogo e das fontes no Docker e script de caminhos sem acusação. Antes deles, no Docker e com a
+  carga nacional, passaram os 23 modelos e os 42 testes do dbt, 7 testes de acesso sem banco e, com banco, 1 da
+  auditoria, 17 de acesso e 3 da anonimização. O `auditar-gold` passou, reprovou uma linha inválida inserida
+  para o teste e passou de novo sem ela. No Dagster, passaram `construir_gold`, `publicar_metricas`,
+  `testar_gold` e `medir_frescor`, uma por vez. Antes dessas etapas, foram removidos dos dados isolados um
+  evento, uma escola e um município deixados por um teste de acesso. As outras etapas do Dagster, a execução
+  de todas juntas e o `rodar_demonstracao.py` ainda precisam ser testados.
+- **Quem revisou:** Pedrovargas10 aprovou a versão do commit 8dedb73. A revisão depois da integração
+  do #103, #110, #116, #117 e #118 está pendente.
 
 ### 2026-11-28 — Barras de menor desempenho no painel
 
@@ -1060,9 +1069,10 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
 - **Onde:** `src/eduinfra/consumo/painel.py` e `tests/consumo/test_painel.py`.
 - **O que foi aproveitado:** a opção do Plotly que mantém a cor de fundo da hachura e um teste dessa configuração.
 - **Como foi verificado:** o teste falhou antes da correção, e os 14 testes do painel passaram depois. O painel foi
-  gerado de novo com os dados reais, e as barras apareceram nos dois gráficos que comparam as faixas. A troca de
-  filtros não foi testada no navegador.
-- **Quem revisou:** revisão de outro membro da squad pendente.
+  gerado de novo com os dados reais, e as barras apareceram nos dois gráficos que comparam as faixas, também
+  depois da integração do #103, #110 e #116. A troca de filtros não foi testada no navegador.
+- **Quem revisou:** Pedrovargas10 aprovou a versão do commit 8dedb73. A revisão depois da integração
+  do #103, #110, #116, #117 e #118 está pendente.
 
 ## 2026-11-28 — Rebase da camada semântica sobre o refactor/pacotes-src
 
