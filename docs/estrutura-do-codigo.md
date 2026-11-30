@@ -61,10 +61,13 @@ quebrar ou se um módulo importar uma função com sublinhado de outro.
 | `ingestao` | `nucleo`, `lake`, `origem` |
 | `cdc` | `nucleo` |
 | `gold` | `nucleo`, `origem` |
-| `consumo` | `nucleo` |
+| `consumo` | `nucleo`, `semantica` |
 | `seguranca` | `nucleo` |
 | `experimentos` | todos, menos `consumo` |
 | `semantica` | `nucleo` |
+
+`consumo` importa `semantica` só para mostrar no painel a versão de cada métrica do catálogo. A direção
+segue o dado: Gold, camada semântica, consumo.
 
 A única travessia contra o sentido do dado é administrativa: `origem.migrar` chama
 `semantica.preparar_acesso` depois do Alembic para normalizar publicações antigas. Ela fica no
