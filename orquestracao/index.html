@@ -2286,9 +2286,10 @@ mantém <code>DATABASE_URL_ADMIN</code>; o orquestrador não recebe superusuári
 <li><strong>Métricas.</strong> Depois do dbt, <code>publicar_metricas</code> publica as views e funções do catálogo
   em uma transação. A etapa tem retry e precisa de permissão de criação no schema
   <code>metricas</code>. Consulte o <a href="../metricas/">contrato de leitura</a>.</li>
-<li><strong>Testes de dados.</strong> Depois da publicação das métricas, o <code>testar_gold</code> roda os testes de
-  <code>tests/gold/test_e3_gold.py</code> e a completude do catálogo em <code>tests/test_metricas.py</code>: esquema, volume, unicidade, integridade referencial,
-  distribuição e domínio da situação. Ele não tem retry, porque um teste que falha
+<li><strong>Testes de dados.</strong> Depois da publicação das métricas, o <code>testar_gold</code> roda o comando <code>auditar-gold</code>
+  (<code>src/eduinfra/gold/auditoria.py</code>): esquema, volume, unicidade, integridade referencial,
+  distribuição e domínio da situação. Depois ele confere a completude do catálogo em
+  <code>tests/test_metricas.py</code>. Ele não tem retry, porque uma verificação que falha
   aponta defeito na Gold, e repetir não corrige.</li>
 <li><strong>Frescor.</strong> Depois da Gold, o <code>medir_frescor</code> falha se alguma vistoria
   estiver há mais de 25 horas sem aparecer nela.</li>
@@ -2404,6 +2405,13 @@ medições de <a href="../transformacao/">Transformação declarativa</a>.</p>
 <td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
 <td></td>
 <td>22 de novembro de 2026</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>Auditoria da Gold pelo comando <code>auditar-gold</code> no <code>testar_gold</code></td>
+<td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
+<td></td>
+<td>28 de novembro de 2026</td>
 </tr>
 </tbody>
 </table>
