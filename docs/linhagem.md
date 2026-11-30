@@ -11,8 +11,16 @@ Delta.
 
 | Fonte | Publicador | URL | Arquivo lido | Periodicidade | Licença |
 | --- | --- | --- | --- | --- | --- |
-| Microdados do Censo Escolar 2024 | INEP | `https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2024.zip` | `microdados_ed_basica_2024.csv`, uma linha por escola | Anual | A confirmar no portal do INEP |
-| Microdados do ENEM 2024 | INEP | `https://download.inep.gov.br/microdados/microdados_enem_2024.zip` | `RESULTADOS_2024.csv`, uma linha por inscrito | Anual | A confirmar no portal do INEP |
+| Microdados do Censo Escolar 2024 | INEP | `https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2024.zip` | `microdados_ed_basica_2024.csv`, uma linha por escola | Anual | CC-BY |
+| Microdados do ENEM 2024 | INEP | `https://download.inep.gov.br/microdados/microdados_enem_2024.zip` | `RESULTADOS_2024.csv`, uma linha por inscrito | Anual | CC-BY |
+
+A licença é a que a ficha de cada conjunto no Portal Brasileiro de Dados Abertos
+informa: Creative Commons Atribuição (CC-BY), que permite reutilizar e
+redistribuir com crédito à fonte
+([Censo Escolar](https://dados.gov.br/dados/conjuntos-dados/inep-microdados-do-censo-escolar-da-educacao-basica)
+e [ENEM](https://dados.gov.br/dados/conjuntos-dados/inep-microdados-do-enem)). O
+rodapé das páginas do INEP no gov.br cita a CC BY-ND 3.0, mas ela cobre o conteúdo
+do site, não os microdados.
 
 As URLs são as de `.env.example` (`URL_CENSO` e `URL_ENEM`), e os nomes dos arquivos
 vêm de `src/eduinfra/ingestao/microdados.py`. O download do INEP exige completar a
@@ -130,7 +138,7 @@ juntam com o Censo, então não chegam à Gold ([LGPD](lgpd.md)).
 | Camada semântica (`src/eduinfra/semantica`, `eduinfra consultar-metrica`) | `dim_escola`, `dim_escola_infraestrutura`, `dim_municipio`, `dim_item`, `fato_desempenho_escola_ano` e a entrada `enem_escola_ano`, pelas views e funções do schema `metricas`. Sem o ENEM, publica só `pct_escolas_por_situacao_do_item` e lê `dim_escola`, `dim_escola_infraestrutura`, `dim_municipio` e `dim_item` | exposure `camada_semantica`, com uma variante para cada modo |
 | ETL reverso (issue #85) | a definir | entra como exposure quando for mergeado |
 
-O teste `tests/gold/test_catalogo_gold.py` falha em cinco casos:
+O teste `tests/gold/test_catalogo_gold.py` falha em sete casos:
 
 - um modelo da Gold sem descrição;
 - uma das colunas rastreadas acima sem descrição;
@@ -141,6 +149,9 @@ O teste `tests/gold/test_catalogo_gold.py` falha em cinco casos:
   `fonte` das métricas ativas precisa estar no exposure. Com o dbt instalado, o
   teste também gera o catálogo nos dois modos e confere o exposure no
   `manifest.json`.
+- um modelo lido pelo painel ou pela camada semântica sem dono (`config.meta.dono`)
+  ou com coluna descrita sem tipo (`data_type`, tirado do catálogo da Gold nacional);
+- o painel passando a selecionar uma coluna sem descrição.
 
 ## Histórico de Versões
 
@@ -149,3 +160,4 @@ O teste `tests/gold/test_catalogo_gold.py` falha em cinco casos:
 | 1.0 | Fontes públicas, caminho por camada, linhagem de três colunas do painel e consumidores | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 28 de novembro de 2026 |
 | 1.1 | Registra a camada semântica entregue pela PR #110 e a pendência de exposure dbt | Davi do Egito |  | 28 de novembro de 2026 |
 | 1.2 | Declara o exposure `camada_semantica`, com e sem ENEM, e os testes que o comparam com o SQL das métricas | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 29 de novembro de 2026 |
+| 1.3 | Registra a licença CC-BY das duas fontes, conforme o dados.gov.br, e os donos, tipos e descrições das colunas consumidas | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 30 de novembro de 2026 |
