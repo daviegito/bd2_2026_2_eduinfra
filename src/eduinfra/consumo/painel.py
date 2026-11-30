@@ -263,12 +263,13 @@ function tabela(id, cabecalho, corpo) {
     porId(id).replaceChildren(t);
 }
 // A faixa de menor desempenho leva hachura, para as duas barras não se distinguirem só pela cor.
+// Sem o overlay, o Plotly deixa o fundo da hachura transparente e a barra some no quadro branco.
 function barrasDoPerfil(linhas, rotulo) {
     if (!linhas.length) return [];
     const nomes = linhas.map(rotulo);
     return [
         {type: 'bar', orientation: 'h', name: 'Escolas de menor desempenho', y: nomes, x: linhas.map(p => p.pct_baixo),
-         marker: {color: COR_BAIXO, pattern: {shape: '/', fgcolor: '#ffffff', solidity: 0.35}},
+         marker: {color: COR_BAIXO, pattern: {shape: '/', fillmode: 'overlay', fgcolor: '#ffffff', solidity: 0.35}},
          customdata: linhas.map(p => p.n_baixo_conhecido), hovertemplate: '%{y}<br>%{x:.1f}% das %{customdata} escolas de menor desempenho<extra></extra>'},
         {type: 'bar', orientation: 'h', name: 'Escolas de maior desempenho', y: nomes, x: linhas.map(p => p.pct_alto), marker: {color: COR_ALTO},
          customdata: linhas.map(p => p.n_alto_conhecido), hovertemplate: '%{y}<br>%{x:.1f}% das %{customdata} escolas de maior desempenho<extra></extra>'}

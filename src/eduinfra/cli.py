@@ -67,7 +67,7 @@ def montar_parser() -> argparse.ArgumentParser:
                                            "processar-janelas", "reprocessar-janela", "demonstrar-atraso", "tudo", "gerar_amostra",
                                            "preparar-slot-cdc", "publicar-analitico", "cdc", "demonstrar-cdc", "comparar-ingestao",
                                            "publicar-analitica", "comparar-particionamento", "medir-cdc", "medir-recarga", "auditar-cdc",
-                                           "reprocessar-fila-cdc", "tratar-desvio-cdc", "comparar-consulta", "construir-gold", "comparar-granularidades", "medir-frescor", "demonstrar-frescor",
+                                           "reprocessar-fila-cdc", "tratar-desvio-cdc", "comparar-consulta", "construir-gold", "comparar-granularidades", "medir-frescor", "auditar-gold", "demonstrar-frescor",
                                            "ingerir-enem", "medir-cobertura-enem", "gerar-painel",
                                            "demonstrar-acesso", "anonimizar-tecnico",
                                            "publicar-metricas", "consultar-metrica"))

@@ -1,5 +1,6 @@
 import sys
 import duckdb
+from eduinfra.gold import auditoria
 from eduinfra.nucleo.configuracao import carregar_configuracao
 
 def injetar_defeito(conexao, dsn):
@@ -33,18 +34,11 @@ def injetar_defeito(conexao, dsn):
     print("✅ Defeito injetado com sucesso!")
 
 def rodar_testes():
-    print("\n--- [2/3] Executando testes de auditoria (E3) ---")
-    import unittest
+    print("\n--- [2/3] Executando a auditoria da Gold (E3) ---")
+    verificacoes = auditoria.auditar(carregar_configuracao().dsn)
+    print(auditoria.formatar(verificacoes))
 
-    if "/app" not in sys.path:
-        sys.path.insert(0, "/app")
-
-    loader = unittest.TestLoader()
-    suite = loader.loadTestsFromName("tests.gold.test_e3_gold")
-    runner = unittest.TextTestRunner(verbosity=2)
-    resultado = runner.run(suite)
-
-    if not resultado.wasSuccessful():
+    if auditoria.reprovadas(verificacoes):
         print("\n" + "="*50)
         print("❌ RESULTADO: O teste FALHOU como esperado!")
         print("A auditoria detectou o erro de domínio (situacao='ERRO_DE_DOMINIO').")
@@ -54,7 +48,7 @@ def rodar_testes():
         print("\n" + "="*50)
         print("⚠️ AVISO: O teste PASSOU.")
         print("Isso significa que a auditoria NÃO detectou o defeito.")
-        print("Verifique se o teste de 'casos_sujos' no arquivo test_e3_gold.py está rigoroso o suficiente.")
+        print("Verifique a verificação de domínio em src/eduinfra/gold/auditoria.py.")
         print("="*50)
 
 def main():

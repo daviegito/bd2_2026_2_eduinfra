@@ -75,12 +75,13 @@ def publicar_metricas() -> None:
     rodar("publicar-metricas")
 
 
-# Os testes de dados do #63 só rodavam dentro do construir-gold, que o pipeline não chama mais.
-# Sem retry: um teste que falha aponta defeito na Gold, e repetir não corrige.
-# A completude das definições de métricas (#82) roda no mesmo comando.
+# A auditoria do #63 só rodava dentro do construir-gold, que o pipeline não chama mais.
+# Sem retry: uma verificação que falha aponta defeito na Gold, e repetir não corrige.
+# A completude das definições de métricas (#82) roda no mesmo asset.
 @asset(deps=[publicar_metricas])
 def testar_gold() -> None:
-    _executar([sys.executable, "-m", "unittest", "tests.gold.test_e3_gold", "tests.test_metricas"], "testes de dados da Gold")
+    rodar("auditar-gold")
+    _executar([sys.executable, "-m", "unittest", "tests.test_metricas"], "definições de métricas")
 
 
 @asset(deps=[construir_gold])

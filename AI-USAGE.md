@@ -889,7 +889,7 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   `transformacao/scripts/preparar_fontes_ci.py`, `scripts/verificar_caminhos.py` e `README.md`.
 - **O que foi aproveitado:** a junção dos dois lados de cada conflito, os imports e caminhos dos arquivos novos
   da main apontando para os pacotes, a pasta `docs/evidencias/` fora do verificador de caminhos e a correção do
-  módulo da auditoria no README. Artur pediu a atualização por merge, sem reescrever o histórico da branch.
+  módulo da auditoria no README.
 - **Como foi verificado:** script de caminhos sem acusação; suíte sem banco com 241 testes aprovados e a mesma
   falha de codificação no Windows que a main já tem em `test_cli_exporta_dados_e_calculos_reais_sem_duplicar_perfis_ou_anos`;
   `eduinfra --help` executado. Testes de integração e `docker compose up --build` não executados.
@@ -902,7 +902,7 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
 - **Onde:** `AI-USAGE.md` e `.github/workflows/docs.yml`.
 - **O que foi aproveitado:** a junção das entradas em ordem de data e, no workflow, a conferência do painel
   por componentes que veio da main, trocando o `grafico-relacao`, que o painel novo não tem, pelo
-  `grafico-perfil`. Artur pediu a atualização por merge.
+  `grafico-perfil`.
 - **Como foi verificado:** suíte sem banco com 238 testes aprovados e script de caminhos sem acusação.
   Testes de integração não executados.
 - **Quem revisou:** revisão de outro membro da squad pendente.
@@ -914,8 +914,7 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   trazê-lo para a main atual.
 - **Onde:** `docs/adr/0003-armazenamento.md`, `docs/adr/README.md` e este registro.
 - **O que foi aproveitado:** a conferência de cada gatilho contra o código da main e a seção de revisão
-  com o resultado. A medição e a decisão de 2 de novembro não mudaram. Artur decidiu publicar o ADR no
-  portfólio depois dessa conferência.
+  com o resultado. A medição e a decisão de 2 de novembro não mudaram.
 - **Como foi verificado:** leitura do `fontes_transformacao.py`, do `cli.py`, do `orquestrador.py` e do
   `fluxo_cdc.py` na main para saber quem lê cada tabela Delta e se a compactação está agendada;
   `tests/test_formatos_de_tabela.py` com 11 testes aprovados e os 3 de Iceberg ignorados sem o PyIceberg.
@@ -1034,11 +1033,41 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   medição do ADR 0003 em `src/eduinfra/experimentos/` e os testes correspondentes em `tests/origem/` e `tests/experimentos/`.
 - **O que foi aproveitado:** a junção das entradas deste registro, o comando `anonimizar-tecnico` registrado no pacote
   `origem`, os módulos novos movidos para `origem` e `experimentos` com os imports e caminhos citados atualizados.
-  Artur pediu a atualização por merge, sem reescrever o histórico da branch.
 - **Como foi verificado:** suíte sem banco com 249 testes aprovados e 4 ignorados, script de caminhos sem
   acusação e `eduinfra --help` listando o `anonimizar-tecnico`. Os testes de integração da anonimização e o
   `docker compose up --build` não foram executados nesta atualização.
 - **Quem revisou:** revisão de outro membro da squad pendente.
+
+### 2026-11-28 — Auditoria da Gold como módulo de produção
+
+- **Ferramenta:** Claude Code.
+- **Pessoa responsável:** ArtyMend07, que aprovou o escopo, exigiu os testes antes do push e revisou e
+  ajustou o resultado.
+- **O que foi pedido:** levar a auditoria da Gold para o pacote, limpar sobras da reorganização e, em
+  2026-11-30, resolver os conflitos com a main e testar o resultado.
+- **Onde:** `gold/auditoria.py`, `auditar-gold`, `testar_gold`, `docs.yml`, limpeza em `origem`, testes,
+  documentos e os seis arquivos com conflito, incluindo `cli.py` e este registro.
+- **O que foi aproveitado:** as seis verificações no pacote, com testes das regras, e a integração com a main,
+  com o `testar_gold` depois do `publicar_metricas`.
+- **Como foi verificado:** depois do #117 e do #118, 317 testes sem banco e 38 no Docker passaram. Antes deles,
+  passaram o dbt com os dados reais, os testes de integração e quatro etapas do Dagster, depois de remover dos
+  dados isolados as sobras de um teste de acesso. O `auditar-gold` também reprovou uma linha inválida. Falta
+  testar as outras etapas do Dagster, todas juntas, e o `rodar_demonstracao.py`.
+- **Quem revisou:** Artur; Pedrovargas10, só até o commit 8dedb73. A revisão da versão atual por outro
+  membro da squad está pendente.
+
+### 2026-11-28 — Barras de menor desempenho no painel
+
+- **Ferramenta:** Claude Code.
+- **Pessoa responsável:** ArtyMend07, que pediu a conferência do painel com os dados reais e a correção, e
+  revisou e ajustou o resultado.
+- **O que foi pedido:** conferir o painel e corrigir as barras que não apareciam.
+- **Onde:** `src/eduinfra/consumo/painel.py` e `tests/consumo/test_painel.py`.
+- **O que foi aproveitado:** a cor de fundo da hachura e um teste dessa configuração.
+- **Como foi verificado:** o teste falhou antes da correção e passou depois. Com os dados reais, as barras
+  apareceram nos dois gráficos. A troca de filtros não foi testada.
+- **Quem revisou:** Artur; Pedrovargas10, só até o commit 8dedb73. A revisão da versão atual por outro
+  membro da squad está pendente.
 
 ## 2026-11-28 — Rebase da camada semântica sobre o refactor/pacotes-src
 
