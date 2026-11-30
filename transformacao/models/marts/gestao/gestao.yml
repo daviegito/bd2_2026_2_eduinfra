@@ -6,6 +6,8 @@ models:
     e uma coluna por item de infraestrutura. Consulta por escola sem JOIN nem leitura de JSON.
   config:
     enabled: '{{ var(''com_enem'', false) }}'
+    meta:
+      dono: ArtyMend07
   columns:
   - name: co_entidade
     data_tests:
@@ -17,6 +19,8 @@ models:
   - name: ano
     data_tests:
     - not_null
+    description: 'Ano da edição do ENEM.'
+    data_type: smallint
   - name: rede
     description: Dependência administrativa da escola, de dim_escola.rede, que traduz o TP_DEPENDENCIA do
       Censo Escolar (1 federal, 2 estadual, 3 municipal, 4 privada). Linhagem em docs/linhagem.md.
@@ -24,14 +28,17 @@ models:
     - accepted_values:
         arguments:
           values: [federal, estadual, municipal, privada]
+    data_type: text
   - name: media_geral
     description: Média simples, entre os participantes com as cinco notas válidas, da média das quatro provas
       objetivas e da redação, calculada na Silver do ENEM a partir de RESULTADOS_AAAA.csv. Nula quando nenhum
       participante tem as cinco notas. Linhagem em docs/linhagem.md.
+    data_type: numeric
   - name: lab_ciencias
     description: Situação do laboratório de ciências na data de referência da infraestrutura, do perfil vigente
       em dim_escola_infraestrutura. Vem do IN_LABORATORIO_CIENCIAS do Censo Escolar; sem resposta vira
       nao_informado. Linhagem em docs/linhagem.md.
+    data_type: text
   - name: faixa_desempenho
     description: alto é o quinto de maior média geral dentro da rede, baixo é o de menor; sem_nota quando a
       escola não tem média geral válida.
@@ -39,21 +46,66 @@ models:
     - accepted_values:
         arguments:
           values: [alto, intermediario, baixo, sem_nota]
+    data_type: text
   - name: itens_existentes
     description: Códigos dos itens com situação existente, em ordem alfabética. É o que a lista de escolas do
       painel mostra e exporta em CSV.
+    data_type: text[]
+  - name: no_entidade
+    description: 'Nome da escola no Censo Escolar.'
+    data_type: text
+  - name: no_municipio
+    description: 'Nome do município da escola.'
+    data_type: text
+  - name: sg_uf
+    description: 'Sigla da UF da escola; NI quando a escola não tem município identificado.'
+    data_type: bpchar
+  - name: data_referencia_infraestrutura
+    description: 'Data em que o perfil de infraestrutura é lido; o painel exige uma só por ano.'
+    data_type: date
 
 - name: desempenho_por_recorte
   description: Média das médias escolares por UF, rede e área da prova. uf BR é o Brasil e rede todas soma as
     redes. Média e desvio ficam nulos quando o recorte tem menos escolas com nota que var('minimo_escolas').
   config:
     enabled: '{{ var(''com_enem'', false) }}'
+    meta:
+      dono: ArtyMend07
   columns:
   - name: area
     data_tests:
     - accepted_values:
         arguments:
           values: [media_geral, media_cn, media_ch, media_lc, media_mt, media_redacao]
+    description: 'Área da prova: media_geral, media_cn, media_ch, media_lc, media_mt ou media_redacao.'
+    data_type: text
+  - name: ano
+    description: 'Ano da edição do ENEM.'
+    data_type: smallint
+  - name: uf
+    description: 'Sigla da UF do recorte; BR é o Brasil inteiro e NI, escola sem município identificado.'
+    data_type: bpchar
+  - name: rede
+    description: 'Rede da escola (federal, estadual, municipal ou privada); todas soma as redes.'
+    data_type: text
+  - name: n_escolas
+    description: 'Escolas do ENEM encontradas no Censo, no recorte.'
+    data_type: bigint
+  - name: n_escolas_com_nota
+    description: 'Dessas, as que têm nota válida na área.'
+    data_type: bigint
+  - name: suprimido
+    description: 'Verdadeiro quando há menos escolas com nota que var(''minimo_escolas''); média e desvio
+      ficam nulos.'
+    data_type: boolean
+  - name: media
+    description: 'Média simples das médias escolares na área, sem ponderar por participantes, com uma casa
+      decimal.'
+    data_type: numeric
+  - name: desvio_padrao
+    description: 'Desvio padrão amostral das médias escolares, com uma casa decimal; mede dispersão, não
+      intervalo de confiança.'
+    data_type: numeric
 
 - name: desempenho_por_item
   description: Média das médias escolares por UF, rede, item, situação do item e área da prova, com a mesma
@@ -78,6 +130,42 @@ models:
     ter e a diferença. É associação, sem controle socioeconômico.
   config:
     enabled: '{{ var(''com_enem'', false) }}'
+    meta:
+      dono: ArtyMend07
+  columns:
+  - name: ano
+    description: 'Ano da edição do ENEM.'
+    data_type: smallint
+  - name: uf
+    description: 'Sigla da UF do recorte; BR é o Brasil inteiro e NI, escola sem município identificado.'
+    data_type: bpchar
+  - name: rede
+    description: 'Rede da escola (federal, estadual, municipal ou privada); todas soma as redes.'
+    data_type: text
+  - name: item_codigo
+    description: 'Código do item de infraestrutura, de dim_item.'
+    data_type: text
+  - name: area
+    description: 'Área da prova: media_geral, media_cn, media_ch, media_lc, media_mt ou media_redacao.'
+    data_type: text
+  - name: item_descricao
+    description: 'Descrição do item, de dim_item.'
+    data_type: text
+  - name: media_com_item
+    description: 'Média das escolas com o item existente, de desempenho_por_item; nula se suprimida.'
+    data_type: numeric
+  - name: n_com_item
+    description: 'Escolas com nota e com o item existente.'
+    data_type: bigint
+  - name: media_sem_item
+    description: 'Média das escolas que declararam o item inexistente; nula se suprimida.'
+    data_type: numeric
+  - name: n_sem_item
+    description: 'Escolas com nota e com o item inexistente.'
+    data_type: bigint
+  - name: diferenca
+    description: 'media_com_item menos media_sem_item. É associação, sem controle socioeconômico.'
+    data_type: numeric
 
 - name: perfil_alto_baixo_desempenho
   description: Para cada rede, área da prova e característica, o percentual de escolas com a característica
@@ -86,31 +174,128 @@ models:
     menos metade dos itens com situação informada marcados como existentes.
   config:
     enabled: '{{ var(''com_enem'', false) }}'
+    meta:
+      dono: ArtyMend07
   columns:
   - name: area
     data_tests:
     - accepted_values:
         arguments:
           values: [media_geral, media_cn, media_ch, media_lc, media_mt, media_redacao]
+    description: 'Área da prova: media_geral, media_cn, media_ch, media_lc, media_mt ou media_redacao.'
+    data_type: text
   - name: tipo
     data_tests:
     - accepted_values:
         arguments:
           values: [item, localizacao, uf, conjunto_de_itens]
+    description: 'Tipo da característica: item, localizacao, uf ou conjunto_de_itens.'
+    data_type: text
   - name: pct_alto
     description: Percentual das escolas da faixa alta com a característica, entre as que têm a
       característica conhecida. Nulo quando a faixa alta ou a baixa tem menos de var('minimo_escolas').
+    data_type: numeric
+  - name: ano
+    description: 'Ano da edição do ENEM.'
+    data_type: smallint
+  - name: rede
+    description: 'Rede da escola; todas junta as faixas calculadas dentro de cada rede.'
+    data_type: text
+  - name: caracteristica
+    description: 'Código da característica: o item, urbana, a sigla da UF ou metade_dos_itens.'
+    data_type: text
+  - name: descricao
+    description: 'Texto da característica para o painel.'
+    data_type: text
+  - name: n_alto
+    description: 'Escolas na faixa alta: o quinto superior da rede na área.'
+    data_type: bigint
+  - name: n_alto_conhecido
+    description: 'Delas, as com a característica informada; é o denominador de pct_alto.'
+    data_type: bigint
+  - name: n_alto_com
+    description: 'Delas, as que têm a característica.'
+    data_type: bigint
+  - name: n_baixo
+    description: 'Escolas na faixa baixa: o quinto inferior da rede na área.'
+    data_type: bigint
+  - name: n_baixo_conhecido
+    description: 'Delas, as com a característica informada; é o denominador de pct_baixo.'
+    data_type: bigint
+  - name: n_baixo_com
+    description: 'Delas, as que têm a característica.'
+    data_type: bigint
+  - name: pct_baixo
+    description: '100 × n_baixo_com / n_baixo_conhecido, com uma casa decimal; nulo se suprimido.'
+    data_type: numeric
+  - name: diferenca_pp
+    description: 'pct_alto menos pct_baixo, em pontos percentuais.'
+    data_type: numeric
+  - name: suprimido
+    description: 'Verdadeiro quando a faixa alta ou a baixa tem menos de var(''minimo_escolas'') escolas com a
+      característica informada.'
+    data_type: boolean
+  - name: ordem
+    description: 'Posição da característica, da que mais diferencia as faixas (maior diferença absoluta) para
+      a que menos, por ano, rede e área.'
+    data_type: bigint
 
 - name: infra_por_uf
   description: Situação de cada item em todas as escolas do Censo, com ou sem ENEM, por UF e rede, na data de
     referência da infraestrutura do ano.
   config:
     enabled: '{{ var(''com_enem'', false) }}'
+    meta:
+      dono: ArtyMend07
+  columns:
+  - name: ano
+    description: 'Ano da edição do ENEM.'
+    data_type: smallint
+  - name: uf
+    description: 'Sigla da UF do recorte; BR é o Brasil inteiro e NI, escola sem município identificado.'
+    data_type: bpchar
+  - name: rede
+    description: 'Rede da escola (federal, estadual, municipal ou privada); todas soma as redes.'
+    data_type: text
+  - name: item_codigo
+    description: 'Código do item de infraestrutura, de dim_item.'
+    data_type: text
+  - name: situacao
+    description: 'Situação do item no perfil vigente na data de referência; sem informação vira
+      nao_informado.'
+    data_type: text
+  - name: n_escolas
+    description: 'Escolas do Censo no recorte com essa situação do item, com ou sem ENEM.'
+    data_type: bigint
+  - name: pct_das_escolas
+    description: 'Percentual das escolas do recorte com essa situação, com uma casa decimal.'
+    data_type: numeric
 
 - name: cobertura_enem
   description: Códigos de escola do ENEM, quantos foram identificados no Censo e quantos ficaram sem junção.
   config:
     enabled: '{{ var(''com_enem'', false) }}'
+    meta:
+      dono: ArtyMend07
+  columns:
+  - name: ano
+    description: 'Ano da edição do ENEM.'
+    data_type: smallint
+  - name: n_codigos_enem
+    description: 'Códigos de escola no ENEM do ano, inclusive os mascarados pelo INEP.'
+    data_type: bigint
+  - name: n_identificadas_no_censo
+    description: 'Códigos que existem em dim_escola.'
+    data_type: bigint
+  - name: n_sem_juncao
+    description: 'Códigos sem correspondência em dim_escola.'
+    data_type: bigint
+  - name: n_sem_juncao_poucos_participantes
+    description: 'Dos códigos sem junção, os de escolas com menos de 10 participantes, que o INEP mascara.'
+    data_type: bigint
+  - name: pct_identificadas
+    description: 'Percentual dos códigos identificados no Censo, com uma casa decimal.'
+    data_type: numeric
 
 exposures:
 - name: painel_analitico
