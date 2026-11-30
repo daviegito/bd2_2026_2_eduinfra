@@ -2487,8 +2487,15 @@ conta (<code>origem/carga.py</code>, <code>origem/amostra.py</code>, <code>orige
 <code>eduinfra_carga</code>, <code>eduinfra_orquestrador</code> e <code>eduinfra_cdc_bancada</code>. O recorte de
 coluna que já vale para o papel de análise resolveria o caso, com <code>select (id, matricula)</code>.</p>
 <h2 id="base-legal-retencao-e-descarte">Base legal, retenção e descarte<a class="headerlink" href="#base-legal-retencao-e-descarte" title="Permanent link">&para;</a></h2>
-<p>Só as linhas com dado pessoal ou pseudonimizado entram aqui. As bases legais são
-a leitura da squad e estão <strong>a confirmar com a orientação da disciplina</strong>.</p>
+<p>Só as linhas com dado pessoal ou pseudonimizado entram aqui.</p>
+<p><strong>Premissa.</strong> A base legal depende de quem é o controlador, e um projeto de
+disciplina não tem um. A squad assume que a plataforma seria operada por uma
+<strong>secretaria estadual de educação</strong>, como controladora, para planejar
+investimento em infraestrutura escolar. É uma pessoa jurídica de direito público
+executando política pública, e por isso o tratamento segue o art. 7º, III, e o
+art. 23 da LGPD. As bases abaixo são a leitura da squad a partir dessa premissa.
+Com outro controlador, como uma universidade fazendo pesquisa, elas mudam: o
+estudo por órgão de pesquisa, por exemplo, cairia no art. 7º, IV.</p>
 <table>
 <thead>
 <tr>
@@ -2503,7 +2510,7 @@ a leitura da squad e estão <strong>a confirmar com a orientação da disciplina
 <tr>
 <td><code>tecnico</code> (nome, matrícula, UF)</td>
 <td>saber quem registrou cada informação de infraestrutura e recortar o acesso por UF (#86)</td>
-<td>art. 7º, III: execução de política pública pela administração</td>
+<td>art. 7º, III, e art. 23: execução de política pública pela administração</td>
 <td>enquanto a pessoa estiver em atividade</td>
 <td><code>anonimizar-tecnico</code> com o superusuário, ao fim do vínculo ou a pedido do titular (art. 18, IV)</td>
 </tr>
@@ -2524,14 +2531,14 @@ a leitura da squad e estão <strong>a confirmar com a orientação da disciplina
 <tr>
 <td>ENEM bruto (<code>RESULTADOS</code> e <code>PARTICIPANTES</code>)</td>
 <td>calcular a média por escola</td>
-<td>art. 7º, § 3º (dado de acesso público, usado na finalidade que justificou a publicação) e art. 7º, IV (estudo por órgão de pesquisa)</td>
+<td>art. 7º, § 3º (dado de acesso público, usado na finalidade que justificou a publicação) e art. 7º, III (a mesma política pública)</td>
 <td>só o tempo de gerar a Silver e de reprocessar</td>
 <td>apagar <code>dados/bruto/enem/</code> depois de publicar a Silver; o manifesto guarda o hash e permite baixar de novo</td>
 </tr>
 <tr>
 <td><code>tratamentos_cdc.responsavel</code></td>
 <td>auditoria de quem tratou um item da fila</td>
-<td>art. 7º, IX (legítimo interesse: segurança e auditoria)</td>
+<td>art. 7º, III, e art. 23: auditoria da própria operação da política pública</td>
 <td>enquanto existir o histórico da fila</td>
 <td>o identificador <code>operador-NN</code> não tem nome; a tabela que liga o código à pessoa fica fora do sistema</td>
 </tr>
@@ -2664,7 +2671,6 @@ por escola (<code>CO_ESCOLA</code> = <code>CO_ENTIDADE</code>, <a href="../enem/
 </ul>
 <h2 id="pendencias">Pendências<a class="headerlink" href="#pendencias" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Confirmar as bases legais com a orientação da disciplina.</li>
 <li>Revisão do documento pelo grupo.</li>
 <li>Rodar <code>VACUUM FULL tecnico</code> ao final do <code>anonimizar-tecnico</code>, ou registrar o
   passo no procedimento.</li>
@@ -2698,6 +2704,13 @@ por escola (<code>CO_ESCOLA</code> = <code>CO_ENTIDADE</code>, <a href="../enem/
 <td><a href="https://github.com/BrzGab">Gabriel Lopes de Amorim</a></td>
 <td></td>
 <td>29 de novembro de 2026</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>Registra a premissa do controlador (secretaria estadual de educação) e alinha a ela as bases legais</td>
+<td><a href="https://github.com/BrzGab">Gabriel Lopes de Amorim</a></td>
+<td></td>
+<td>30 de novembro de 2026</td>
 </tr>
 </tbody>
 </table>
