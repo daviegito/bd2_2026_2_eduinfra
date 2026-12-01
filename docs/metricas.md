@@ -188,14 +188,24 @@ os dois.
 O rodapé do painel (`id="versoes-metricas"`) lista a versão de cada métrica ativa do
 catálogo. `tests/consumo/test_consumo_duplo.py` compara, no mesmo banco:
 
-- média, desvio e número de escolas por UF, rede e área (`media_enem_escolas`);
-- diferença com e sem item por UF, rede, item e área (`diferenca_media_com_sem_item`);
-- as contagens de cobertura (`cobertura_enem_censo`);
-- as versões do rodapé com `metricas.definicoes`;
-- o resultado do consumidor SQL com o da interface Python.
+- **média, desvio e escolas com nota** (`media_enem_escolas`): BR, DF, SP e AC (as que existirem no painel)
+  × todas as redes e as quatro redes × `media_geral` e `media_mt`, até 40 recortes;
+- **diferença com e sem item** (`diferenca_media_com_sem_item`): BR, DF e SP × os três primeiros itens do
+  catálogo do painel (hoje `internet`, `almoxarifado` e `banheiro_pne`) × `media_geral` e `media_mt` × as
+  quatro redes, 72 comparações. A rede `todas` não entra, porque a métrica compara dentro de cada rede;
+- **cobertura** (`cobertura_enem_censo`): a linha inteira;
+- **versões** do rodapé com `metricas.definicoes`;
+- **consumidor SQL**: as quatro chamadas do arquivo (ano 2024, DF e item `biblioteca`) com o resultado
+  da interface Python.
+
+A amostra está nas constantes `UFS_DA_MEDIA`, `UFS_DA_DIFERENCA` e `ITENS_DA_DIFERENCA` do teste. Uma divergência
+fora dela passa no CI: as outras 23 UFs, os outros 14 itens, as áreas de ciências da natureza, ciências humanas,
+linguagens e redação, e os filtros de município e localização não são comparados. A métrica
+`pct_escolas_por_situacao_do_item` também não é comparada com o painel (a tabela `infra_por_uf`) e só é
+exercitada pelo consumidor SQL.
 
 A Gold guarda médias com uma casa decimal e a camada semântica não arredonda, então
-a média tem tolerância de 0,05 ponto (0,10 na diferença, que sai de duas médias).
+a média tem tolerância de 0,0501 ponto (0,1002 na diferença, que sai de duas médias já arredondadas).
 Contagens e supressão têm de coincidir exatamente: um lado mostrar a média e o outro
 suprimir é divergência. Os testes sem banco provam que o mínimo ou a fórmula alterados
 em um só lado são detectados.
@@ -212,6 +222,6 @@ rode `publicar-metricas` e repita o comando: a camada semântica passa a suprimi
 grupos com 10 e 11 escolas que a Gold ainda publica. Desfaça a mudança depois.
 
 Limites desta etapa. Os números do painel continuam vindo das tabelas da Gold: o teste
-garante que coincidem com a camada semântica, mas o painel ainda não os lê dela
-(#94). O ETL reverso (#85) não existe, então não entra na comparação.
+garante que coincidem com a camada semântica na amostra acima, mas o painel ainda não os lê
+dela (#94). O ETL reverso (#85) não existe, então não entra na comparação.
 `prioridade_vistoria` segue em rascunho e fora do consumo.

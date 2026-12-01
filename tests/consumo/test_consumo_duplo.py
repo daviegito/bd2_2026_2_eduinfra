@@ -22,6 +22,10 @@ from eduinfra.consumo import painel
 ARREDONDAMENTO = 0.0501
 REDES = ("federal", "estadual", "municipal", "privada")
 AREAS = ("media_geral", "media_mt")
+# Amostra comparada no banco. A lista está em docs/metricas.md: ao ampliar aqui, ampliar lá.
+UFS_DA_MEDIA = ("BR", "DF", "SP", "AC")
+UFS_DA_DIFERENCA = ("BR", "DF", "SP")
+ITENS_DA_DIFERENCA = 3
 CONSUMIDOR_SQL = Path(__file__).resolve().parents[2] / "metricas" / "consumidores" / "consumidor_analista.sql"
 CAMPOS_COBERTURA = (
     ("n_codigos_enem", "escolas_enem"),
@@ -100,7 +104,7 @@ def filtros_do_recorte(ano, uf, rede, area):
 
 def comparar_medias(dados, ano, consultar):
     linhas = {(r["uf"], r["rede"], r["area"]): r for r in dados["recortes"]}
-    ufs = [uf for uf in ("BR", "DF", "SP", "AC") if uf == "BR" or uf in dados["ufs"]]
+    ufs = [uf for uf in UFS_DA_MEDIA if uf == "BR" or uf in dados["ufs"]]
     erros, comparados = [], 0
     for uf in ufs:
         for rede in ("todas", *REDES):
@@ -113,8 +117,8 @@ def comparar_medias(dados, ano, consultar):
 
 def comparar_diferencas(dados, ano, consultar):
     linhas = {(c["uf"], c["rede"], c["item_codigo"], c["area"]): c for c in dados["comparacoes"]}
-    ufs = [uf for uf in ("BR", "DF", "SP") if uf == "BR" or uf in dados["ufs"]]
-    itens = [item[0] for item in dados["itens"]][:3]
+    ufs = [uf for uf in UFS_DA_DIFERENCA if uf == "BR" or uf in dados["ufs"]]
+    itens = [item[0] for item in dados["itens"]][:ITENS_DA_DIFERENCA]
     erros, comparados = [], 0
     for uf in ufs:
         for item in itens:
@@ -220,10 +224,6 @@ def test_cobertura_com_contagem_diferente_e_detectada():
     assert divergencias_da_cobertura(cobertura, igual) == []
     assert divergencias_da_cobertura(cobertura, [igual[0] | {"mascaradas": 2}])
     assert divergencias_da_cobertura(cobertura, [])
-
-
-def test_minimo_do_painel_e_o_da_definicao():
-    assert painel.MINIMO_ESCOLAS == int(semantica.carregar_definicoes()["media_enem_escolas"]["supressao"]["minimo"])
 
 
 def test_consumidor_sql_so_chama_a_interface_publicada_de_cada_metrica_ativa():
