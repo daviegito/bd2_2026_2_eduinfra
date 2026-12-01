@@ -62,6 +62,7 @@ nav:
       - Modelo da origem: modelo-origem.md
       - Modelo analítico: modelo-analitico.md
       - Métricas: metricas.md
+      - Assistente sobre o catálogo: assistente.md
       - LGPD: lgpd.md
       - Catálogo e linhagem: linhagem.md
       - Catálogo do dbt: dbt/index.html

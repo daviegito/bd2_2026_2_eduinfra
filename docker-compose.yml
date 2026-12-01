@@ -70,6 +70,9 @@ services:
       ANO_CENSO: ${ANO_CENSO:-2024}
       ANO_ENEM: ${ANO_ENEM:-2024}
       DATA_REFERENCIA_ENEM: ${DATA_REFERENCIA_ENEM:-2024-11-03}
+      # Opcional, para o comando perguntar; vazio, o assistente usa só as regras.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      MODELO_ASSISTENTE: ${MODELO_ASSISTENTE:-claude-opus-5-5}
     volumes:
       - dados_censo:/dados
       - ./src:/app/src

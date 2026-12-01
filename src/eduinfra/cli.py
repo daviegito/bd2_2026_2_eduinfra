@@ -3,6 +3,7 @@ import logging
 import sys
 from pathlib import Path
 
+from eduinfra.assistente import comandos as assistente
 from eduinfra.cdc import auditoria_cdc, recuperacao_cdc
 from eduinfra.cdc import comandos as cdc
 from eduinfra.consumo import comandos as consumo
@@ -26,6 +27,7 @@ COMANDOS = {
     **consumo.COMANDOS,
     **seguranca.COMANDOS,
     **semantica.COMANDOS,
+    **assistente.COMANDOS,
 }
 
 
@@ -45,6 +47,9 @@ def main(argumentos: list[str] | None = None) -> int:
 
     if opcoes.comando == "consultar-metrica" and not opcoes.metrica:
         parser.error("consultar-metrica exige --metrica")
+
+    if opcoes.comando == "perguntar" and not opcoes.pergunta:
+        parser.error("perguntar exige --pergunta")
 
     if opcoes.comando == "tudo":
         return _tudo(opcoes, configuracao)
@@ -70,7 +75,7 @@ def montar_parser() -> argparse.ArgumentParser:
                                            "reprocessar-fila-cdc", "tratar-desvio-cdc", "comparar-consulta", "construir-gold", "comparar-granularidades", "medir-frescor", "auditar-gold", "demonstrar-frescor",
                                            "ingerir-enem", "medir-cobertura-enem", "gerar-painel",
                                            "demonstrar-acesso", "anonimizar-tecnico",
-                                           "publicar-metricas", "consultar-metrica"))
+                                           "publicar-metricas", "consultar-metrica", "perguntar"))
     parser.add_argument("--repeticoes", type=int, default=5, help="repetições de cada medição em comparar-compressao, comparar-particionamento, medir-cdc, medir-recarga e comparar-consulta")
     parser.add_argument("--pasta-dos-planos", type=Path, default=Path("docs/explain"), help="onde comparar-consulta grava os planos de execução")
     parser.add_argument("--sla-frescor", type=float, default=auditoria_cdc.SLA_DE_FRESCOR_S, help="segundos de frescor tolerados em auditar-cdc e medir-cdc")
@@ -89,6 +94,9 @@ def montar_parser() -> argparse.ArgumentParser:
     parser.add_argument("--chave", help="chave exata da ocorrência na fila; exige --lsn")
     parser.add_argument("--metrica", help="nome da métrica ativa do catálogo")
     parser.add_argument("--filtros", default="{}", help="objeto JSON com ano e filtros da métrica")
+    parser.add_argument("--pergunta", help="em perguntar, a pergunta em linguagem natural sobre o catálogo de métricas")
+    parser.add_argument("--sem-modelo", action="store_true", help="em perguntar, usa só as regras, mesmo com ANTHROPIC_API_KEY definida")
+    parser.add_argument("--json", action="store_true", help="em perguntar, imprime a resposta em JSON")
     parser.add_argument("--matricula", help="em anonimizar-tecnico, matrícula original do técnico que pediu a eliminação")
     parser.add_argument("--verboso", action="store_true")
     return parser

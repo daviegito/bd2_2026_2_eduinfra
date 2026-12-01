@@ -18,6 +18,7 @@ DEPENDENCIAS_PERMITIDAS = {
     "seguranca": {"nucleo"},
     "experimentos": {"nucleo", "lake", "origem", "ingestao", "cdc", "gold"},
     "semantica": {"nucleo"},
+    "assistente": {"nucleo", "semantica"},
 }
 
 

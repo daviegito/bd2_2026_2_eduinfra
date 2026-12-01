@@ -10,8 +10,9 @@ coordena o pipeline em lote, os testes de dados e a verificação de frescor.
 
 **Problema que resolve:** reunir os dados públicos de infraestrutura e
 desempenho por escola, com histórico, rastreabilidade e verificação de
-qualidade, para apoiar a análise de gestores e pesquisadores. O assistente
-RAG em linguagem natural integra a arquitetura prevista para a próxima entrega.
+qualidade, para apoiar a análise de gestores e pesquisadores. Um assistente
+responde perguntas em linguagem natural pelo catálogo de métricas; a busca por
+similaridade (RAG) continua prevista.
 
 **Pergunta de gestão:** como a infraestrutura de uma escola se relaciona com
 o desempenho dos seus alunos no ENEM? As comparações do painel são
@@ -306,6 +307,7 @@ A imagem expõe a CLI `eduinfra`. Com o banco no ar:
 | `docker compose run --rm carga medir-frescor` | mede o frescor da Gold e registra em `monitoramento.frescor_gold`; sai com código 1 fora do SLA de 25 h (`--sla-horas` muda o limite); ver [frescor e SLA](docs/frescor-e-sla.md) |
 | `docker compose run --rm carga demonstrar-frescor` | insere uma vistoria fora da Gold e mostra a violação do SLA |
 | `docker compose run --rm carga gerar_amostra --escolas 200` | popula a origem com uma amostra sintética de escolas e vistorias, para testes em banco descartável |
+| `docker compose run --rm carga perguntar --pergunta "..."` | responde uma pergunta em linguagem natural por uma métrica do catálogo, ou recusa o que estiver fora dele; `--json` imprime o resultado estruturado ([assistente](docs/assistente.md)) |
 | `docker compose run --rm carga tudo` | ingerir, publicar-analitico, caracterizar e publicar-analitica em sequência, sem migrar; é o padrão do compose |
 
 No Compose, a opção `--saida` grava dentro do contêiner. Para o arquivo
@@ -387,6 +389,24 @@ no `dbt_project.yml`, valendo para todo consumidor. As comparações são associ
 o painel não controla o nível socioeconômico, que não está disponível neste contrato.
 O CI constrói a Gold real, testa o gerador, confere o HTML no site e publica o mesmo
 artefato validado.
+
+## Assistente sobre o catálogo de métricas (E4, issue #92)
+
+O comando `perguntar` transforma uma pergunta em português numa métrica ativa do
+[catálogo](docs/metricas.md), com os filtros dela, e responde com o valor da camada
+semântica, a definição e a versão da métrica. Ele não gera SQL e recusa o que o
+catálogo não responde: causa, INSE, rankings, agrupamentos e a prioridade de vistoria,
+que ainda é rascunho.
+
+```bash
+docker compose run --rm carga perguntar --pergunta "Qual a diferença de nota entre escolas com e sem biblioteca em 2024?"
+```
+
+Por padrão, a pergunta é interpretada por regras, sem rede e sem custo. Com
+`ANTHROPIC_API_KEY` no `.env`, as perguntas que as regras não cobrem vão para o Claude.
+Ele escolhe só a métrica e os filtros, de listas fechadas, e o número continua vindo
+da consulta. Escopo, limites e o conjunto de 10 perguntas de teste estão em
+[Assistente](docs/assistente.md).
 
 ## O que a carga produz
 

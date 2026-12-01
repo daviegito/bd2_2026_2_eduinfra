@@ -1120,3 +1120,34 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   workflows não foram refeitos nesta etapa; a #113 não toca em workflows e a #114 não acrescenta
   dependência ao passo removido.
 - **Quem revisou:** revisão humana pendente.
+
+## 2026-12-01 — Assistente em linguagem natural sobre a camada semântica (issue #92)
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG.
+- **Pedido:** implementar a #92 numa branch própria, depois de conferir que ninguém trabalhava nela.
+  A escolha entre regras, modelo ou os dois foi do responsável: regras por padrão e o Claude só
+  quando elas não cobrem a pergunta.
+- **O que foi aproveitado:** o pacote `assistente` (vocabulário, regras, conferência contra o
+  catálogo, interpretador por modelo com saída estruturada e o comando `perguntar`), o conjunto de
+  10 perguntas com 8 recusas e 4 esclarecimentos, os testes, `docs/assistente.md` e os ajustes de
+  README, CLI, compose, `.env.example` e do job semântico do CI.
+- **Uso de IA dentro do produto:** com `ANTHROPIC_API_KEY`, o assistente envia a pergunta e a
+  descrição do catálogo à API da Anthropic. O modelo só escolhe métrica e filtros de listas fechadas;
+  não recebe dados da Gold, não escreve SQL e não redige a resposta com valor; escreve só a frase de
+  uma recusa ou de um esclarecimento. Sem a chave, nada sai do ambiente.
+- **Teste contra a API:** 14 perguntas que as regras não cobrem, uma execução cada, registradas em
+  `docs/evidencias/issue-92/`. Na primeira rodada, o modelo listou de memória as UFs de "Bom Jesus";
+  as instruções passaram a mandar o nome adiante para a conferência na Gold e a proibir dados nas
+  mensagens, e a segunda rodada confirmou a lista vinda da `gold.dim_municipio`.
+- **Limites:** o conjunto de 10 perguntas foi validado com as regras; cada pergunta ao modelo foi feita
+  uma vez, e o custo por pergunta não foi medido.
+- **Como foi verificado:** suíte sem integração com 388 aprovados e os quatro skips opcionais de
+  antes; os testes do job `Validar contrato semântico e papéis` (142 aprovados, nenhum ignorado),
+  incluindo os 11 de integração do assistente, contra PostgreSQL 16 descartável preparado com
+  `tests/preparar_semantica.py`; `uv lock --check` e `scripts/verificar_caminhos.py` sem acusação.
+  No compose, com os volumes já existentes do responsável: migração administrativa, `up --build`,
+  transformação nacional (`dbt build` com PASS=65) e `publicar-metricas`. As 10 perguntas, feitas pelo
+  comando `perguntar` com o papel de análise, deram os mesmos dados de `semantica.consultar`.
+  A pergunta 9 voltava vazia (o DF não tem rede municipal) e passou a pedir a rede estadual.
+- **Quem revisou:** revisão humana pendente.
