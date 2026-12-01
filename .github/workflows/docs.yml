@@ -219,7 +219,7 @@ jobs:
       - name: Publicar as métricas e conferir o consumo duplo (painel x camada semântica)
         run: |
           docker compose run --no-deps --rm carga publicar-metricas
-          # A pasta metricas/ é montada para o teste ler o consumidor SQL mesmo que a imagem não a copie inteira.
+          # Monta a metricas/ do checkout para o teste ler exatamente os arquivos do PR (o Dockerfile também copia metricas/).
           docker compose run --no-deps --rm -v "$PWD/metricas:/app/metricas:ro" \
             -e CONSUMO_DUPLO_DSN="postgresql://eduinfra_painel:${EDUINFRA_SENHA_PAINEL}@banco:5432/${POSTGRES_DB}" \
             --entrypoint uv carga run --locked --group dev pytest tests/consumo/test_consumo_duplo.py -q -rs
@@ -232,6 +232,8 @@ jobs:
           grep -Fq 'id="painel-calculos"' docs/painel.html
           grep -Fq 'id="grafico-perfil"' docs/painel.html
           grep -Fq 'id="versoes-metricas"' docs/painel.html
+          # Sem o catálogo o painel escreve "catálogo indisponível"; exige as versões de verdade no rodapé.
+          grep -Eq 'id="versoes-metricas">Métricas: [^<]*media_enem_escolas v[0-9]' docs/painel.html
       - name: Exportar o catálogo do dbt para o site
         run: |
           # O transformacao grava o catálogo em /dados/dbt; o static_index.html já traz manifesto e catálogo.
