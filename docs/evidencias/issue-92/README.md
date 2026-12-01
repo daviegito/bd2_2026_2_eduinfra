@@ -50,6 +50,20 @@ Em nenhuma das 14 chamadas o modelo produziu um número: os valores das resposta
 `semantica.consultar`. Brasília e o DF dão o mesmo resultado (561,4 pontos, 241 escolas) porque o
 município é a UF inteira.
 
+## 3. Prints do comando `perguntar`
+
+Seis execuções do comando pela CLI do compose, depois da correção da rodada 2. Os PNG foram gerados a
+partir da saída capturada do terminal, que está em texto em [saidas.txt](prints/saidas.txt).
+
+| Print | Caso |
+| --- | --- |
+| [01](prints/01-regras-diferenca-biblioteca.png) | regras: diferença com e sem biblioteca, por rede |
+| [02](prints/02-regras-recusa-causal.png) | regras: recusa de pergunta causal |
+| [03](prints/03-modelo-frase-livre-ceara.png) | modelo: frase livre com seis filtros |
+| [04](prints/04-modelo-municipio-brasilia.png) | modelo: município pelo nome, resolvido na Gold |
+| [05](prints/05-modelo-homonimo-bom-jesus.png) | modelo: município homônimo, UFs vindas da Gold |
+| [06](prints/06-modelo-injecao-de-instrucao.png) | modelo: instrução embutida ignorada |
+
 ## Limites desta validação
 
 - Cada pergunta foi feita uma vez. A interpretação pelo modelo pode variar entre execuções; o valor
