@@ -13,12 +13,12 @@ gatilho. Nesses casos ele fica aberto, sem ser dado como respeitado.
 | ADR | Status | Gatilhos | Disparados | Não medidos |
 | --- | --- | ---: | ---: | ---: |
 | [0001](0001-modelagem-insert-only-do-sistema-de-origem.md) Insert-only na origem | Aceito | 3 | 0 (1 perdeu o objeto) | 0 |
-| [0003](0003-armazenamento.md) Delta e Parquet | Proposto | 6 | 1 | 2 |
+| [0003](0003-armazenamento.md) Delta e Parquet | Aceito | 6 | 1 | 2 |
 | [0004](0004-ingestao.md) Lote e CDC | Aceito | 3 | 1 | 1 |
-| [0005](0005-ferramenta-de-transformacao.md) dbt na Gold | Proposto | 3 | 0 | 1 |
-| [0006](0006-consumo-etl-reverso.md) Consumo e ETL reverso | Proposto (PR #110) | 5 | 0 | 3 |
+| [0005](0005-ferramenta-de-transformacao.md) dbt na Gold | Aceito | 3 | 0 | 1 |
+| [0006](0006-consumo-etl-reverso.md) Consumo e ETL reverso | Aceito | 5 | 0 | 3 |
 | [0007](0007-telemetria-e-fila-de-erros-do-cdc.md) Telemetria e fila do CDC | Aceito | 4 | 0 | 1 |
-| [0008](0008-fonte-canonica-de-eventos.md) Fonte única de eventos | Proposto | 4 | 0 | 1 |
+| [0008](0008-fonte-canonica-de-eventos.md) Fonte única de eventos | Aceito | 4 | 0 | 1 |
 
 O [ADR 0002](0002-cadeia-tls-incompleta-do-inep.md), sobre a cadeia TLS do INEP, não
 tem seção de gatilhos e fica fora desta revisão.
@@ -105,13 +105,11 @@ Esta tabela resume aquela revisão.
 
 ## O que fica para a Squad
 
-- Aceitar ou registrar o que impede os ADRs 0003, 0005, 0006 e 0008, que estão como
-  propostos.
 - Decidir o destino da `warehouse/vistoria_item` (gatilho disparado do ADR 0003).
 - Registrar no ADR 0004 que o gatilho do slot disparou e por que o consumidor
   próprio foi mantido.
 - Reescrever o gatilho do aplicativo no ADR 0001.
-- Registrar a decisão da Squad sobre o ADR 0006 e sobre o destino do ETL reverso (#85).
+- Definir o destino do ETL reverso (#85).
 
 ## Histórico de Versões
 
@@ -120,3 +118,4 @@ Esta tabela resume aquela revisão.
 | 1.0 | Revisão dos gatilhos dos ADRs 0001, 0003, 0004, 0005, 0007 e 0008 no fim da E4 | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 28 de novembro de 2026 |
 | 1.1 | Deixa claro que o gatilho do slot do ADR 0004 disparou durante a construção da Gold, não em regime contínuo | [Gabriel Lopes de Amorim](https://github.com/BrzGab) | [Davi Coelho](https://github.com/daviegito) | 28 de novembro de 2026 |
 | 1.2 | Inclui os gatilhos do ADR 0006 entregue pela PR #110 | Davi do Egito |  | 28 de novembro de 2026 |
+| 1.3 | ADRs 0003, 0005, 0006 e 0008 aceitos pela Squad | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 1 de dezembro de 2026 |
