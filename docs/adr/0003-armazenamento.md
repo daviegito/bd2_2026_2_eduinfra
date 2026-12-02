@@ -1,6 +1,6 @@
 # 0003 — Usar tabelas Delta sobre Parquet zstd nos destinos analíticos e manter a Silver anual em Parquet puro
 
-- **Status:** proposto, aguardando revisão da Squad
+- **Status:** aceito
 - **Data:** 2026-11-02
 - **Decisores:** Squad EduInfra (escolha original na issue #24); medição comparativa por Artur Mendonça Arruda
 
@@ -137,3 +137,4 @@ Com o primeiro gatilho disparado, a `vistoria_item` cobra a gravação Delta em 
 | 1.0 | Registra a escolha de Parquet zstd com tabelas Delta Lake para a camada analítica | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 18 de outubro de 2026 |
 | 1.1 | Refaz a decisão com A, B e C medidos, falha e leitor concorrente; limita o Delta aos destinos analíticos | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 2 de novembro de 2026 |
 | 1.2 | Revisa os gatilhos depois da E3 e atualiza as referências da Gold | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 24 de novembro de 2026 |
+| 1.3 | Aceito pela Squad | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 1 de dezembro de 2026 |

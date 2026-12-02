@@ -1,6 +1,6 @@
 # 0006 — Centralizar métricas em views PostgreSQL e manter consumidores separados
 
-- **Status:** proposto para revisão da Squad
+- **Status:** aceito
 - **Data:** 2026-11-24
 - **Decisores:** Squad EduInfra
 - **Issues:** #7 e #83; catálogo #82; consumidores #84/#85/#94; acesso #86
@@ -187,4 +187,5 @@ Não foram medidos usabilidade humana, carga nacional nem concorrência. Esses l
 | --- | --- | --- | --- |
 | 1.0 | 24/11/2026 | Protótipos, medição e decisão proposta | Pedrovargas10 |
 | 1.1 | 27/11/2026 | Contrato de acesso, hash SQL e correção do alcance do experimento | Pedrovargas10 |
-| 1.2 | 01/12/2026 | Decisão do ETL reverso, com medição | lucasarruda9 |
+| 1.2 | 01/12/2026 | Aceito pela Squad | BrzGab |
+| 1.3 | 01/12/2026 | Decisão do ETL reverso, com medição | lucasarruda9 |

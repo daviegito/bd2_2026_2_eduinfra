@@ -1,6 +1,6 @@
 # 0005 — Usar o dbt para as transformações da Gold
 
-- **Status:** proposto
+- **Status:** aceito
 - **Data:** 2026-11-03
 - **Decisores:** Squad EduInfra
 
@@ -150,3 +150,4 @@ somam cerca de 90 linhas no protótipo.
 | Versão | Descrição | Autor | Revisão | Data |
 | --- | --- | --- | --- | --- |
 | 1.0 | Compara dbt, SQLMesh e a opção nula sobre a Gold e escolhe o dbt | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 3 de novembro de 2026 |
+| 1.1 | Aceito pela Squad | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 1 de dezembro de 2026 |
