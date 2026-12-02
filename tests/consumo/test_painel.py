@@ -1,5 +1,6 @@
 """O painel lê só a Gold de consumo, e o JavaScript só escolhe linhas e escreve as frases."""
 
+import base64
 import json
 import os
 import re
@@ -247,3 +248,13 @@ def test_csv_abre_na_planilha_em_portugues_sem_executar_formula(ambiente):
     assert linhas[0] == '\ufeff"escola";"municipio";"uf";"rede";"faixa";"media_geral";"itens_existentes"'
     assert len(linhas) == 21
     assert linhas[1] == '"\'=HYPERLINK(""x"")";"Brasília";"DF";"estadual";"maior desempenho";"698,0";"Biblioteca"'
+
+
+def test_logo_aparece_no_topo_no_rodape_e_na_aba(ambiente):
+    conexao, _ = ambiente
+    html = painel.renderizar_html(painel.ler_dados(conexao, 2024))
+    topo = re.search(r'<div class="marca">(.*?)</div>', html, re.S).group(1)
+    rodape = re.search(r'<footer class="rodape">(.*?)</footer>', html, re.S).group(1)
+    assert topo == painel.logo("horizontal") and rodape.startswith(painel.logo("simbolo"))
+    icone = re.search(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml;base64,([^"]+)">', html).group(1)
+    assert base64.b64decode(icone).decode("utf-8") == painel.logo("icone")

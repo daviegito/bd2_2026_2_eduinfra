@@ -1,9 +1,11 @@
 """Painel estático e sem servidor que lê só as tabelas de consumo da Gold (transformacao/models/marts/gestao)."""
 
+import base64
 import json
 import re
 from datetime import datetime, timezone
 from decimal import Decimal
+from importlib import resources
 from pathlib import Path
 
 import duckdb
@@ -28,6 +30,12 @@ MINIMO_ESCOLAS = 10
 # Mesmo valor de var('cobertura_minima_pct'), também só para o texto.
 COBERTURA_MINIMA_PCT = 50
 DESTINO = Path("docs/painel.html")
+# Três versões do mesmo desenho: com o nome no topo, só o símbolo no rodapé e o ícone verde na aba do navegador.
+LOGO = resources.files("eduinfra.consumo") / "logo"
+
+
+def logo(versao):
+    return (LOGO / f"eduinfra-{versao}.svg").read_text(encoding="utf-8").strip()
 
 
 def conectar(configuracao):
@@ -228,7 +236,7 @@ ESTILOS = """
 :root{--fundo:#f5f6f1;--papel:#fff;--tinta:#20392f;--verde:#1c6650;--muted:#5b6d62;--linha:#dce3d9;--alto:#1c6650;--baixo:#b65c43}
 *{box-sizing:border-box}body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.55 system-ui,'Segoe UI',sans-serif}
 .shell{max-width:1200px;margin:auto;padding:0 32px 64px}.topo{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid var(--linha);gap:16px}
-.marca{font-size:20px;font-weight:800}.marca span{color:var(--verde)}.edicao{font-size:13px;color:var(--muted)}
+.marca svg{display:block;height:36px;width:auto}.edicao{font-size:13px;color:var(--muted)}
 h1{font-size:clamp(28px,3.2vw,44px);line-height:1.15;margin:32px 0 8px;font-weight:700}h2{font-size:24px;margin:0 0 6px}h3{font-size:16px;margin:0 0 6px}
 .subtitulo{color:var(--muted);margin:0 0 20px;max-width:760px}
 .resposta{background:var(--papel);border:1px solid var(--linha);border-left:5px solid var(--verde);border-radius:10px;padding:22px 26px;margin:18px 0}
@@ -243,7 +251,7 @@ details{margin-top:14px;background:#eaf0e7;border-radius:10px;padding:16px 20px;
 table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}th,td{padding:8px;border-bottom:1px solid var(--linha);text-align:right}th:first-child,td:first-child{text-align:left}.tabela{overflow-x:auto}
 button{min-height:40px;padding:8px 16px;border:1px solid var(--verde);border-radius:6px;background:var(--verde);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}button:disabled{background:#c6d0c3;border-color:#c6d0c3;cursor:not-allowed}button:focus-visible{outline:3px solid #c47c39;outline-offset:2px}
 .subsecao{margin-top:24px}.colunas{display:grid;grid-template-columns:1fr 1fr;gap:14px}dl{margin:0}dt{font-weight:700;margin-top:10px}dd{margin:2px 0 0}
-.aviso{background:#fff2de;border:1px solid #ebd6b5;border-radius:8px;padding:12px 16px;font-size:14px;margin-top:14px}.rodape{margin-top:32px;font-size:12px;color:var(--muted)}
+.aviso{background:#fff2de;border:1px solid #ebd6b5;border-radius:8px;padding:12px 16px;font-size:14px;margin-top:14px}.rodape{margin-top:32px;font-size:12px;color:var(--muted)}.rodape svg{height:18px;width:auto;vertical-align:-4px;margin-right:6px}
 @media(max-width:760px){.shell{padding:0 16px 40px}.filtros{grid-template-columns:1fr;position:static}.kpis{grid-template-columns:1fr}.colunas{grid-template-columns:1fr}}
 """
 
@@ -374,12 +382,13 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EduInfra · Infraestrutura e desempenho escolar</title>
+<link rel="icon" type="image/svg+xml" href="__FAVICON__">
 <style>__ESTILOS__</style>
 <script>__PLOTLY__</script>
 </head>
 <body>
 <main class="shell">
-<header class="topo"><div class="marca">Edu<span>Infra</span></div><div class="edicao">Censo Escolar e ENEM __ANO__</div></header>
+<header class="topo"><div class="marca">__LOGO__</div><div class="edicao">Censo Escolar e ENEM __ANO__</div></header>
 <h1>O que as escolas de melhor desempenho no ENEM têm que as outras não têm?</h1>
 <p class="subtitulo">Resposta calculada na camada Gold do projeto, com as escolas do ENEM __ANO__ encontradas no Censo Escolar. As frases abaixo mudam com os filtros.</p>
 <div class="filtros" aria-label="Filtros">
@@ -426,7 +435,7 @@ HTML = r"""<!DOCTYPE html>
 <dt>Margem de erro</dt><dd>Quanto a diferença pode variar só pelo número de escolas comparadas e pelo quanto elas diferem entre si. Quando a diferença não passa da margem, o painel não a destaca.</dd>
 <dt>Maior e menor desempenho</dt><dd>Os 20% de escolas com a nota mais alta e os 20% com a nota mais baixa da própria rede.</dd>
 </dl></section>
-<footer class="rodape">EduInfra AI · gerado em __GERADO__ a partir da Gold</footer>
+<footer class="rodape">__SIMBOLO__EduInfra AI · gerado em __GERADO__ a partir da Gold</footer>
 </main>
 <script type="application/json" id="dados-painel">__DADOS__</script>
 <script id="painel-calculos">__CALCULOS__</script>
@@ -451,6 +460,8 @@ def renderizar_html(dados):
         "__MASCARADAS__": milhar(cobertura["n_sem_juncao_poucos_participantes"]), "__MINIMO__": str(dados["minimo"]),
         "__COBERTURA_MINIMA__": str(COBERTURA_MINIMA_PCT),
         "__GERADO__": datetime.fromisoformat(dados["gerado_em"]).strftime("%d/%m/%Y"),
+        "__LOGO__": logo("horizontal"), "__SIMBOLO__": logo("simbolo"),
+        "__FAVICON__": "data:image/svg+xml;base64," + base64.b64encode(logo("icone").encode("utf-8")).decode("ascii"),
         "__DADOS__": serializado, "__CALCULOS__": CALCULOS, "__INTERFACE__": INTERFACE,
     }
     # Substituição em uma passada: texto das fontes não vira um novo marcador.
