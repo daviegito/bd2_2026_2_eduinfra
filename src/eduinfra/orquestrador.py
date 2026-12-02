@@ -89,6 +89,11 @@ def medir_frescor() -> None:
     rodar("medir-frescor")
 
 
+@asset(deps=[testar_gold], retry_policy=RETRY)
+def publicar_fila_vistoria() -> None:
+    rodar("publicar-fila-vistoria")
+
+
 @asset(partitions_def=JANELAS_MENSAIS, retry_policy=RETRY)
 def reprocessar_janela(context: AssetExecutionContext) -> None:
     rodar("reprocessar-janela", "--mes", context.partition_key[:7])
@@ -104,6 +109,7 @@ ETAPAS_DO_PIPELINE = [
     publicar_metricas,
     testar_gold,
     medir_frescor,
+    publicar_fila_vistoria,
 ]
 
 pipeline = define_asset_job("pipeline", selection=AssetSelection.assets(*ETAPAS_DO_PIPELINE))
