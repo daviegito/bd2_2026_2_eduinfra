@@ -137,6 +137,32 @@ confirmar os cortes de `prioridade_vistoria`, ainda `rascunho` 0.1.0. A #85 cons
 a definição aprovada pela mesma interface e cuidará da escrita idempotente no destino.
 Uma exportação com regra em rascunho não deve ser apresentada como decisão operacional.
 
+## Decisão do ETL reverso entre empurrar, puxar e CSV agendado
+
+**O ETL empurra.** Um passo diário do Dagster grava a fila numa tabela do sistema de vistorias,
+como descrito em [ETL reverso](../etl-reverso.md).
+
+| Critério | CSV agendado (opção nula) | Destino puxa da Gold | ETL empurra (escolhida) |
+| --- | --- | --- | --- |
+| Frequência | diária | a cada consulta | diária, depois dos testes da Gold |
+| Latência de gravação | 8 ms | não se aplica | 122 ms |
+| Latência de leitura | 10 ms, com o arquivo já entregue | não medida | 52 ms, com a conexão |
+| Falha no meio | pode deixar arquivo pela metade | não se aplica | grava tudo ou nada |
+| Repetição do job | sobrescreve sempre | não se aplica | não grava se nada mudou |
+| Escola já visitada | fica até o dia seguinte | depende de cruzar com a origem | sai na hora |
+| Acoplamento | baixo | a operação depende da Gold | a operação só conhece a própria tabela |
+
+Os tempos são medianas de 7 rodadas com um lote sintético de 5.000 escolas, medidas em 01/12/2026
+num notebook Linux com PostgreSQL 16 em contêiner. O CSV é mais rápido, mas com uma publicação
+por dia a diferença não pesa. A escolha se apoia na falha no meio, na repetição e na visita já feita.
+
+Com o destino fora do ar, a publicação tenta de novo com espera crescente e o Dagster repete o passo.
+Na [demonstração](../evidencias/etl-reverso/demonstracao.txt) com o banco parado, ficou um lote só.
+
+O custo é manter mais duas tabelas na origem e dar ao técnico acesso ao banco ou ao comando.
+A decisão deve ser revista se o sistema de vistorias ganhar uma API ou se o frescor exigido
+ficar menor que um dia.
+
 ## Consequências e quando rever
 
 Perdemos exploração semântica ad hoc, combinações livres de métricas e recursos de
@@ -153,8 +179,7 @@ Reabrir a decisão se:
 - duplicações voltarem a gerar divergência mesmo com testes e interface;
 - o destino de ETL reverso ou as regras de priorização mudarem.
 
-Não foram medidos usabilidade humana, carga nacional, concorrência nem escrita de
-ETL reverso. Esses limites não são resultados positivos presumidos desta bancada.
+Não foram medidos usabilidade humana, carga nacional nem concorrência. Esses limites não são resultados positivos presumidos desta bancada.
 
 ## Histórico de Versões
 
@@ -163,3 +188,4 @@ ETL reverso. Esses limites não são resultados positivos presumidos desta banca
 | 1.0 | 24/11/2026 | Protótipos, medição e decisão proposta | Pedrovargas10 |
 | 1.1 | 27/11/2026 | Contrato de acesso, hash SQL e correção do alcance do experimento | Pedrovargas10 |
 | 1.2 | 01/12/2026 | Aceito pela Squad | BrzGab |
+| 1.3 | 01/12/2026 | Decisão do ETL reverso, com medição | lucasarruda9 |
