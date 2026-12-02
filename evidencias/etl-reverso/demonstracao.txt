@@ -1,0 +1,53 @@
+Execução de 01/12/2026 com a Gold sintética dos testes e os papéis reais, em PostgreSQL 16
+
+$ eduinfra publicar-fila-vistoria
+17:12:21 WARNING prioridade_vistoria 0.2.0 está em rascunho e só pode ser publicada depois que o grupo confirmar os cortes (ADR 0006)
+Fila de vistorias não publicada, regra em rascunho.
+
+$ eduinfra publicar-fila-vistoria --permitir-rascunho
+17:12:23 WARNING regra prioridade_vistoria 0.2.0 está em rascunho e o lote sai marcado assim
+17:12:23 INFO lote 1 publicado com 6 escolas na tentativa 1
+6 escolas no lote 1 (publicado), regra prioridade_vistoria 0.2.0 (rascunho), cálculo 0.03 s, publicação 0.02 s em 1 tentativa(s).
+
+$ eduinfra publicar-fila-vistoria --permitir-rascunho
+17:12:24 WARNING regra prioridade_vistoria 0.2.0 está em rascunho e o lote sai marcado assim
+17:12:24 INFO lote 1 já é o vigente com a mesma impressão, nada gravado
+6 escolas no lote 1 (já vigente, nada gravado), regra prioridade_vistoria 0.2.0 (rascunho), cálculo 0.02 s, publicação 0.01 s em 1 tentativa(s).
+
+$ eduinfra proximas-vistorias (como eduinfra_tecnico_df)
+Próximas vistorias presenciais em DF
+Regra prioridade_vistoria 0.2.0 (rascunho), calculada em 01/12/2026 17:12 e publicada em 01/12/2026 17:12.
+ATENÇÃO, regra em rascunho. Os cortes ainda não foram aprovados pelo grupo.
+3 escolas na fila da UF, 0 já vistoriadas depois do cálculo.
+
+| Posição | INEP | Escola | Município | Rede | Média ENEM |
+| ---: | ---: | --- | --- | --- | ---: |
+| 1 | 1 | Escola 1 | Brasília | estadual | 401.0 |
+| 2 | 3 | Escola 3 | Brasília | estadual | 403.0 |
+| 3 | 5 | Escola 5 | Brasília | estadual | 405.0 |
+
+$ eduinfra proximas-vistorias (depois da visita à escola 1)
+Próximas vistorias presenciais em DF
+Regra prioridade_vistoria 0.2.0 (rascunho), calculada em 01/12/2026 17:12 e publicada em 01/12/2026 17:12.
+ATENÇÃO, regra em rascunho. Os cortes ainda não foram aprovados pelo grupo.
+3 escolas na fila da UF, 1 já vistoriadas depois do cálculo.
+
+| Posição | INEP | Escola | Município | Rede | Média ENEM |
+| ---: | ---: | --- | --- | --- | ---: |
+| 2 | 3 | Escola 3 | Brasília | estadual | 403.0 |
+| 3 | 5 | Escola 5 | Brasília | estadual | 405.0 |
+
+$ banco parado e religado durante a publicação da Gold nova
+banco parado
+17:12:28 WARNING regra prioridade_vistoria 0.2.0 está em rascunho e o lote sai marcado assim
+17:12:28 WARNING tentativa 1 falhou (connection failed: connection to server at "127.0.0.1", port 55499 failed: Connection refused), nova tentativa em 0.5 s
+17:12:29 WARNING tentativa 2 falhou (connection failed: connection to server at "127.0.0.1", port 55499 failed: Connection refused), nova tentativa em 1.0 s
+17:12:30 WARNING tentativa 3 falhou (connection failed: connection to server at "127.0.0.1", port 55499 failed: Connection refused), nova tentativa em 2.0 s
+banco religado
+17:12:32 INFO lote 2 publicado com 5 escolas na tentativa 4
+publicado: lote 2, 5 escolas, tentativa 4
+17:12:32 WARNING regra prioridade_vistoria 0.2.0 está em rascunho e o lote sai marcado assim
+17:12:32 INFO lote 2 já é o vigente com a mesma impressão, nada gravado
+repetida: gravou de novo? não
+lotes com esta impressão: 1 | linhas: 5
+

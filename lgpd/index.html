@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://daviegito.github.io/bd2_2026_2_eduinfra/lgpd/">
       
       
-        <link rel="prev" href="../metricas/">
+        <link rel="prev" href="../etl-reverso/">
       
       
         <link rel="next" href="../linhagem/">
@@ -655,6 +655,34 @@
     
   
     Métricas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../etl-reverso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ETL reverso
   
 
     
@@ -2326,6 +2354,12 @@ e de município não é dado pessoal.</p>
 <td>Pseudonimizado, pelo <code>tecnico_id</code>; não traz nome nem matrícula</td>
 </tr>
 <tr>
+<td>Origem</td>
+<td><code>lote_priorizacao_vistoria</code>, <code>fila_priorizacao_vistoria</code> e as views <code>fila_priorizacao_vigente</code> e <code>fila_priorizacao_uf</code></td>
+<td>fila do ETL reverso, com escola, município, UF, rede, posição, média do ENEM e recibo do lote, sem dado do técnico</td>
+<td>Agregado por escola, não pessoal</td>
+</tr>
+<tr>
 <td>Bruto</td>
 <td><code>dados/bruto/</code> (Censo)</td>
 <td>ZIP dos microdados do Censo; o projeto lê só a tabela de escolas</td>
@@ -2675,7 +2709,6 @@ por escola (<code>CO_ESCOLA</code> = <code>CO_ENTIDADE</code>, <a href="../enem/
 <li>Rodar <code>VACUUM FULL tecnico</code> ao final do <code>anonimizar-tecnico</code>, ou registrar o
   passo no procedimento.</li>
 <li>Automatizar o descarte de <code>dados/bruto/enem/</code> depois da publicação da Silver.</li>
-<li>Incluir no inventário a tabela do ETL reverso (#85) quando ela for criada.</li>
 <li>Restringir <code>eduinfra_carga</code> e <code>eduinfra_cdc_bancada</code> a <code>select (id, matricula)</code>
   em <code>tecnico</code>; hoje eles leem também o nome sem precisar.</li>
 </ul>
@@ -2711,6 +2744,13 @@ por escola (<code>CO_ESCOLA</code> = <code>CO_ENTIDADE</code>, <a href="../enem/
 <td><a href="https://github.com/BrzGab">Gabriel Lopes de Amorim</a></td>
 <td></td>
 <td>30 de novembro de 2026</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>Inclusão no inventário a fila do ETL reverso</td>
+<td><a href="https://github.com/lucasarruda9">Lucas Mendonça Arruda</a></td>
+<td></td>
+<td>1 de dezembro de 2026</td>
 </tr>
 </tbody>
 </table>
