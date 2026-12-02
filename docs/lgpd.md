@@ -28,6 +28,7 @@ e de município não é dado pessoal.
 | Origem | `monitoramento.frescor_gold` | medições de frescor | Não pessoal |
 | Origem | `acesso_uf_papel` | mapa papel do banco → UF usado no recorte de linha (#86) | Não pessoal hoje: os papéis são por UF (`eduinfra_tecnico_df`, `eduinfra_tecnico_sp`). Com um papel por pessoa, passaria a ser pseudonimizado |
 | Origem | view `fila_vistoria` | registros da UF do papel, com escola, município, `tecnico_id` e `observacao` | Pseudonimizado, pelo `tecnico_id`; não traz nome nem matrícula |
+| Origem | `lote_priorizacao_vistoria`, `fila_priorizacao_vistoria` e as views `fila_priorizacao_vigente` e `fila_priorizacao_uf` | fila do ETL reverso, com escola, município, UF, rede, posição, média do ENEM e recibo do lote, sem dado do técnico | Agregado por escola, não pessoal |
 | Bruto | `dados/bruto/` (Censo) | ZIP dos microdados do Censo; o projeto lê só a tabela de escolas | Público, não pessoal |
 | Bruto | `dados/bruto/enem/` | ZIP do ENEM 2024: `RESULTADOS` tem uma linha por inscrito (`NU_SEQUENCIAL`, escola e notas); `PARTICIPANTES` traz o questionário | **Pseudonimizado e público**: sem nome nem CPF, publicado pelo INEP |
 | Silver | `silver/ano_censo=…` | escolas, municípios e itens do Censo em Parquet | Público, não pessoal |
@@ -212,7 +213,6 @@ por escola (`CO_ESCOLA` = `CO_ENTIDADE`, [ENEM e junção com o Censo](enem.md))
 - Rodar `VACUUM FULL tecnico` ao final do `anonimizar-tecnico`, ou registrar o
   passo no procedimento.
 - Automatizar o descarte de `dados/bruto/enem/` depois da publicação da Silver.
-- Incluir no inventário a tabela do ETL reverso (#85) quando ela for criada.
 - Restringir `eduinfra_carga` e `eduinfra_cdc_bancada` a `select (id, matricula)`
   em `tecnico`; hoje eles leem também o nome sem precisar.
 
@@ -223,3 +223,4 @@ por escola (`CO_ESCOLA` = `CO_ENTIDADE`, [ENEM e junção com o Censo](enem.md))
 | 1.0 | Inventário por dado, bases legais, anonimização do técnico com demonstração e risco de reidentificação | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 24 de novembro de 2026 |
 | 1.1 | Inclui os papéis do controle de acesso (#86), o mapa de UF, a fila e o schema `metricas`, e o modo de rodar a anonimização com o superusuário | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 29 de novembro de 2026 |
 | 1.2 | Registra a premissa do controlador (secretaria estadual de educação) e alinha a ela as bases legais | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 30 de novembro de 2026 |
+| 1.3 | Inclusão no inventário a fila do ETL reverso | [Lucas Mendonça Arruda](https://github.com/lucasarruda9) |  | 1 de dezembro de 2026 |
