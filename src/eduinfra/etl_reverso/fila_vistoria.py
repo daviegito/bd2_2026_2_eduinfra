@@ -202,13 +202,13 @@ def _publicar_uma_vez(dsn: str, fila: Fila, lock_timeout_ms: int) -> tuple[int, 
 
 
 def proximas_vistorias(dsn: str, uf: str | None = None, limite: int = 20) -> FilaDaUf:
-    # A coordenação escolhe a UF e o técnico só lê a própria.
+    # O papel que lê todas as UFs escolhe a UF e o técnico só lê a própria.
     uf = uf.strip().upper() if uf else None
     with psycopg.connect(dsn, connect_timeout=5) as conexao:
-        coordenacao = conexao.execute(
+        todas_as_ufs = conexao.execute(
             "select has_table_privilege('public.fila_priorizacao_vigente', 'select')"
         ).fetchone()[0]
-        if coordenacao:
+        if todas_as_ufs:
             if not uf:
                 raise UfNaoPermitida("informe a UF, por exemplo --uf DF")
         else:
@@ -226,7 +226,7 @@ def proximas_vistorias(dsn: str, uf: str | None = None, limite: int = 20) -> Fil
         if lote is None:
             return FilaDaUf(uf, None, None, None, None, (), 0, 0)
 
-        visao = "fila_priorizacao_vigente" if coordenacao else "fila_priorizacao_uf"
+        visao = "fila_priorizacao_vigente" if todas_as_ufs else "fila_priorizacao_uf"
         linhas = conexao.execute(
             f"""
             select posicao_na_uf, co_entidade, no_entidade, no_municipio, rede, media_geral, vistoriada

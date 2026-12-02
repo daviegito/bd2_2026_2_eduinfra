@@ -65,7 +65,7 @@ CRIACAO = [
     join public.municipio m on m.co_municipio = e.co_municipio
     where l.id = (select max(id) from public.lote_priorizacao_vistoria)
     """,
-    "comment on view public.fila_priorizacao_vigente is 'Fila do último lote, de todas as UFs, lida pela coordenação.'",
+    "comment on view public.fila_priorizacao_vigente is 'Fila do último lote, de todas as UFs.'",
     """
     create view public.fila_priorizacao_uf with (security_barrier) as
     select * from public.fila_priorizacao_vigente
