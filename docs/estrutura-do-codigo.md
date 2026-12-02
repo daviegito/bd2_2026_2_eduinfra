@@ -35,14 +35,16 @@ staging como views, intermediate e marts como tabelas.
 | Pasta | Modelos | Para quem |
 | --- | --- | --- |
 | `models/staging/` | `stg_*` | uma view por fonte, sem regra de negócio |
-| `models/intermediate/` | `int_mudanca_item`, `int_desempenho_escola`, `int_desempenho_escola_item` | passos internos; nenhum consumidor lê daqui |
+| `models/intermediate/` | `int_mudanca_item`, `int_desempenho_escola`, `int_desempenho_escola_item`, `int_faixa_por_area`, `int_item_por_estrato`, `int_perfil_por_estrato` | passos internos; nenhum consumidor lê daqui |
 | `models/marts/` | `dim_*` e `fato_*` | a estrela: núcleo da Gold, com histórico (SCD tipo 2) |
 | `models/marts/gestao/` | `desempenho_por_recorte`, `desempenho_por_item`, `comparacao_com_sem_item`, `perfil_alto_baixo_desempenho`, `infra_por_uf`, `cobertura_enem`, `escola_desempenho_infra` | tabelas de consumo, já agregadas por UF, rede e item, que o painel lê |
 
 As tabelas de `gestao/` seguem o padrão usual de Gold: a estrela fica como modelo central, e por cima dela
 saem tabelas largas e agregadas para quem consome. A regra de supressão (menos de 10 escolas com nota não
-publica média) e a faixa de desempenho ficam no `dbt_project.yml` como `minimo_escolas` e
-`faixas_de_desempenho`, num lugar só. O painel está declarado como exposição do dbt, então aparece na
+publica média), a faixa de desempenho e a parte mínima de escolas comparáveis do valor ajustado ficam no
+`dbt_project.yml` como `minimo_escolas`, `faixas_de_desempenho` e `cobertura_minima_pct`. O painel repete
+`minimo_escolas` e `cobertura_minima_pct` só nos textos, e um teste compara os valores. A conta do ajuste fica
+em `macros/comparacao_ajustada.sql`. O painel está declarado como exposição do dbt, então aparece na
 linhagem da documentação gerada.
 
 ## Dependências entre pacotes
@@ -202,3 +204,4 @@ python scripts/verificar_caminhos.py
 | 1.1 | Camadas da Gold no dbt e tabelas de consumo da gestão (issues #94 e #95) | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 23 de novembro de 2026 |
 | 1.2 | Inclui no mapa os módulos da anonimização (#106) e da medição do ADR 0003 (#109), que chegaram pela main | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 28 de novembro de 2026 |
 | 1.3 | Inclui a auditoria da Gold no pacote `gold` | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 28 de novembro de 2026 |
+| 1.4 | Inclui os modelos e a configuração da comparação ajustada por rede, UF e localização | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 1 de dezembro de 2026 |
