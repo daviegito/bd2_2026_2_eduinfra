@@ -25,12 +25,9 @@ TABELAS_DE_CONSUMO = (
     "desempenho_por_recorte", "comparacao_com_sem_item", "perfil_alto_baixo_desempenho",
     "infra_por_uf", "cobertura_enem", "escola_desempenho_infra", "dim_item",
 )
-# Mesmo valor de var('minimo_escolas') em transformacao/dbt_project.yml; aqui só aparece no texto do painel.
 MINIMO_ESCOLAS = 10
-# Mesmo valor de var('cobertura_minima_pct'), também só para o texto.
 COBERTURA_MINIMA_PCT = 50
 DESTINO = Path("docs/painel.html")
-# Três versões do mesmo desenho: com o nome no topo, só o símbolo no rodapé e o ícone verde na aba do navegador.
 LOGO = resources.files("eduinfra.consumo") / "logo"
 
 
@@ -78,7 +75,6 @@ def referencia_do_ano(conexao, ano):
 
 
 def escolas_alto_baixo(conexao, ano, itens):
-    # Linhas em lista e itens pelo índice em "itens": milhares de escolas cabem no HTML sem repetir nomes de campo.
     posicao = {codigo: indice for indice, (codigo, *_) in enumerate(itens)}
     escolas = conexao.execute("""select no_entidade, no_municipio, sg_uf, rede, faixa_desempenho, media_geral, itens_existentes
         from pg.gold.escola_desempenho_infra where ano = ? and faixa_desempenho in ('alto', 'baixo')
@@ -141,7 +137,6 @@ const EduInfra = (() => {
         uf: (dados, p) => `ficam em ${p.caracteristica}`,
         conjunto_de_itens: () => 'têm pelo menos metade dos itens pesquisados',
     };
-    // O atributo que está sendo comparado não pode fazer parte do grupo de escolas parecidas.
     const escolasParecidas = {
         item: 'da mesma rede, estado e localização',
         localizacao: 'da mesma rede e do mesmo estado',
@@ -162,7 +157,6 @@ const EduInfra = (() => {
             .sort((a, b) => (b.diferenca_ajustada ?? -Infinity) - (a.diferenca_ajustada ?? -Infinity));
         const perfil = dados.perfil.filter(p => p.rede === rede && p.area === area).sort((a, b) => a.ordem - b.ordem);
         const infra = dados.infra.filter(i => i.uf === uf && i.rede === rede);
-        // Cada item cobre todas as escolas do recorte (uma linha por situação), então um item basta para contar.
         const referencia = infra.length ? infra[0].item_codigo : null;
         const censo = infra.filter(i => i.item_codigo === referencia).reduce((total, i) => total + i.n_escolas, 0);
         return {uf, rede, area, geral, comparacoes, perfil, infra, censo};
@@ -206,7 +200,6 @@ const EduInfra = (() => {
         const doRecorte = dados.escolas_alto_baixo
             .map(([nome, municipio, sigla, redeDaEscola, faixa, media, itens]) => ({nome, municipio, uf: sigla, rede: redeDaEscola, faixa, media, itens}))
             .filter(e => (uf === 'BR' || e.uf === uf) && (rede === 'todas' || e.rede === rede));
-        // Mesma supressão das médias: a faixa com menos escolas que o mínimo não é listada.
         const daFaixa = faixa => {
             const lista = doRecorte.filter(e => e.faixa === faixa);
             return lista.length >= dados.minimo ? lista : [];
@@ -215,7 +208,6 @@ const EduInfra = (() => {
     }
     function csv(dados, filtro) {
         const {alto, baixo} = escolas(dados, filtro);
-        // Prefixo em texto que começa com sinal de fórmula, para a planilha não executar o nome da escola.
         const campo = valor => {
             const texto = String(valor ?? '');
             return `"${(/^[=+\-@]/.test(texto) ? `'${texto}` : texto).replace(/"/g, '""')}"`;
@@ -223,7 +215,6 @@ const EduInfra = (() => {
         const linhas = [['escola', 'municipio', 'uf', 'rede', 'faixa', 'media_geral', 'itens_existentes']].concat(
             alto.concat(baixo).map(e => [e.nome, e.municipio, e.uf, e.rede, e.faixa === 'alto' ? 'maior desempenho' : 'menor desempenho',
                 decimal.format(e.media), e.itens.map(i => dados.itens[i][1]).join(', ')]));
-        // BOM e ponto e vírgula: o Excel em português abre com acentos e colunas no lugar.
         return '﻿' + linhas.map(l => l.map(campo).join(';')).join('\r\n');
     }
     const marcar = (nome, linha) => linha.diferenca_clara ? nome : `${nome} *`;
@@ -233,7 +224,7 @@ if (typeof module !== 'undefined') module.exports = EduInfra;
 """
 
 ESTILOS = """
-:root{--fundo:#f5f6f1;--papel:#fff;--tinta:#20392f;--verde:#1c6650;--muted:#5b6d62;--linha:#dce3d9;--alto:#1c6650;--baixo:#b65c43}
+:root{--fundo:#f5f6f1;--papel:#fff;--tinta:#20392f;--verde:#1c6650;--muted:#5b6d62;--linha:#dce3d9;--alto:#1c6650;--baixo:#d6712f;--comparacao:#5a9a7f;--grade:rgba(32,57,47,.08);--eixo-zero:rgba(32,57,47,.45)}
 *{box-sizing:border-box}body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.55 system-ui,'Segoe UI',sans-serif}
 .shell{max-width:1200px;margin:auto;padding:0 32px 64px}.topo{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid var(--linha);gap:16px}
 .marca svg{display:block;height:36px;width:auto}.edicao{font-size:13px;color:var(--muted)}
@@ -262,7 +253,14 @@ const decimal = new Intl.NumberFormat('pt-BR', {minimumFractionDigits: 1, maximu
 const inteiro = new Intl.NumberFormat('pt-BR');
 const ESCOLAS_NA_TELA = 20;
 const UFS_NO_CONTEXTO = 5;
-const COR_ALTO = '#1c6650', COR_BAIXO = '#b65c43';
+const estilo = getComputedStyle(document.documentElement);
+const cor = nome => estilo.getPropertyValue(nome).trim();
+const COR_ALTO = cor('--alto'), COR_BAIXO = cor('--baixo'), COR_COMPARACAO = cor('--comparacao');
+const COR_TINTA = cor('--tinta'), COR_GRADE = cor('--grade'), COR_EIXO_ZERO = cor('--eixo-zero');
+const MARGEM = {l: 10, r: 20, t: 10, b: 50};
+const AFASTAMENTO = '\u00a0\u00a0';
+const MARGEM_COM_LEGENDA = Object.assign({}, MARGEM, {t: 40});
+const LEGENDA_NO_TOPO = {orientation: 'h', x: 0, xanchor: 'left', y: 1.02, yanchor: 'bottom', traceorder: 'reversed'};
 const porId = id => document.getElementById(id);
 const nomeDaArea = codigo => EduInfra.nomeDaArea(dados, codigo);
 function opcao(select, valor, rotulo) { const o = document.createElement('option'); o.value = valor; o.textContent = rotulo; select.add(o); }
@@ -271,9 +269,13 @@ function grafico(id, traces, layout) {
     const elemento = porId(id);
     if (!traces.length) { Plotly.purge(elemento); elemento.innerHTML = '<p class="vazio">Sem escolas parecidas suficientes neste recorte. Amplie para Brasil ou todas as redes.</p>'; return; }
     elemento.querySelectorAll('.vazio').forEach(p => p.remove());
+    const eixos = {
+        xaxis: Object.assign({gridcolor: COR_GRADE, zerolinecolor: COR_EIXO_ZERO}, layout.xaxis),
+        yaxis: Object.assign({gridcolor: COR_GRADE, automargin: true}, layout.yaxis),
+    };
     Plotly.react(elemento, traces, Object.assign({paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', separators: ',.',
-        font: {family: 'system-ui, sans-serif', color: '#20392f', size: 12}, margin: {l: 10, r: 20, t: 10, b: 50},
-        yaxis: {automargin: true}, legend: {orientation: 'h', y: -0.15}}, layout), {responsive: true, displaylogo: false});
+        font: {family: 'system-ui, sans-serif', color: COR_TINTA, size: 12}, margin: MARGEM,
+        legend: LEGENDA_NO_TOPO}, layout, eixos), {responsive: true, displaylogo: false});
 }
 function tabela(id, cabecalho, corpo) {
     const t = document.createElement('table'); const h = t.createTHead().insertRow();
@@ -281,8 +283,6 @@ function tabela(id, cabecalho, corpo) {
     const b = t.createTBody(); corpo.forEach(l => { const tr = b.insertRow(); l.forEach(v => { tr.insertCell().textContent = v; }); });
     porId(id).replaceChildren(t);
 }
-// A faixa de menor desempenho leva hachura, para as duas barras não se distinguirem só pela cor.
-// Sem o overlay, o Plotly deixa o fundo da hachura transparente e a barra some no quadro branco.
 function barrasDoPerfil(linhas, rotulo) {
     if (!linhas.length) return [];
     const nomes = linhas.map(p => EduInfra.marcar(rotulo(p), p));
@@ -319,19 +319,25 @@ function atualizar() {
     const comparaveis = r.perfil.filter(p => p.diferenca_ajustada_pp !== null);
     const itens = comparaveis.filter(p => p.tipo === 'item').reverse();
     grafico('grafico-perfil', barrasDoPerfil(itens, p => EduInfra.nomeDoItem(dados, p.caracteristica)),
-        {barmode: 'group', height: Math.max(360, itens.length * 42 + 80), xaxis: {range: [0, 100], ticksuffix: '%', title: {text: '% das escolas que têm o item, entre escolas parecidas'}}});
+        {barmode: 'group', margin: MARGEM_COM_LEGENDA, height: Math.max(360, itens.length * 42 + 80), xaxis: {range: [0, 100], ticksuffix: '%', title: {text: '% das escolas que têm o item, entre escolas parecidas'}}});
     const ufs = comparaveis.filter(p => p.tipo === 'uf').slice(0, UFS_NO_CONTEXTO);
     const contexto = comparaveis.filter(p => p.tipo !== 'item' && p.tipo !== 'uf').concat(ufs).reverse();
     grafico('grafico-contexto', barrasDoPerfil(contexto, p => p.descricao),
-        {barmode: 'group', height: Math.max(300, contexto.length * 42 + 80), xaxis: {range: [0, 100], ticksuffix: '%', title: {text: '% das escolas com a característica, entre escolas parecidas'}}});
+        {barmode: 'group', margin: MARGEM_COM_LEGENDA, height: Math.max(300, contexto.length * 42 + 80), xaxis: {range: [0, 100], ticksuffix: '%', title: {text: '% das escolas com a característica, entre escolas parecidas'}}});
     const diferencas = r.comparacoes.filter(c => c.diferenca_ajustada !== null).slice().reverse();
-    grafico('grafico-comparacao', diferencas.length ? [{type: 'bar', orientation: 'h',
-        y: diferencas.map(c => EduInfra.marcar(EduInfra.nomeDoItem(dados, c.item_codigo), c)),
-        x: diferencas.map(c => c.diferenca_ajustada), marker: {color: diferencas.map(c => c.diferenca_ajustada >= 0 ? COR_ALTO : COR_BAIXO)},
-        error_x: {type: 'data', array: diferencas.map(c => c.margem_ajustada), color: '#20392f', thickness: 1.2, width: 4},
+    const nomesDasDiferencas = diferencas.map(c => EduInfra.marcar(EduInfra.nomeDoItem(dados, c.item_codigo), c));
+    const pontaDaMargem = c => c.diferenca_ajustada >= 0 ? c.diferenca_ajustada + c.margem_ajustada : c.diferenca_ajustada - c.margem_ajustada;
+    grafico('grafico-comparacao', diferencas.length ? [{type: 'bar', orientation: 'h', showlegend: false,
+        y: nomesDasDiferencas,
+        x: diferencas.map(c => c.diferenca_ajustada), marker: {color: diferencas.map(c => c.diferenca_ajustada >= 0 ? COR_COMPARACAO : COR_BAIXO)},
+        error_x: {type: 'data', array: diferencas.map(c => c.margem_ajustada), color: COR_TINTA, thickness: 2, width: 6},
         customdata: diferencas.map(c => [c.margem_ajustada, c.pct_escolas_comparaveis, c.n_com_item, c.n_sem_item]),
-        hovertemplate: '%{y}<br>Diferença: %{x:.1f} pontos (margem de %{customdata[0]:.1f})<br>Compara %{customdata[1]:.1f}% das %{customdata[2]} escolas com o item e %{customdata[3]} sem<extra></extra>'}] : [],
-        {height: Math.max(360, diferencas.length * 28 + 80), xaxis: {title: {text: `Diferença na ${nomeDaArea(r.area).toLowerCase()} (pontos)`}, zeroline: true}});
+        hovertemplate: '%{y}<br>Diferença: %{x:.1f} pontos (margem de %{customdata[0]:.1f})<br>Compara %{customdata[1]:.1f}% das %{customdata[2]} escolas com o item e %{customdata[3]} sem<extra></extra>'},
+        {type: 'scatter', mode: 'text', showlegend: false, hoverinfo: 'skip', cliponaxis: false,
+         y: nomesDasDiferencas, x: diferencas.map(pontaDaMargem), text: diferencas.map(c => c.diferenca_ajustada >= 0 ? `${AFASTAMENTO}${decimal.format(c.diferenca_ajustada)}` : `${decimal.format(c.diferenca_ajustada)}${AFASTAMENTO}`),
+         textposition: diferencas.map(c => c.diferenca_ajustada >= 0 ? 'middle right' : 'middle left'), textfont: {color: COR_TINTA}}] : [],
+        {height: Math.max(360, diferencas.length * 28 + 80), bargap: 0.4, margin: Object.assign({}, MARGEM, {r: 50}),
+         xaxis: {title: {text: `Diferença na ${nomeDaArea(r.area).toLowerCase()} (pontos)`}, zeroline: true}});
     porId('rotulo-comparacao').textContent = `${r.uf === 'BR' ? 'Brasil' : r.uf}, ${EduInfra.redes[r.rede]}, ${nomeDaArea(r.area)}.`;
     const item = f.item; const nomeItem = EduInfra.nomeDoItem(dados, item);
     porId('titulo-uf').textContent = `Onde as escolas têm ${nomeItem.toLowerCase()}?`;
@@ -448,7 +454,6 @@ def milhar(valor):
 
 
 def renderizar_html(dados):
-    # Impede que nomes vindos das fontes encerrem o bloco JSON ou criem marcação.
     serializado = json.dumps(dados, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     serializado = serializado.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     cobertura = dados["cobertura"]
@@ -464,7 +469,6 @@ def renderizar_html(dados):
         "__FAVICON__": "data:image/svg+xml;base64," + base64.b64encode(logo("icone").encode("utf-8")).decode("ascii"),
         "__DADOS__": serializado, "__CALCULOS__": CALCULOS, "__INTERFACE__": INTERFACE,
     }
-    # Substituição em uma passada: texto das fontes não vira um novo marcador.
     return re.sub("|".join(map(re.escape, substituicoes)), lambda m: substituicoes[m.group()], HTML)
 
 
