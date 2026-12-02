@@ -93,7 +93,6 @@ def montar_parser() -> argparse.ArgumentParser:
     parser.add_argument("--metrica", help="nome da métrica ativa do catálogo")
     parser.add_argument("--filtros", default="{}", help="objeto JSON com ano e filtros da métrica")
     parser.add_argument("--matricula", help="em anonimizar-tecnico, matrícula original do técnico que pediu a eliminação")
-    parser.add_argument("--uf", help="em proximas-vistorias, sigla da UF. O técnico só lê a própria e pode omitir")
     parser.add_argument("--limite", type=int, default=20, help="em proximas-vistorias, quantas escolas listar")
     parser.add_argument("--permitir-rascunho", action="store_true", help="em publicar-fila-vistoria, publica mesmo com a regra em rascunho, e o lote sai marcado assim")
     parser.add_argument("--verboso", action="store_true")

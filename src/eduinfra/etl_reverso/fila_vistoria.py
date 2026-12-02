@@ -201,21 +201,11 @@ def _publicar_uma_vez(dsn: str, fila: Fila, lock_timeout_ms: int) -> tuple[int, 
     return lote_id, True
 
 
-def proximas_vistorias(dsn: str, uf: str | None = None, limite: int = 20) -> FilaDaUf:
-    # O papel que lê todas as UFs escolhe a UF e o técnico só lê a própria.
-    uf = uf.strip().upper() if uf else None
+def proximas_vistorias(dsn: str, limite: int = 20) -> FilaDaUf:
     with psycopg.connect(dsn, connect_timeout=5) as conexao:
-        todas_as_ufs = conexao.execute(
-            "select has_table_privilege('public.fila_priorizacao_vigente', 'select')"
-        ).fetchone()[0]
-        if todas_as_ufs:
-            if not uf:
-                raise UfNaoPermitida("informe a UF, por exemplo --uf DF")
-        else:
-            propria = conexao.execute("select uf_do_papel(current_user)").fetchone()[0]
-            if uf and uf != propria:
-                raise UfNaoPermitida(f"este papel só lê a fila de {propria}")
-            uf = propria
+        uf = conexao.execute("select uf_do_papel(current_user)").fetchone()[0]
+        if uf is None:
+            raise UfNaoPermitida("este papel não tem UF de lotação")
 
         lote = conexao.execute(
             """
@@ -226,13 +216,11 @@ def proximas_vistorias(dsn: str, uf: str | None = None, limite: int = 20) -> Fil
         if lote is None:
             return FilaDaUf(uf, None, None, None, None, (), 0, 0)
 
-        visao = "fila_priorizacao_vigente" if todas_as_ufs else "fila_priorizacao_uf"
         linhas = conexao.execute(
-            f"""
+            """
             select posicao_na_uf, co_entidade, no_entidade, no_municipio, rede, media_geral, vistoriada
-            from {visao} where sg_uf = %s order by posicao_na_uf
-            """,
-            (uf,),
+            from fila_priorizacao_uf order by posicao_na_uf
+            """
         ).fetchall()
 
     pendentes = [Vistoria(*linha[:6]) for linha in linhas if not linha[6]]

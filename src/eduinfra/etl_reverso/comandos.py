@@ -32,14 +32,11 @@ def publicar_fila_vistoria(opcoes: argparse.Namespace, configuracao: Configuraca
 
 
 def proximas_vistorias(opcoes: argparse.Namespace, configuracao: Configuracao) -> int:
-    if opcoes.uf and len(opcoes.uf.strip()) != 2:
-        log.error("--uf espera a sigla da UF, por exemplo --uf DF")
-        return 2
     if opcoes.limite < 1:
         log.error("--limite precisa ser pelo menos 1")
         return 2
     try:
-        fila = fila_vistoria.proximas_vistorias(configuracao.dsn, opcoes.uf, opcoes.limite)
+        fila = fila_vistoria.proximas_vistorias(configuracao.dsn, opcoes.limite)
     except fila_vistoria.UfNaoPermitida as erro:
         log.error("%s", erro)
         return 2
