@@ -731,6 +731,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Tabelas de consumo da gestão">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#comparacao-entre-escolas-parecidas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparação entre escolas parecidas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2230,6 +2247,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Tabelas de consumo da gestão">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#comparacao-entre-escolas-parecidas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparação entre escolas parecidas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2466,12 +2500,12 @@ respondem à pergunta de gestão sem JOIN e sem cálculo no consumidor.</p>
 <tr>
 <td><code>gold.comparacao_com_sem_item</code></td>
 <td>UF, rede, item e área</td>
-<td>quanto a nota das escolas com o item difere da das sem</td>
+<td>quanto a nota das escolas com o item difere da das sem, no recorte e entre escolas parecidas</td>
 </tr>
 <tr>
 <td><code>gold.perfil_alto_baixo_desempenho</code></td>
 <td>rede, área da prova e característica</td>
-<td>o que as escolas de maior desempenho têm e as de menor não</td>
+<td>o que as escolas de maior desempenho têm e as de menor não, nas faixas e entre escolas parecidas</td>
 </tr>
 <tr>
 <td><code>gold.infra_por_uf</code></td>
@@ -2502,14 +2536,42 @@ as mesmas do topo em Redação.</p>
 a localização urbana, a UF e ter como existentes pelo menos metade dos itens com
 situação informada. Cada uma tem o seu denominador. Nos itens só entram as escolas que
 informaram a situação do item, e <code>ordem</code> classifica todas as características da rede e
-da área pela diferença absoluta entre as duas faixas.</p>
+da área pela diferença ajustada, em valor absoluto.</p>
+<h3 id="comparacao-entre-escolas-parecidas">Comparação entre escolas parecidas<a class="headerlink" href="#comparacao-entre-escolas-parecidas" title="Permanent link">&para;</a></h3>
+<p><code>diferenca</code> e <code>diferenca_pp</code> descrevem o recorte e podem misturar redes, estados e
+localizações. Com os dados de 2024, essa mistura chega a inverter o sinal de alguns itens
+(paradoxo de Simpson). Juntando todas as redes, a média geral das escolas com cozinha é
+46,4 pontos menor, mas é maior nas redes estadual, federal e privada. A municipal não
+entra nessa conta porque só três escolas declararam não ter cozinha.</p>
+<p>As colunas ajustadas comparam só escolas do mesmo estrato, que reúne rede, UF e
+localização. Quando a UF ou a localização é a própria característica do perfil, ela sai
+do estrato.</p>
+<ol>
+<li><code>int_item_por_estrato</code> e <code>int_perfil_por_estrato</code> calculam a diferença em cada estrato.
+   Só participa o estrato com pelo menos <code>minimo_escolas</code> escolas de cada lado e UF conhecida.</li>
+<li>As diferenças são juntadas com o peso <code>n1 * n2 / (n1 + n2)</code>, em que <code>n1</code> e <code>n2</code> são as
+   escolas de cada lado. No perfil, os dois percentuais usam o mesmo peso, então
+   <code>pct_alto_ajustado</code> e <code>pct_baixo_ajustado</code> têm a mesma composição de estratos.</li>
+<li>O valor ajustado só é publicado quando os estratos comparáveis reúnem pelo menos
+   <code>cobertura_minima_pct</code> (50) por cento das escolas. <code>pct_escolas_comparaveis</code> mostra
+   essa parte em todas as linhas com escolas para comparar.</li>
+<li><code>margem_ajustada</code> e <code>margem_ajustada_pp</code> são margens indicativas de 95%, que supõem
+   escolas independentes. <code>diferenca_clara</code> só é verdadeira quando a diferença passa da
+   margem, e o painel só destaca essas linhas.</li>
+</ol>
+<p>O painel mostra e ordena os itens pelos valores ajustados e deixa os do recorte na tabela
+de conferência. O ajuste não inclui o nível socioeconômico, o porte nem as etapas de
+ensino da escola, então o resultado continua sendo uma associação. A métrica
+<code>diferenca_media_com_sem_item</code> da camada semântica usa a conta sem ajuste e corresponde à
+coluna <code>diferenca</code>.</p>
 <p>Os testes <code>supressao_de_grupos_pequenos</code>, <code>desempenho_por_item_grao_unico</code>,
-<code>perfil_alto_baixo_coerente</code>, <code>cobertura_bate_com_o_fato</code>, <code>infra_conta_todas_as_escolas</code>
-e <code>consumo_cobre_o_fato_de_desempenho</code> rodam no <code>dbt build</code>.</p>
+<code>perfil_alto_baixo_coerente</code>, <code>ajuste_coerente</code>, <code>ajuste_nao_inverte_os_estratos</code>,
+<code>cobertura_bate_com_o_fato</code>, <code>infra_conta_todas_as_escolas</code> e
+<code>consumo_cobre_o_fato_de_desempenho</code> rodam no <code>dbt build</code>.</p>
 <div class="language-sql highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1">-- Em que itens a rede estadual mais separa as escolas de maior e de menor desempenho?</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">select</span><span class="w"> </span><span class="n">tipo</span><span class="p">,</span><span class="w"> </span><span class="n">descricao</span><span class="p">,</span><span class="w"> </span><span class="n">pct_alto</span><span class="p">,</span><span class="w"> </span><span class="n">pct_baixo</span><span class="p">,</span><span class="w"> </span><span class="n">diferenca_pp</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">select</span><span class="w"> </span><span class="n">tipo</span><span class="p">,</span><span class="w"> </span><span class="n">descricao</span><span class="p">,</span><span class="w"> </span><span class="n">pct_alto_ajustado</span><span class="p">,</span><span class="w"> </span><span class="n">pct_baixo_ajustado</span><span class="p">,</span><span class="w"> </span><span class="n">diferenca_ajustada_pp</span><span class="p">,</span><span class="w"> </span><span class="n">margem_ajustada_pp</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">from</span><span class="w"> </span><span class="n">gold</span><span class="p">.</span><span class="n">perfil_alto_baixo_desempenho</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">where</span><span class="w"> </span><span class="n">ano</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2024</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="n">rede</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'estadual'</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="n">area</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'media_geral'</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="k">not</span><span class="w"> </span><span class="n">suprimido</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">where</span><span class="w"> </span><span class="n">ano</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2024</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="n">rede</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'estadual'</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="n">area</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'media_geral'</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="n">diferenca_clara</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">order</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">ordem</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="k">limit</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
 </span></code></pre></div>

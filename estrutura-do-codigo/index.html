@@ -2333,7 +2333,7 @@ staging como views, intermediate e marts como tabelas.</p>
 </tr>
 <tr>
 <td><code>models/intermediate/</code></td>
-<td><code>int_mudanca_item</code>, <code>int_desempenho_escola</code>, <code>int_desempenho_escola_item</code></td>
+<td><code>int_mudanca_item</code>, <code>int_desempenho_escola</code>, <code>int_desempenho_escola_item</code>, <code>int_faixa_por_area</code>, <code>int_item_por_estrato</code>, <code>int_perfil_por_estrato</code></td>
 <td>passos internos; nenhum consumidor lê daqui</td>
 </tr>
 <tr>
@@ -2350,8 +2350,10 @@ staging como views, intermediate e marts como tabelas.</p>
 </table>
 <p>As tabelas de <code>gestao/</code> seguem o padrão usual de Gold: a estrela fica como modelo central, e por cima dela
 saem tabelas largas e agregadas para quem consome. A regra de supressão (menos de 10 escolas com nota não
-publica média) e a faixa de desempenho ficam no <code>dbt_project.yml</code> como <code>minimo_escolas</code> e
-<code>faixas_de_desempenho</code>, num lugar só. O painel está declarado como exposição do dbt, então aparece na
+publica média), a faixa de desempenho e a parte mínima de escolas comparáveis do valor ajustado ficam no
+<code>dbt_project.yml</code> como <code>minimo_escolas</code>, <code>faixas_de_desempenho</code> e <code>cobertura_minima_pct</code>. O painel repete
+<code>minimo_escolas</code> e <code>cobertura_minima_pct</code> só nos textos, e um teste compara os valores. A conta do ajuste fica
+em <code>macros/comparacao_ajustada.sql</code>. O painel está declarado como exposição do dbt, então aparece na
 linhagem da documentação gerada.</p>
 <h2 id="dependencias-entre-pacotes">Dependências entre pacotes<a class="headerlink" href="#dependencias-entre-pacotes" title="Permanent link">&para;</a></h2>
 <p>Um pacote só importa os que vêm antes dele no caminho do dado, e nenhum pacote do pipeline importa
@@ -2820,6 +2822,13 @@ request, para pegar o código movido sem o documento acompanhar.</p>
 <td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
 <td></td>
 <td>28 de novembro de 2026</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>Inclui os modelos e a configuração da comparação ajustada por rede, UF e localização</td>
+<td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
+<td></td>
+<td>1 de dezembro de 2026</td>
 </tr>
 </tbody>
 </table>
