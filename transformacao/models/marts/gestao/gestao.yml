@@ -125,9 +125,24 @@ models:
           to: ref('dim_item')
           field: item_codigo
 
+- name: int_item_por_estrato
+  description: Escolas com e sem cada item, média, variância e peso por área, dentro de cada estrato (rede, UF
+    e localização). O peso é nulo quando um dos lados tem menos escolas que var('minimo_escolas') ou a UF não é
+    conhecida, e o estrato fica fora do ajuste.
+  config:
+    enabled: '{{ var(''com_enem'', false) }}'
+
+- name: int_perfil_por_estrato
+  description: Escolas das faixas alta e baixa com cada característica, variância e peso por área, dentro de
+    cada estrato (rede, UF e localização). sg_uf é BR quando a característica é a UF, e localizacao é todas
+    quando a característica é a localização. O peso segue a regra de int_item_por_estrato.
+  config:
+    enabled: '{{ var(''com_enem'', false) }}'
+
 - name: comparacao_com_sem_item
   description: Para cada UF, rede, item e área, a média das escolas que têm o item, a das que declararam não
-    ter e a diferença. É associação, sem controle socioeconômico.
+    ter, a diferença do recorte e a diferença ajustada, que só compara escolas da mesma rede, UF e localização.
+    É associação, sem controle socioeconômico.
   config:
     enabled: '{{ var(''com_enem'', false) }}'
     meta:
@@ -164,13 +179,32 @@ models:
     description: 'Escolas com nota e com o item inexistente.'
     data_type: bigint
   - name: diferenca
-    description: 'media_com_item menos media_sem_item. É associação, sem controle socioeconômico.'
+    description: 'media_com_item menos media_sem_item. Descreve o recorte e pode misturar redes, UFs e
+      localizações, então não serve para ordenar itens nem para destaque.'
     data_type: numeric
+  - name: diferenca_ajustada
+    description: 'Média das diferenças de cada estrato (rede, UF e localização), com peso n_com × n_sem / (n_com
+      + n_sem). Nula quando os estratos comparáveis reúnem menos de var(''cobertura_minima_pct'') por cento das
+      escolas. É associação, sem controle socioeconômico.'
+    data_type: numeric
+  - name: margem_ajustada
+    description: 'Margem indicativa de 95% da diferença ajustada, em pontos, supondo escolas independentes.'
+    data_type: numeric
+  - name: n_escolas_comparaveis
+    description: 'Escolas dos estratos com pelo menos var(''minimo_escolas'') escolas com o item e outras tantas
+      sem.'
+    data_type: bigint
+  - name: pct_escolas_comparaveis
+    description: 'Percentual das escolas com ou sem o item que está em estratos comparáveis.'
+    data_type: numeric
+  - name: diferenca_clara
+    description: 'Verdadeiro quando a diferença ajustada, em valor absoluto, passa da margem.'
+    data_type: boolean
 
 - name: perfil_alto_baixo_desempenho
   description: Para cada rede, área da prova e característica, o percentual de escolas com a característica
-    na faixa alta e na faixa baixa de desempenho, a diferença em pontos percentuais e a ordem do que mais
-    diferencia as duas faixas. As características são cada item, a localização urbana, a UF e ter pelo
+    na faixa alta e na faixa baixa de desempenho, os mesmos percentuais ajustados por rede, UF e localização e
+    a ordem do que mais diferencia as duas faixas depois do ajuste. As características são cada item, a localização urbana, a UF e ter pelo
     menos metade dos itens com situação informada marcados como existentes.
   config:
     enabled: '{{ var(''com_enem'', false) }}'
@@ -229,15 +263,42 @@ models:
     description: '100 × n_baixo_com / n_baixo_conhecido, com uma casa decimal; nulo se suprimido.'
     data_type: numeric
   - name: diferenca_pp
-    description: 'pct_alto menos pct_baixo, em pontos percentuais.'
+    description: 'pct_alto menos pct_baixo, em pontos percentuais. Descreve as faixas e pode misturar UFs e
+      localizações, então não serve para ordenar.'
     data_type: numeric
+  - name: pct_alto_ajustado
+    description: 'Percentual da faixa alta calculado dentro de cada estrato e juntado com o mesmo peso da faixa
+      baixa. O estrato é rede, UF e localização, menos a própria característica. Nulo quando os estratos
+      comparáveis reúnem menos de var(''cobertura_minima_pct'') por cento das escolas das duas faixas.'
+    data_type: numeric
+  - name: pct_baixo_ajustado
+    description: 'O mesmo cálculo de pct_alto_ajustado para a faixa baixa.'
+    data_type: numeric
+  - name: diferenca_ajustada_pp
+    description: 'Percentual ajustado da faixa alta menos o da baixa, em pontos percentuais, calculado antes do
+      arredondamento.'
+    data_type: numeric
+  - name: margem_ajustada_pp
+    description: 'Margem indicativa de 95% da diferença ajustada, em pontos percentuais, supondo escolas
+      independentes.'
+    data_type: numeric
+  - name: n_escolas_comparaveis
+    description: 'Escolas das duas faixas em estratos com pelo menos var(''minimo_escolas'') escolas de cada uma.'
+    data_type: bigint
+  - name: pct_escolas_comparaveis
+    description: 'Percentual das escolas das duas faixas, com a característica informada, que está em estratos
+      comparáveis.'
+    data_type: numeric
+  - name: diferenca_clara
+    description: 'Verdadeiro quando a diferença ajustada, em valor absoluto, passa da margem.'
+    data_type: boolean
   - name: suprimido
     description: 'Verdadeiro quando a faixa alta ou a baixa tem menos de var(''minimo_escolas'') escolas com a
       característica informada.'
     data_type: boolean
   - name: ordem
-    description: 'Posição da característica, da que mais diferencia as faixas (maior diferença absoluta) para
-      a que menos, por ano, rede e área.'
+    description: 'Posição da característica, da maior diferença ajustada (em valor absoluto) para a menor, por
+      ano, rede e área; as sem valor ajustado ficam no fim.'
     data_type: bigint
 
 - name: infra_por_uf

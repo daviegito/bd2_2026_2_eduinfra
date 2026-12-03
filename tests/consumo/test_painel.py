@@ -1,17 +1,22 @@
 """O painel lê só a Gold de consumo, e o JavaScript só escolhe linhas e escreve as frases."""
 
+import base64
 import json
 import os
 import re
 import shutil
 import subprocess
+from pathlib import Path
 from types import SimpleNamespace
 
 import duckdb
 import pytest
+import yaml
 
 from eduinfra import cli
 from eduinfra.consumo import painel
+
+RAIZ = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
@@ -19,7 +24,8 @@ def ambiente(monkeypatch, tmp_path):
     conexao = duckdb.connect()
     conexao.execute("attach ':memory:' as pg; create schema pg.gold")
     conexao.execute("""create table pg.gold.dim_item as
-        select * from (values ('biblioteca', 'Biblioteca', 'pedagogico'), ('internet', 'Acesso à internet', 'tecnologia'))
+        select * from (values ('biblioteca', 'Biblioteca', 'pedagogico'), ('internet', 'Acesso à internet', 'tecnologia'),
+        ('parque_infantil', 'Parque infantil', 'lazer'))
         t(item_codigo, descricao, categoria)""")
     conexao.execute("""create table pg.gold.escola_desempenho_infra as select
         i as co_entidade, 2024 as ano, date '2024-11-03' as data_referencia_infraestrutura,
@@ -36,18 +42,22 @@ def ambiente(monkeypatch, tmp_path):
         (2024, 'DF', 'estadual', 'media_geral', 4, 4, null, null))
         t(ano, uf, rede, area, n_escolas, n_escolas_com_nota, media, desvio_padrao)""")
     conexao.execute("""create table pg.gold.comparacao_com_sem_item as select * from (values
-        (2024, 'BR', 'todas', 'biblioteca', 'media_geral', 552.5::decimal(6,1), 12, 452.5::decimal(6,1), 11, 100.0::decimal(6,1)),
-        (2024, 'BR', 'todas', 'internet', 'media_geral', 500.0::decimal(6,1), 15, null, 3, null),
-        (2024, 'BR', 'todas', 'lab_ciencias', 'media_geral', null, 0, null, 0, null))
-        t(ano, uf, rede, item_codigo, area, media_com_item, n_com_item, media_sem_item, n_sem_item, diferenca)""")
+        (2024, 'BR', 'todas', 'biblioteca', 'media_geral', 552.5::decimal(6,1), 12, 452.5::decimal(6,1), 11, 100.0::decimal(6,1), 12.5::decimal(6,1), 3.0::decimal(6,1), 90.0::decimal(5,1), true),
+        (2024, 'BR', 'todas', 'parque_infantil', 'media_geral', 600.0, 12, 400.0, 11, 200.0, 2.0, 5.0, 60.0, false),
+        (2024, 'BR', 'todas', 'internet', 'media_geral', 500.0::decimal(6,1), 15, null, 3, null, null, null, 0.0, false),
+        (2024, 'BR', 'todas', 'lab_ciencias', 'media_geral', null, 0, null, 0, null, null, null, null, false))
+        t(ano, uf, rede, item_codigo, area, media_com_item, n_com_item, media_sem_item, n_sem_item, diferenca,
+          diferenca_ajustada, margem_ajustada, pct_escolas_comparaveis, diferenca_clara)""")
     conexao.execute("""create table pg.gold.perfil_alto_baixo_desempenho as select * from (values
-        (2024, 'todas', 'media_geral', 'item', 'biblioteca', 'Biblioteca', 10, 10, 72.5::decimal(5,1), 10, 10, 30.0::decimal(5,1), 42.5::decimal(5,1), false, 1),
-        (2024, 'todas', 'media_geral', 'localizacao', 'urbana', 'Localização urbana', 10, 10, 90.0, 10, 10, 60.0, 30.0, false, 2),
-        (2024, 'todas', 'media_geral', 'uf', 'DF', 'Escola em DF', 10, 10, 50.0, 10, 10, 50.0, 0.0, false, 3),
-        (2024, 'todas', 'media_geral', 'item', 'internet', 'Acesso à internet', 10, 2, null, 10, 1, null, null, true, 4),
-        (2024, 'todas', 'media_mt', 'item', 'biblioteca', 'Biblioteca', 10, 10, 20.0, 10, 10, 60.0, -40.0, false, 1))
+        (2024, 'todas', 'media_geral', 'item', 'biblioteca', 'Biblioteca', 10, 10, 72.5::decimal(5,1), 10, 10, 30.0::decimal(5,1), 42.5::decimal(5,1), false, 60.5::decimal(5,1), 40.0::decimal(5,1), 20.5::decimal(5,1), 4.0::decimal(5,1), 18, 90.0::decimal(5,1), true, 1),
+        (2024, 'todas', 'media_geral', 'localizacao', 'urbana', 'Localização urbana', 10, 10, 90.0, 10, 10, 60.0, 30.0, false, 85.0, 70.0, 15.0, 4.0, 18, 90.0, true, 2),
+        (2024, 'todas', 'media_geral', 'uf', 'DF', 'Escola em DF', 10, 10, 50.0, 10, 10, 50.0, 0.0, false, 51.0, 50.0, 1.0, 4.0, 18, 90.0, false, 3),
+        (2024, 'todas', 'media_geral', 'item', 'parque_infantil', 'Parque infantil', 10, 10, 95.0, 10, 10, 5.0, 90.0, false, 50.5, 50.0, 0.5, 4.0, 18, 90.0, false, 4),
+        (2024, 'todas', 'media_geral', 'item', 'internet', 'Acesso à internet', 10, 2, null, 10, 1, null, null, true, null, null, null, null, 0, 0.0, false, 5),
+        (2024, 'todas', 'media_mt', 'item', 'biblioteca', 'Biblioteca', 10, 10, 20.0, 10, 10, 60.0, -40.0, false, 30.0, 55.0, -25.0, 4.0, 18, 90.0, true, 1))
         t(ano, rede, area, tipo, caracteristica, descricao, n_alto, n_alto_conhecido, pct_alto, n_baixo, n_baixo_conhecido,
-          pct_baixo, diferenca_pp, suprimido, ordem)""")
+          pct_baixo, diferenca_pp, suprimido, pct_alto_ajustado, pct_baixo_ajustado, diferenca_ajustada_pp, margem_ajustada_pp,
+          n_escolas_comparaveis, pct_escolas_comparaveis, diferenca_clara, ordem)""")
     conexao.execute("""create table pg.gold.infra_por_uf as select * from (values
         (2024, 'BR', 'todas', 'biblioteca', 'existente', 15, 71.4::decimal(5,1)),
         (2024, 'BR', 'todas', 'biblioteca', 'inexistente', 6, 28.6::decimal(5,1)),
@@ -89,7 +99,7 @@ def test_cli_exporta_so_tabelas_agregadas_da_gold(ambiente):
     html, dados = exportado(destino)
     assert dados["cobertura"]["n_identificadas_no_censo"] == 20
     assert dados["ufs"] == ["DF"]
-    assert {c["item_codigo"] for c in dados["comparacoes"]} == {"biblioteca", "internet"}
+    assert {c["item_codigo"] for c in dados["comparacoes"]} == {"biblioteca", "internet", "parque_infantil"}
     assert "ESCOLA SIGILOSA" not in html and "ALTA 2" in html
     assert "enem" not in dados
     assert "95,2%" in html and 'src="https://' not in html
@@ -99,7 +109,7 @@ def test_numero_decimal_da_gold_vira_numero_no_json(ambiente):
     conexao, _ = ambiente
     dados = painel.ler_dados(conexao, 2024)
     biblioteca = next(c for c in dados["comparacoes"] if c["item_codigo"] == "biblioteca")
-    assert biblioteca["diferenca"] == 100.0 and isinstance(biblioteca["diferenca"], float)
+    assert biblioteca["diferenca_ajustada"] == 12.5 and isinstance(biblioteca["diferenca_ajustada"], float)
 
 
 @pytest.mark.parametrize("defeito", ["tabela_ausente", "duas_referencias", "cobertura_ausente"])
@@ -124,15 +134,45 @@ def test_conclusoes_usam_o_perfil_e_trazem_o_que_nao_quer_dizer(ambiente):
     assert [c.get("rotulo") for c in conclusoes] == ["Onde olhar primeiro", None, None, None]
     assert conclusoes[0]["texto"] == ("No Brasil, em todas as redes, os itens que mais separam as escolas de maior e de menor "
                                       "desempenho são biblioteca.")
-    assert conclusoes[1]["texto"] == ("No Brasil, em todas as redes, 72,5% das escolas de maior desempenho têm biblioteca, "
-                                      "contra 30,0% das de menor desempenho.")
+    assert conclusoes[1]["texto"] == ("No Brasil, em todas as redes, comparando escolas da mesma rede, estado e localização, "
+                                      "60,5% das escolas de maior desempenho têm biblioteca, contra 40,0% das de menor desempenho.")
     assert "Não quer dizer" in conclusoes[1]["ressalva"]
-    assert conclusoes[2]["texto"] == ("No Brasil, em todas as redes, 90,0% das escolas de maior desempenho ficam em área urbana, "
-                                      "contra 60,0% das de menor desempenho.")
+    assert conclusoes[2]["texto"] == ("No Brasil, em todas as redes, comparando escolas da mesma rede e do mesmo estado, "
+                                      "85,0% das escolas de maior desempenho ficam em área urbana, contra 70,0% das de menor desempenho.")
     assert not any("acesso à internet" in c["texto"] and "%" in c["texto"] for c in conclusoes)
     assert not any("ficam em DF" in c["texto"] for c in conclusoes)
-    assert conclusoes[3]["texto"].startswith("No Brasil, em todas as redes, a maior diferença de nota aparece em biblioteca")
-    assert "100,0 pontos (12 escolas com, 11 sem)" in conclusoes[3]["texto"]
+    assert conclusoes[3]["texto"] == ("No Brasil, em todas as redes, comparando escolas da mesma rede, estado e localização, "
+                                      "a maior diferença de nota a favor de quem tem o item aparece em biblioteca (12,5 pontos, margem de 3,0).")
+
+
+def test_item_que_so_lidera_sem_o_ajuste_nao_vira_conclusao(ambiente):
+    conexao, _ = ambiente
+    dados = painel.ler_dados(conexao, 2024)
+    bruta = max((c for c in dados["comparacoes"] if c["diferenca"] is not None), key=lambda c: c["diferenca"])
+    assert bruta["item_codigo"] == "parque_infantil"
+    assert not any("parque infantil" in c["texto"] for c in executar_js("conclusoes", dados, {}))
+    assert executar_js("recorte", dados, {})["comparacoes"][0]["item_codigo"] == "biblioteca"
+
+
+def test_conclusao_lista_as_maiores_diferencas_claras(ambiente):
+    conexao, _ = ambiente
+    conexao.execute("""update pg.gold.comparacao_com_sem_item
+        set diferenca_ajustada = 11.0, margem_ajustada = 2.0, diferenca_clara = true where item_codigo = 'parque_infantil'""")
+    conclusoes = executar_js("conclusoes", painel.ler_dados(conexao, 2024), {})
+    assert conclusoes[3]["texto"].endswith(
+        "as maiores diferenças de nota a favor de quem tem o item aparecem em biblioteca (12,5 pontos, margem de 3,0) e "
+        "parque infantil (11,0 pontos, margem de 2,0).")
+
+
+@pytest.mark.parametrize(("clara", "rotulo"), [(True, "Biblioteca"), (False, "Biblioteca *")])
+def test_grafico_marca_a_diferenca_que_cabe_na_margem(clara, rotulo):
+    assert executar_js("marcar", "Biblioteca", {"diferenca_clara": clara}) == rotulo
+
+
+def test_limites_citados_no_painel_sao_os_do_dbt():
+    projeto = yaml.safe_load((RAIZ / "transformacao" / "dbt_project.yml").read_text(encoding="utf-8"))
+    assert (painel.MINIMO_ESCOLAS, painel.COBERTURA_MINIMA_PCT) == (
+        projeto["vars"]["minimo_escolas"], projeto["vars"]["cobertura_minima_pct"])
 
 
 def test_recorte_sem_escolas_suficientes_diz_isso_em_vez_de_mostrar_numero(ambiente):
@@ -175,14 +215,14 @@ def test_perfil_das_faixas_e_nacional_mesmo_com_estado_no_filtro(ambiente):
         (2024, 'DF', 'todas', 'media_geral', 12, 12, 505.0, 3.0)""")
     dados = painel.ler_dados(conexao, 2024)
     conclusoes = executar_js("conclusoes", dados, {"uf": "DF"})
-    assert conclusoes[1]["texto"].startswith("No Brasil, em todas as redes, 72,5%")
+    assert conclusoes[1]["texto"].startswith("No Brasil, em todas as redes, comparando") and "60,5%" in conclusoes[1]["texto"]
 
 
 def test_perfil_segue_a_area_da_nota_escolhida(ambiente):
     conexao, _ = ambiente
     dados = painel.ler_dados(conexao, 2024)
     matematica = executar_js("recorte", dados, {"area": "media_mt"})
-    assert [(p["caracteristica"], p["diferenca_pp"]) for p in matematica["perfil"]] == [("biblioteca", -40.0)]
+    assert [(p["caracteristica"], p["diferenca_ajustada_pp"]) for p in matematica["perfil"]] == [("biblioteca", -25.0)]
     conclusoes = executar_js("conclusoes", dados, {"area": "media_mt"})
     assert not any("têm biblioteca" in c["texto"] for c in conclusoes)
 
@@ -208,3 +248,13 @@ def test_csv_abre_na_planilha_em_portugues_sem_executar_formula(ambiente):
     assert linhas[0] == '\ufeff"escola";"municipio";"uf";"rede";"faixa";"media_geral";"itens_existentes"'
     assert len(linhas) == 21
     assert linhas[1] == '"\'=HYPERLINK(""x"")";"Brasília";"DF";"estadual";"maior desempenho";"698,0";"Biblioteca"'
+
+
+def test_logo_aparece_no_topo_no_rodape_e_na_aba(ambiente):
+    conexao, _ = ambiente
+    html = painel.renderizar_html(painel.ler_dados(conexao, 2024))
+    topo = re.search(r'<div class="marca">(.*?)</div>', html, re.S).group(1)
+    rodape = re.search(r'<footer class="rodape">(.*?)</footer>', html, re.S).group(1)
+    assert topo == painel.logo("horizontal") and rodape.startswith(painel.logo("simbolo"))
+    icone = re.search(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml;base64,([^"]+)">', html).group(1)
+    assert base64.b64decode(icone).decode("utf-8") == painel.logo("icone")

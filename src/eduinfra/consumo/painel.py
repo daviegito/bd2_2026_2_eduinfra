@@ -1,9 +1,11 @@
 """Painel estático e sem servidor que lê só as tabelas de consumo da Gold (transformacao/models/marts/gestao)."""
 
+import base64
 import json
 import re
 from datetime import datetime, timezone
 from decimal import Decimal
+from importlib import resources
 from pathlib import Path
 
 import duckdb
@@ -23,9 +25,14 @@ TABELAS_DE_CONSUMO = (
     "desempenho_por_recorte", "comparacao_com_sem_item", "perfil_alto_baixo_desempenho",
     "infra_por_uf", "cobertura_enem", "escola_desempenho_infra", "dim_item",
 )
-# Mesmo valor de var('minimo_escolas') em transformacao/dbt_project.yml; aqui só aparece no texto do painel.
 MINIMO_ESCOLAS = 10
+COBERTURA_MINIMA_PCT = 50
 DESTINO = Path("docs/painel.html")
+LOGO = resources.files("eduinfra.consumo") / "logo"
+
+
+def logo(versao):
+    return (LOGO / f"eduinfra-{versao}.svg").read_text(encoding="utf-8").strip()
 
 
 def conectar(configuracao):
@@ -68,7 +75,6 @@ def referencia_do_ano(conexao, ano):
 
 
 def escolas_alto_baixo(conexao, ano, itens):
-    # Linhas em lista e itens pelo índice em "itens": milhares de escolas cabem no HTML sem repetir nomes de campo.
     posicao = {codigo: indice for indice, (codigo, *_) in enumerate(itens)}
     escolas = conexao.execute("""select no_entidade, no_municipio, sg_uf, rede, faixa_desempenho, media_geral, itens_existentes
         from pg.gold.escola_desempenho_infra where ano = ? and faixa_desempenho in ('alto', 'baixo')
@@ -93,10 +99,11 @@ def ler_dados(conexao, ano):
         "recortes": linhas(conexao, """select uf, rede, area, n_escolas, n_escolas_com_nota, media, desvio_padrao
             from pg.gold.desempenho_por_recorte where ano = ?""", [ano]),
         "comparacoes": linhas(conexao, """select uf, rede, item_codigo, area, media_com_item, n_com_item,
-            media_sem_item, n_sem_item, diferenca
+            media_sem_item, n_sem_item, diferenca, diferenca_ajustada, margem_ajustada, pct_escolas_comparaveis, diferenca_clara
             from pg.gold.comparacao_com_sem_item where ano = ? and n_com_item + n_sem_item > 0""", [ano]),
         "perfil": linhas(conexao, """select rede, area, tipo, caracteristica, descricao, n_alto, n_alto_conhecido, pct_alto,
-            n_baixo, n_baixo_conhecido, pct_baixo, diferenca_pp, suprimido, ordem
+            n_baixo, n_baixo_conhecido, pct_baixo, diferenca_pp, suprimido, pct_alto_ajustado, pct_baixo_ajustado,
+            diferenca_ajustada_pp, margem_ajustada_pp, n_escolas_comparaveis, pct_escolas_comparaveis, diferenca_clara, ordem
             from pg.gold.perfil_alto_baixo_desempenho where ano = ? order by rede, area, ordem""", [ano]),
         "infra": linhas(conexao, """select uf, rede, item_codigo, situacao, n_escolas, pct_das_escolas
             from pg.gold.infra_por_uf where ano = ?""", [ano]),
@@ -130,6 +137,12 @@ const EduInfra = (() => {
         uf: (dados, p) => `ficam em ${p.caracteristica}`,
         conjunto_de_itens: () => 'têm pelo menos metade dos itens pesquisados',
     };
+    const escolasParecidas = {
+        item: 'da mesma rede, estado e localização',
+        localizacao: 'da mesma rede e do mesmo estado',
+        uf: 'da mesma rede e localização',
+        conjunto_de_itens: 'da mesma rede, estado e localização',
+    };
     const ressalvas = {
         item: 'Isso mostra o que as escolas de nota alta costumam ter. Não quer dizer que instalar o item, sozinho, eleve a nota.',
         localizacao: 'Localização e estado costumam vir junto com diferenças de renda das famílias, que este painel não controla.',
@@ -141,10 +154,9 @@ const EduInfra = (() => {
         const geral = dados.recortes.find(r => r.uf === uf && r.rede === rede && r.area === area)
             || {n_escolas: 0, n_escolas_com_nota: 0, media: null, desvio_padrao: null};
         const comparacoes = dados.comparacoes.filter(c => c.uf === uf && c.rede === rede && c.area === area)
-            .sort((a, b) => (b.diferenca ?? -Infinity) - (a.diferenca ?? -Infinity));
+            .sort((a, b) => (b.diferenca_ajustada ?? -Infinity) - (a.diferenca_ajustada ?? -Infinity));
         const perfil = dados.perfil.filter(p => p.rede === rede && p.area === area).sort((a, b) => a.ordem - b.ordem);
         const infra = dados.infra.filter(i => i.uf === uf && i.rede === rede);
-        // Cada item cobre todas as escolas do recorte (uma linha por situação), então um item basta para contar.
         const referencia = infra.length ? infra[0].item_codigo : null;
         const censo = infra.filter(i => i.item_codigo === referencia).reduce((total, i) => total + i.n_escolas, 0);
         return {uf, rede, area, geral, comparacoes, perfil, infra, censo};
@@ -152,33 +164,33 @@ const EduInfra = (() => {
     function fraseDoPerfil(dados, r, p) {
         const faixa = desempenho(dados, r.area);
         return {
-            texto: `No Brasil, ${naRede[r.rede]}, ${decimal.format(p.pct_alto)}% das escolas de maior ${faixa} ${temAs[p.tipo](dados, p)}, contra ${decimal.format(p.pct_baixo)}% das de menor ${faixa}.`,
+            texto: `No Brasil, ${naRede[r.rede]}, comparando escolas ${escolasParecidas[p.tipo]}, ${decimal.format(p.pct_alto_ajustado)}% das escolas de maior ${faixa} ${temAs[p.tipo](dados, p)}, contra ${decimal.format(p.pct_baixo_ajustado)}% das de menor ${faixa}.`,
             ressalva: ressalvas[p.tipo]
         };
     }
     function conclusoes(dados, filtro, limite = 2) {
         const r = recorte(dados, filtro);
         const lista = [];
-        const comparaveis = r.perfil.filter(p => !p.suprimido && p.diferenca_pp !== null);
-        const itens = comparaveis.filter(p => p.tipo === 'item' && p.diferenca_pp > 0);
+        const claras = r.perfil.filter(p => p.diferenca_clara);
+        const itens = claras.filter(p => p.tipo === 'item' && p.diferenca_ajustada_pp > 0);
         if (itens.length) lista.push({
             rotulo: 'Onde olhar primeiro',
             texto: `No Brasil, ${naRede[r.rede]}, os itens que mais separam as escolas de maior e de menor ${desempenho(dados, r.area)} são ${juntar(itens.slice(0, ITENS_EM_DESTAQUE).map(p => nomeDoItem(dados, p.caracteristica).toLowerCase()))}.`,
-            ressalva: 'A ordem segue a diferença entre as duas faixas. Não quer dizer que o item explique a nota sozinho.'
+            ressalva: `A ordem compara escolas ${escolasParecidas.item} (urbana ou rural). Não quer dizer que o item explique a nota sozinho.`
         });
         itens.slice(0, limite).forEach(p => lista.push(fraseDoPerfil(dados, r, p)));
-        const contexto = comparaveis.find(p => p.tipo !== 'item' && p.diferenca_pp !== 0);
+        const contexto = claras.find(p => p.tipo !== 'item');
         if (contexto) lista.push(fraseDoPerfil(dados, r, contexto));
-        const comparavel = r.comparacoes.filter(c => c.diferenca !== null);
-        if (comparavel.length) {
-            const maior = comparavel[0];
+        const maiores = r.comparacoes.filter(c => c.diferenca_clara && c.diferenca_ajustada > 0).slice(0, ITENS_EM_DESTAQUE);
+        if (maiores.length) {
+            const diferencas = juntar(maiores.map(c => `${nomeDoItem(dados, c.item_codigo).toLowerCase()} (${pontos(c.diferenca_ajustada)}, margem de ${decimal.format(c.margem_ajustada)})`));
             lista.push({
-                texto: `${r.uf === 'BR' ? 'No Brasil' : `Em ${r.uf}`}, ${naRede[r.rede]}, a maior diferença de nota aparece em ${nomeDoItem(dados, maior.item_codigo).toLowerCase()}: escolas com o item têm média ${maior.diferenca >= 0 ? 'maior' : 'menor'} em ${pontos(maior.diferenca)} (${inteiro.format(maior.n_com_item)} escolas com, ${inteiro.format(maior.n_sem_item)} sem).`,
-                ressalva: 'A comparação não controla o nível socioeconômico das escolas, que costuma andar junto com a infraestrutura.'
+                texto: `${r.uf === 'BR' ? 'No Brasil' : `Em ${r.uf}`}, ${naRede[r.rede]}, comparando escolas ${escolasParecidas.item}, ${maiores.length === 1 ? 'a maior diferença' : 'as maiores diferenças'} de nota a favor de quem tem o item ${maiores.length === 1 ? 'aparece' : 'aparecem'} em ${diferencas}.`,
+                ressalva: 'Diferenças próximas podem trocar de posição dentro da margem de erro. A comparação não controla o nível socioeconômico das escolas, que costuma andar junto com a infraestrutura.'
             });
         }
         if (!lista.length) lista.push({
-            texto: `Este recorte não tem escolas suficientes para comparar. Cada grupo precisa de pelo menos ${dados.minimo} escolas com nota.`,
+            texto: `Este recorte não permite uma conclusão. Faltam escolas parecidas para comparar, porque cada lado precisa de pelo menos ${dados.minimo} escolas, ou a diferença cabe na margem de erro.`,
             ressalva: 'Escolha Brasil ou todas as redes para ver o resultado nacional.'
         });
         return lista;
@@ -188,7 +200,6 @@ const EduInfra = (() => {
         const doRecorte = dados.escolas_alto_baixo
             .map(([nome, municipio, sigla, redeDaEscola, faixa, media, itens]) => ({nome, municipio, uf: sigla, rede: redeDaEscola, faixa, media, itens}))
             .filter(e => (uf === 'BR' || e.uf === uf) && (rede === 'todas' || e.rede === rede));
-        // Mesma supressão das médias: a faixa com menos escolas que o mínimo não é listada.
         const daFaixa = faixa => {
             const lista = doRecorte.filter(e => e.faixa === faixa);
             return lista.length >= dados.minimo ? lista : [];
@@ -197,7 +208,6 @@ const EduInfra = (() => {
     }
     function csv(dados, filtro) {
         const {alto, baixo} = escolas(dados, filtro);
-        // Prefixo em texto que começa com sinal de fórmula, para a planilha não executar o nome da escola.
         const campo = valor => {
             const texto = String(valor ?? '');
             return `"${(/^[=+\-@]/.test(texto) ? `'${texto}` : texto).replace(/"/g, '""')}"`;
@@ -205,19 +215,19 @@ const EduInfra = (() => {
         const linhas = [['escola', 'municipio', 'uf', 'rede', 'faixa', 'media_geral', 'itens_existentes']].concat(
             alto.concat(baixo).map(e => [e.nome, e.municipio, e.uf, e.rede, e.faixa === 'alto' ? 'maior desempenho' : 'menor desempenho',
                 decimal.format(e.media), e.itens.map(i => dados.itens[i][1]).join(', ')]));
-        // BOM e ponto e vírgula: o Excel em português abre com acentos e colunas no lugar.
         return '﻿' + linhas.map(l => l.map(campo).join(';')).join('\r\n');
     }
-    return {recorte, conclusoes, escolas, csv, nomeDoItem, nomeDaArea, redes};
+    const marcar = (nome, linha) => linha.diferenca_clara ? nome : `${nome} *`;
+    return {recorte, conclusoes, escolas, csv, nomeDoItem, nomeDaArea, marcar, redes};
 })();
 if (typeof module !== 'undefined') module.exports = EduInfra;
 """
 
 ESTILOS = """
-:root{--fundo:#f5f6f1;--papel:#fff;--tinta:#20392f;--verde:#1c6650;--muted:#5b6d62;--linha:#dce3d9;--alto:#1c6650;--baixo:#b65c43}
+:root{--fundo:#f5f6f1;--papel:#fff;--tinta:#20392f;--verde:#1c6650;--muted:#5b6d62;--linha:#dce3d9;--alto:#1c6650;--baixo:#d6712f;--comparacao:#5a9a7f;--grade:rgba(32,57,47,.08);--eixo-zero:rgba(32,57,47,.45)}
 *{box-sizing:border-box}body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.55 system-ui,'Segoe UI',sans-serif}
 .shell{max-width:1200px;margin:auto;padding:0 32px 64px}.topo{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid var(--linha);gap:16px}
-.marca{font-size:20px;font-weight:800}.marca span{color:var(--verde)}.edicao{font-size:13px;color:var(--muted)}
+.marca svg{display:block;height:36px;width:auto}.edicao{font-size:13px;color:var(--muted)}
 h1{font-size:clamp(28px,3.2vw,44px);line-height:1.15;margin:32px 0 8px;font-weight:700}h2{font-size:24px;margin:0 0 6px}h3{font-size:16px;margin:0 0 6px}
 .subtitulo{color:var(--muted);margin:0 0 20px;max-width:760px}
 .resposta{background:var(--papel);border:1px solid var(--linha);border-left:5px solid var(--verde);border-radius:10px;padding:22px 26px;margin:18px 0}
@@ -232,7 +242,7 @@ details{margin-top:14px;background:#eaf0e7;border-radius:10px;padding:16px 20px;
 table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}th,td{padding:8px;border-bottom:1px solid var(--linha);text-align:right}th:first-child,td:first-child{text-align:left}.tabela{overflow-x:auto}
 button{min-height:40px;padding:8px 16px;border:1px solid var(--verde);border-radius:6px;background:var(--verde);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}button:disabled{background:#c6d0c3;border-color:#c6d0c3;cursor:not-allowed}button:focus-visible{outline:3px solid #c47c39;outline-offset:2px}
 .subsecao{margin-top:24px}.colunas{display:grid;grid-template-columns:1fr 1fr;gap:14px}dl{margin:0}dt{font-weight:700;margin-top:10px}dd{margin:2px 0 0}
-.aviso{background:#fff2de;border:1px solid #ebd6b5;border-radius:8px;padding:12px 16px;font-size:14px;margin-top:14px}.rodape{margin-top:32px;font-size:12px;color:var(--muted)}
+.aviso{background:#fff2de;border:1px solid #ebd6b5;border-radius:8px;padding:12px 16px;font-size:14px;margin-top:14px}.rodape{margin-top:32px;font-size:12px;color:var(--muted)}.rodape svg{height:18px;width:auto;vertical-align:-4px;margin-right:6px}
 @media(max-width:760px){.shell{padding:0 16px 40px}.filtros{grid-template-columns:1fr;position:static}.kpis{grid-template-columns:1fr}.colunas{grid-template-columns:1fr}}
 """
 
@@ -243,18 +253,29 @@ const decimal = new Intl.NumberFormat('pt-BR', {minimumFractionDigits: 1, maximu
 const inteiro = new Intl.NumberFormat('pt-BR');
 const ESCOLAS_NA_TELA = 20;
 const UFS_NO_CONTEXTO = 5;
-const COR_ALTO = '#1c6650', COR_BAIXO = '#b65c43';
+const estilo = getComputedStyle(document.documentElement);
+const cor = nome => estilo.getPropertyValue(nome).trim();
+const COR_ALTO = cor('--alto'), COR_BAIXO = cor('--baixo'), COR_COMPARACAO = cor('--comparacao');
+const COR_TINTA = cor('--tinta'), COR_GRADE = cor('--grade'), COR_EIXO_ZERO = cor('--eixo-zero');
+const MARGEM = {l: 10, r: 20, t: 10, b: 50};
+const AFASTAMENTO = '\u00a0\u00a0';
+const MARGEM_COM_LEGENDA = Object.assign({}, MARGEM, {t: 40});
+const LEGENDA_NO_TOPO = {orientation: 'h', x: 0, xanchor: 'left', y: 1.02, yanchor: 'bottom', traceorder: 'reversed'};
 const porId = id => document.getElementById(id);
 const nomeDaArea = codigo => EduInfra.nomeDaArea(dados, codigo);
 function opcao(select, valor, rotulo) { const o = document.createElement('option'); o.value = valor; o.textContent = rotulo; select.add(o); }
 function filtro() { return {uf: porId('uf').value, rede: porId('rede').value, area: porId('area').value, item: porId('item').value}; }
 function grafico(id, traces, layout) {
     const elemento = porId(id);
-    if (!traces.length) { Plotly.purge(elemento); elemento.innerHTML = '<p class="vazio">Sem escolas suficientes neste recorte. Amplie para Brasil ou todas as redes.</p>'; return; }
+    if (!traces.length) { Plotly.purge(elemento); elemento.innerHTML = '<p class="vazio">Sem escolas parecidas suficientes neste recorte. Amplie para Brasil ou todas as redes.</p>'; return; }
     elemento.querySelectorAll('.vazio').forEach(p => p.remove());
+    const eixos = {
+        xaxis: Object.assign({gridcolor: COR_GRADE, zerolinecolor: COR_EIXO_ZERO}, layout.xaxis),
+        yaxis: Object.assign({gridcolor: COR_GRADE, automargin: true}, layout.yaxis),
+    };
     Plotly.react(elemento, traces, Object.assign({paper_bgcolor: 'transparent', plot_bgcolor: 'transparent', separators: ',.',
-        font: {family: 'system-ui, sans-serif', color: '#20392f', size: 12}, margin: {l: 10, r: 20, t: 10, b: 50},
-        yaxis: {automargin: true}, legend: {orientation: 'h', y: -0.15}}, layout), {responsive: true, displaylogo: false});
+        font: {family: 'system-ui, sans-serif', color: COR_TINTA, size: 12}, margin: MARGEM,
+        legend: LEGENDA_NO_TOPO}, layout, eixos), {responsive: true, displaylogo: false});
 }
 function tabela(id, cabecalho, corpo) {
     const t = document.createElement('table'); const h = t.createTHead().insertRow();
@@ -262,17 +283,17 @@ function tabela(id, cabecalho, corpo) {
     const b = t.createTBody(); corpo.forEach(l => { const tr = b.insertRow(); l.forEach(v => { tr.insertCell().textContent = v; }); });
     porId(id).replaceChildren(t);
 }
-// A faixa de menor desempenho leva hachura, para as duas barras não se distinguirem só pela cor.
-// Sem o overlay, o Plotly deixa o fundo da hachura transparente e a barra some no quadro branco.
 function barrasDoPerfil(linhas, rotulo) {
     if (!linhas.length) return [];
-    const nomes = linhas.map(rotulo);
+    const nomes = linhas.map(p => EduInfra.marcar(rotulo(p), p));
+    const detalhe = linhas.map(p => [p.diferenca_ajustada_pp, p.margem_ajustada_pp, p.n_escolas_comparaveis]);
+    const textoDoDetalhe = '<br>Diferença: %{customdata[0]:.1f} p.p. (margem de %{customdata[1]:.1f})<br>%{customdata[2]} escolas comparadas<extra></extra>';
     return [
-        {type: 'bar', orientation: 'h', name: 'Escolas de menor desempenho', y: nomes, x: linhas.map(p => p.pct_baixo),
+        {type: 'bar', orientation: 'h', name: 'Escolas de menor desempenho', y: nomes, x: linhas.map(p => p.pct_baixo_ajustado),
          marker: {color: COR_BAIXO, pattern: {shape: '/', fillmode: 'overlay', fgcolor: '#ffffff', solidity: 0.35}},
-         customdata: linhas.map(p => p.n_baixo_conhecido), hovertemplate: '%{y}<br>%{x:.1f}% das %{customdata} escolas de menor desempenho<extra></extra>'},
-        {type: 'bar', orientation: 'h', name: 'Escolas de maior desempenho', y: nomes, x: linhas.map(p => p.pct_alto), marker: {color: COR_ALTO},
-         customdata: linhas.map(p => p.n_alto_conhecido), hovertemplate: '%{y}<br>%{x:.1f}% das %{customdata} escolas de maior desempenho<extra></extra>'}
+         customdata: detalhe, hovertemplate: '%{y}<br>%{x:.1f}% nas escolas de menor desempenho' + textoDoDetalhe},
+        {type: 'bar', orientation: 'h', name: 'Escolas de maior desempenho', y: nomes, x: linhas.map(p => p.pct_alto_ajustado), marker: {color: COR_ALTO},
+         customdata: detalhe, hovertemplate: '%{y}<br>%{x:.1f}% nas escolas de maior desempenho' + textoDoDetalhe}
     ];
 }
 function listaDeEscolas(id, lista, descricao) {
@@ -295,20 +316,28 @@ function atualizar() {
     porId('kpi-media').textContent = r.geral.media === null ? '—' : decimal.format(r.geral.media);
     porId('kpi-media-rotulo').textContent = `${nomeDaArea(r.area)} das escolas`;
     porId('rotulo-perfil').textContent = `${EduInfra.redes[r.rede]}, Brasil, ${nomeDaArea(r.area)}.`;
-    const comparaveis = r.perfil.filter(p => !p.suprimido);
+    const comparaveis = r.perfil.filter(p => p.diferenca_ajustada_pp !== null);
     const itens = comparaveis.filter(p => p.tipo === 'item').reverse();
     grafico('grafico-perfil', barrasDoPerfil(itens, p => EduInfra.nomeDoItem(dados, p.caracteristica)),
-        {barmode: 'group', height: Math.max(360, itens.length * 42 + 80), xaxis: {range: [0, 100], ticksuffix: '%', title: {text: '% das escolas que têm o item'}}});
+        {barmode: 'group', margin: MARGEM_COM_LEGENDA, height: Math.max(360, itens.length * 42 + 80), xaxis: {range: [0, 100], ticksuffix: '%', title: {text: '% das escolas que têm o item, entre escolas parecidas'}}});
     const ufs = comparaveis.filter(p => p.tipo === 'uf').slice(0, UFS_NO_CONTEXTO);
     const contexto = comparaveis.filter(p => p.tipo !== 'item' && p.tipo !== 'uf').concat(ufs).reverse();
     grafico('grafico-contexto', barrasDoPerfil(contexto, p => p.descricao),
-        {barmode: 'group', height: Math.max(300, contexto.length * 42 + 80), xaxis: {range: [0, 100], ticksuffix: '%', title: {text: '% das escolas com a característica'}}});
-    const diferencas = r.comparacoes.filter(c => c.diferenca !== null).slice().reverse();
-    grafico('grafico-comparacao', diferencas.length ? [{type: 'bar', orientation: 'h', y: diferencas.map(c => EduInfra.nomeDoItem(dados, c.item_codigo)),
-        x: diferencas.map(c => c.diferenca), marker: {color: diferencas.map(c => c.diferenca >= 0 ? COR_ALTO : COR_BAIXO)},
-        customdata: diferencas.map(c => [c.media_com_item, c.n_com_item, c.media_sem_item, c.n_sem_item]),
-        hovertemplate: '%{y}<br>Com o item: %{customdata[0]:.1f} (%{customdata[1]} escolas)<br>Sem o item: %{customdata[2]:.1f} (%{customdata[3]} escolas)<br>Diferença: %{x:.1f} pontos<extra></extra>'}] : [],
-        {height: Math.max(360, diferencas.length * 28 + 80), xaxis: {title: {text: `Diferença na ${nomeDaArea(r.area).toLowerCase()} (pontos)`}, zeroline: true}});
+        {barmode: 'group', margin: MARGEM_COM_LEGENDA, height: Math.max(300, contexto.length * 42 + 80), xaxis: {range: [0, 100], ticksuffix: '%', title: {text: '% das escolas com a característica, entre escolas parecidas'}}});
+    const diferencas = r.comparacoes.filter(c => c.diferenca_ajustada !== null).slice().reverse();
+    const nomesDasDiferencas = diferencas.map(c => EduInfra.marcar(EduInfra.nomeDoItem(dados, c.item_codigo), c));
+    const pontaDaMargem = c => c.diferenca_ajustada >= 0 ? c.diferenca_ajustada + c.margem_ajustada : c.diferenca_ajustada - c.margem_ajustada;
+    grafico('grafico-comparacao', diferencas.length ? [{type: 'bar', orientation: 'h', showlegend: false,
+        y: nomesDasDiferencas,
+        x: diferencas.map(c => c.diferenca_ajustada), marker: {color: diferencas.map(c => c.diferenca_ajustada >= 0 ? COR_COMPARACAO : COR_BAIXO)},
+        error_x: {type: 'data', array: diferencas.map(c => c.margem_ajustada), color: COR_TINTA, thickness: 2, width: 6},
+        customdata: diferencas.map(c => [c.margem_ajustada, c.pct_escolas_comparaveis, c.n_com_item, c.n_sem_item]),
+        hovertemplate: '%{y}<br>Diferença: %{x:.1f} pontos (margem de %{customdata[0]:.1f})<br>Compara %{customdata[1]:.1f}% das %{customdata[2]} escolas com o item e %{customdata[3]} sem<extra></extra>'},
+        {type: 'scatter', mode: 'text', showlegend: false, hoverinfo: 'skip', cliponaxis: false,
+         y: nomesDasDiferencas, x: diferencas.map(pontaDaMargem), text: diferencas.map(c => c.diferenca_ajustada >= 0 ? `${AFASTAMENTO}${decimal.format(c.diferenca_ajustada)}` : `${decimal.format(c.diferenca_ajustada)}${AFASTAMENTO}`),
+         textposition: diferencas.map(c => c.diferenca_ajustada >= 0 ? 'middle right' : 'middle left'), textfont: {color: COR_TINTA}}] : [],
+        {height: Math.max(360, diferencas.length * 28 + 80), bargap: 0.4, margin: Object.assign({}, MARGEM, {r: 50}),
+         xaxis: {title: {text: `Diferença na ${nomeDaArea(r.area).toLowerCase()} (pontos)`}, zeroline: true}});
     porId('rotulo-comparacao').textContent = `${r.uf === 'BR' ? 'Brasil' : r.uf}, ${EduInfra.redes[r.rede]}, ${nomeDaArea(r.area)}.`;
     const item = f.item; const nomeItem = EduInfra.nomeDoItem(dados, item);
     porId('titulo-uf').textContent = `Onde as escolas têm ${nomeItem.toLowerCase()}?`;
@@ -322,12 +351,18 @@ function atualizar() {
     listaDeEscolas('lista-baixo', extremos.baixo, 'menor desempenho');
     porId('rotulo-escolas').textContent = `${r.uf === 'BR' ? 'Brasil' : r.uf}, ${EduInfra.redes[r.rede]}. A tela mostra até ${ESCOLAS_NA_TELA} de cada faixa; o arquivo traz as ${inteiro.format(extremos.alto.length + extremos.baixo.length)} escolas.`;
     porId('baixar-csv').disabled = !(extremos.alto.length + extremos.baixo.length);
-    tabela('tabela-detalhes', ['Item', 'Escolas com', 'Média com', 'Escolas sem', 'Média sem', 'Diferença'],
-        r.comparacoes.map(c => [EduInfra.nomeDoItem(dados, c.item_codigo), inteiro.format(c.n_com_item),
+    const ou = (valor, formatado) => valor === null ? '—' : formatado;
+    tabela('tabela-detalhes', ['Item', 'Diferença ajustada', 'Margem', 'Escolas comparáveis', 'Escolas com', 'Média com', 'Escolas sem', 'Média sem', 'Diferença sem ajuste'],
+        r.comparacoes.map(c => [EduInfra.nomeDoItem(dados, c.item_codigo), ou(c.diferenca_ajustada, decimal.format(c.diferenca_ajustada)),
+            ou(c.margem_ajustada, decimal.format(c.margem_ajustada)), ou(c.pct_escolas_comparaveis, `${decimal.format(c.pct_escolas_comparaveis)}%`), inteiro.format(c.n_com_item),
             c.media_com_item === null ? `menos de ${dados.minimo}` : decimal.format(c.media_com_item), inteiro.format(c.n_sem_item),
-            c.media_sem_item === null ? `menos de ${dados.minimo}` : decimal.format(c.media_sem_item), c.diferenca === null ? '—' : decimal.format(c.diferenca)]));
-    tabela('tabela-perfil', ['Característica', 'Maior desempenho', 'Menor desempenho', 'Diferença (p.p.)'],
-        comparaveis.map(p => [p.tipo === 'item' ? EduInfra.nomeDoItem(dados, p.caracteristica) : p.descricao,
+            c.media_sem_item === null ? `menos de ${dados.minimo}` : decimal.format(c.media_sem_item), ou(c.diferenca, decimal.format(c.diferenca))]));
+    tabela('tabela-perfil', ['Característica', 'Maior, ajustado', 'Menor, ajustado', 'Diferença ajustada (p.p.)', 'Margem', 'Escolas comparáveis',
+        'Maior, sem ajuste', 'Menor, sem ajuste', 'Diferença sem ajuste (p.p.)'],
+        r.perfil.filter(p => !p.suprimido).map(p => [p.tipo === 'item' ? EduInfra.nomeDoItem(dados, p.caracteristica) : p.descricao,
+            ou(p.pct_alto_ajustado, `${decimal.format(p.pct_alto_ajustado)}%`), ou(p.pct_baixo_ajustado, `${decimal.format(p.pct_baixo_ajustado)}%`),
+            ou(p.diferenca_ajustada_pp, decimal.format(p.diferenca_ajustada_pp)), ou(p.margem_ajustada_pp, decimal.format(p.margem_ajustada_pp)),
+            ou(p.pct_escolas_comparaveis, `${decimal.format(p.pct_escolas_comparaveis)}%`),
             `${decimal.format(p.pct_alto)}% de ${inteiro.format(p.n_alto_conhecido)}`, `${decimal.format(p.pct_baixo)}% de ${inteiro.format(p.n_baixo_conhecido)}`, decimal.format(p.diferenca_pp)]));
     porId('desvio').textContent = r.geral.desvio_padrao === null ? '—' : decimal.format(r.geral.desvio_padrao);
 }
@@ -353,12 +388,13 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EduInfra · Infraestrutura e desempenho escolar</title>
+<link rel="icon" type="image/svg+xml" href="__FAVICON__">
 <style>__ESTILOS__</style>
 <script>__PLOTLY__</script>
 </head>
 <body>
 <main class="shell">
-<header class="topo"><div class="marca">Edu<span>Infra</span></div><div class="edicao">Censo Escolar e ENEM __ANO__</div></header>
+<header class="topo"><div class="marca">__LOGO__</div><div class="edicao">Censo Escolar e ENEM __ANO__</div></header>
 <h1>O que as escolas de melhor desempenho no ENEM têm que as outras não têm?</h1>
 <p class="subtitulo">Resposta calculada na camada Gold do projeto, com as escolas do ENEM __ANO__ encontradas no Censo Escolar. As frases abaixo mudam com os filtros.</p>
 <div class="filtros" aria-label="Filtros">
@@ -369,13 +405,15 @@ HTML = r"""<!DOCTYPE html>
 <div class="resposta" aria-live="polite"><h2>Resposta</h2><ol id="conclusoes"></ol></div>
 <div class="kpis"><div class="kpi"><strong id="kpi-censo">—</strong><span>escolas do Censo no recorte</span></div><div class="kpi"><strong id="kpi-enem">—</strong><span>escolas com nota do ENEM</span></div><div class="kpi"><strong id="kpi-media">—</strong><span id="kpi-media-rotulo">Média das escolas</span></div></div>
 <section><h2>O que diferencia as escolas de maior e de menor desempenho</h2>
-<p class="subtitulo">Maior desempenho são os 20% das escolas com nota mais alta na própria rede, na nota escolhida no filtro; menor, os 20% com nota mais baixa. Cada barra mostra quantas delas têm o item. <span id="rotulo-perfil"></span></p>
+<p class="subtitulo">Maior desempenho são os 20% das escolas com nota mais alta na própria rede, na nota escolhida no filtro; menor, os 20% com nota mais baixa. Cada barra mostra quantas delas têm o item, comparando só escolas da mesma rede, do mesmo estado e da mesma localização (urbana ou rural). <span id="rotulo-perfil"></span></p>
+<p class="legenda">* A diferença é menor ou igual à margem de erro.</p>
 <div class="quadro"><div id="grafico-perfil" class="grafico" role="img" aria-label="Percentual de escolas com cada item nas faixas de maior e menor desempenho"></div></div>
 <h3 class="subsecao">Além dos itens</h3>
-<p class="legenda">Localização, os cinco estados que mais diferenciam as duas faixas e escolas com pelo menos metade dos itens pesquisados.</p>
+<p class="legenda">Localização, os cinco estados que mais diferenciam as duas faixas e escolas com pelo menos metade dos itens pesquisados. Nos estados, a comparação é entre escolas da mesma rede e localização; na localização, entre escolas da mesma rede e estado. * A diferença é menor ou igual à margem de erro.</p>
 <div class="quadro"><div id="grafico-contexto" class="grafico" role="img" aria-label="Localização, estado e quantidade de itens nas faixas de maior e menor desempenho"></div></div></section>
 <section><h2>Quanto a nota muda entre escolas com e sem cada item</h2>
-<p class="subtitulo">Diferença entre a média das escolas que têm o item e a das que declararam não ter. <span id="rotulo-comparacao"></span></p>
+<p class="subtitulo">Diferença entre a média das escolas que têm o item e a das que declararam não ter, comparando só escolas da mesma rede, do mesmo estado e da mesma localização. O traço em cada barra é a margem de erro. <span id="rotulo-comparacao"></span></p>
+<p class="legenda">* A diferença é menor ou igual à margem de erro. O item não aparece quando menos de __COBERTURA_MINIMA__% das escolas têm outras parecidas para comparar.</p>
 <div class="quadro"><div id="grafico-comparacao" class="grafico" role="img" aria-label="Diferença de nota entre escolas com e sem cada item"></div></div>
 <p class="aviso">São associações. Escolas com mais infraestrutura costumam atender alunos de maior renda, e o painel não controla o nível socioeconômico (o INSE não entra no cálculo).</p></section>
 <section><h2>Escolas de maior e de menor desempenho</h2>
@@ -390,7 +428,7 @@ HTML = r"""<!DOCTYPE html>
 <section><h2>Cobertura e método</h2>
 <p class="subtitulo">Das __ENEM__ escolas com código no ENEM, __IDENTIFICADAS__ (__COBERTURA__) foram encontradas no Censo. __MASCARADAS__ das que ficaram de fora têm menos de dez participantes, e o INEP mascara o código delas.</p>
 <details><summary>Detalhes para quem é de dados</summary>
-<p>Cada média é a média simples das médias das escolas, sem ponderar pelo número de participantes. Grupos com menos de __MINIMO__ escolas com nota não têm média publicada. A faixa de desempenho é o quintil da nota escolhida dentro da rede; a lista de escolas usa a média geral. Desvio padrão entre as escolas do recorte: <strong id="desvio">—</strong> pontos.</p>
+<p>Cada média é a média simples das médias das escolas, sem ponderar pelo número de participantes. Grupos com menos de __MINIMO__ escolas com nota não têm média publicada. A diferença ajustada é calculada dentro de cada grupo de rede, estado e localização e depois juntada com peso n₁ × n₂ / (n₁ + n₂), em que n₁ e n₂ são as escolas de cada lado. Só entra grupo com pelo menos __MINIMO__ escolas de cada lado, e o valor só é publicado quando esses grupos reúnem pelo menos __COBERTURA_MINIMA__% das escolas. A margem é de 95% e supõe escolas independentes. Os valores sem ajuste estão nas tabelas abaixo só para conferência, porque misturam redes, estados e localizações e podem inverter o resultado (paradoxo de Simpson). A faixa de desempenho é o quintil da nota escolhida dentro da rede; a lista de escolas usa a média geral. Desvio padrão entre as escolas do recorte: <strong id="desvio">—</strong> pontos.</p>
 <p>As tabelas vêm de transformacao/models/marts/gestao e são as mesmas que o ETL reverso e as consultas por SQL leem.</p>
 <div class="tabela" id="tabela-detalhes"></div>
 <p>Tudo o que diferencia as duas faixas, em ordem, com o número de escolas em que a característica é conhecida:</p>
@@ -399,9 +437,11 @@ HTML = r"""<!DOCTYPE html>
 <dt>Rede</dt><dd>Quem mantém a escola: federal, estadual, municipal ou privada. As faixas de desempenho são calculadas dentro de cada rede, para não comparar escola privada com pública.</dd>
 <dt>Situação do item</dt><dd>O que a escola declarou ao Censo Escolar: tem o item, não tem, ou não informou. Quem não informou fica fora das contas, em vez de ser tratado como quem não tem.</dd>
 <dt>Escolas com nota</dt><dd>Escolas cujo código aparece nos microdados do ENEM e foi encontrado no Censo. Escolas com menos de dez participantes têm o código mascarado pelo INEP e ficam de fora.</dd>
+<dt>Escolas parecidas</dt><dd>Escolas da mesma rede, do mesmo estado e da mesma localização, urbana ou rural. Comparar só entre elas evita que a diferença entre redes ou estados pareça efeito do item. Renda das famílias e tamanho da escola não entram nessa comparação.</dd>
+<dt>Margem de erro</dt><dd>Quanto a diferença pode variar só pelo número de escolas comparadas e pelo quanto elas diferem entre si. Quando a diferença não passa da margem, o painel não a destaca.</dd>
 <dt>Maior e menor desempenho</dt><dd>Os 20% de escolas com a nota mais alta e os 20% com a nota mais baixa da própria rede.</dd>
 </dl></section>
-<footer class="rodape">EduInfra AI · gerado em __GERADO__ a partir da Gold</footer>
+<footer class="rodape">__SIMBOLO__EduInfra AI · gerado em __GERADO__ a partir da Gold</footer>
 </main>
 <script type="application/json" id="dados-painel">__DADOS__</script>
 <script id="painel-calculos">__CALCULOS__</script>
@@ -414,7 +454,6 @@ def milhar(valor):
 
 
 def renderizar_html(dados):
-    # Impede que nomes vindos das fontes encerrem o bloco JSON ou criem marcação.
     serializado = json.dumps(dados, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     serializado = serializado.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     cobertura = dados["cobertura"]
@@ -424,10 +463,12 @@ def renderizar_html(dados):
         "__ENEM__": milhar(cobertura["n_codigos_enem"]), "__IDENTIFICADAS__": milhar(cobertura["n_identificadas_no_censo"]),
         "__COBERTURA__": f"{cobertura['pct_identificadas']:.1f}%".replace(".", ","),
         "__MASCARADAS__": milhar(cobertura["n_sem_juncao_poucos_participantes"]), "__MINIMO__": str(dados["minimo"]),
+        "__COBERTURA_MINIMA__": str(COBERTURA_MINIMA_PCT),
         "__GERADO__": datetime.fromisoformat(dados["gerado_em"]).strftime("%d/%m/%Y"),
+        "__LOGO__": logo("horizontal"), "__SIMBOLO__": logo("simbolo"),
+        "__FAVICON__": "data:image/svg+xml;base64," + base64.b64encode(logo("icone").encode("utf-8")).decode("ascii"),
         "__DADOS__": serializado, "__CALCULOS__": CALCULOS, "__INTERFACE__": INTERFACE,
     }
-    # Substituição em uma passada: texto das fontes não vira um novo marcador.
     return re.sub("|".join(map(re.escape, substituicoes)), lambda m: substituicoes[m.group()], HTML)
 
 
