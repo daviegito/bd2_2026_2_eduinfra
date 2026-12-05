@@ -19,6 +19,7 @@ on:
       - "transformacao/**"
       - "tests/consumo/test_painel.py"
       - "src/eduinfra/gold/auditoria.py"
+      - "tests/consumo/test_consumo_duplo.py"
       - "tests/gold/test_catalogo_gold.py"
       - "scripts/verificar_caminhos.py"
       - "pyproject.toml"
@@ -61,6 +62,7 @@ on:
       - "transformacao/**"
       - "tests/consumo/test_painel.py"
       - "src/eduinfra/gold/auditoria.py"
+      - "tests/consumo/test_consumo_duplo.py"
       - "tests/gold/test_catalogo_gold.py"
       - "scripts/verificar_caminhos.py"
       - "pyproject.toml"
@@ -214,6 +216,13 @@ jobs:
       - name: Validar anonimização no PostgreSQL (integração)
         run: |
           docker compose --profile admin run --no-deps --rm --entrypoint uv migracao run --locked --group dev pytest tests/origem/test_anonimizacao_integracao.py -q -m integracao
+      - name: Publicar as métricas e conferir o consumo duplo (painel x camada semântica)
+        run: |
+          docker compose run --no-deps --rm carga publicar-metricas
+          # Monta a metricas/ do checkout para o teste ler exatamente os arquivos do PR (o Dockerfile também copia metricas/).
+          docker compose run --no-deps --rm -v "$PWD/metricas:/app/metricas:ro" \
+            -e CONSUMO_DUPLO_DSN="postgresql://eduinfra_painel:${EDUINFRA_SENHA_PAINEL}@banco:5432/${POSTGRES_DB}" \
+            --entrypoint uv carga run --locked --group dev pytest tests/consumo/test_consumo_duplo.py -q -rs
       - name: Gerar o painel real
         run: |
           docker compose --profile analitico run --no-deps --rm -v "$PWD/docs:/app/docs" painel
@@ -222,6 +231,9 @@ jobs:
           grep -Fq 'id="dados-painel"' docs/painel.html
           grep -Fq 'id="painel-calculos"' docs/painel.html
           grep -Fq 'id="grafico-perfil"' docs/painel.html
+          grep -Fq 'id="versoes-metricas"' docs/painel.html
+          # Sem o catálogo o painel escreve "catálogo indisponível"; exige as versões de verdade no rodapé.
+          grep -Eq 'id="versoes-metricas">Métricas: [^<]*media_enem_escolas v[0-9]' docs/painel.html
       - name: Exportar o catálogo do dbt para o site
         run: |
           # O transformacao grava o catálogo em /dados/dbt; o static_index.html já traz manifesto e catálogo.

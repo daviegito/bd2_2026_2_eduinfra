@@ -14,7 +14,7 @@ DEPENDENCIAS_PERMITIDAS = {
     "ingestao": {"nucleo", "lake", "origem"},
     "cdc": {"nucleo"},
     "gold": {"nucleo", "origem"},
-    "consumo": {"nucleo"},
+    "consumo": {"nucleo", "semantica"},
     "seguranca": {"nucleo"},
     "experimentos": {"nucleo", "lake", "origem", "ingestao", "cdc", "gold"},
     "semantica": {"nucleo"},
