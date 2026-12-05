@@ -171,7 +171,8 @@ const EduInfra = (() => {
     function conclusoes(dados, filtro, limite = 2) {
         const r = recorte(dados, filtro);
         const lista = [];
-        const claras = r.perfil.filter(p => p.diferenca_clara);
+        // O perfil das faixas é nacional: com um estado no filtro, as frases dele seriam de outro recorte.
+        const claras = r.uf === 'BR' ? r.perfil.filter(p => p.diferenca_clara) : [];
         const itens = claras.filter(p => p.tipo === 'item' && p.diferenca_ajustada_pp > 0);
         if (itens.length) lista.push({
             rotulo: 'Onde olhar primeiro',
@@ -436,7 +437,7 @@ HTML = r"""<!DOCTYPE html>
 <section><h2>Termos usados</h2><dl>
 <dt>Rede</dt><dd>Quem mantém a escola: federal, estadual, municipal ou privada. As faixas de desempenho são calculadas dentro de cada rede, para não comparar escola privada com pública.</dd>
 <dt>Situação do item</dt><dd>O que a escola declarou ao Censo Escolar: tem o item, não tem, ou não informou. Quem não informou fica fora das contas, em vez de ser tratado como quem não tem.</dd>
-<dt>Escolas com nota</dt><dd>Escolas cujo código aparece nos microdados do ENEM e foi encontrado no Censo. Escolas com menos de dez participantes têm o código mascarado pelo INEP e ficam de fora.</dd>
+<dt>Escolas com nota</dt><dd>Escolas cujo código aparece nos microdados do ENEM e foi encontrado no Censo. Escolas com menos de dez participantes têm o código mascarado pelo INEP e ficam de fora. Algumas escolas encontradas no Censo não têm média geral calculada; por isso o número de escolas com nota pode ser menor que o de escolas encontradas.</dd>
 <dt>Escolas parecidas</dt><dd>Escolas da mesma rede, do mesmo estado e da mesma localização, urbana ou rural. Comparar só entre elas evita que a diferença entre redes ou estados pareça efeito do item. Renda das famílias e tamanho da escola não entram nessa comparação.</dd>
 <dt>Margem de erro</dt><dd>Quanto a diferença pode variar só pelo número de escolas comparadas e pelo quanto elas diferem entre si. Quando a diferença não passa da margem, o painel não a destaca.</dd>
 <dt>Maior e menor desempenho</dt><dd>Os 20% de escolas com a nota mais alta e os 20% com a nota mais baixa da própria rede.</dd>
