@@ -229,20 +229,6 @@ jobs:
             -c 'mkdir -p /app/docs/dbt && cp /dados/dbt/static_index.html /app/docs/dbt/index.html'
           test -s docs/dbt/index.html
           grep -Fq 'painel_analitico' docs/dbt/index.html
-      - name: Conferir o painel com consultas diretas ao gold (#100)
-        # Temporário: gera a evidência da #100 e não reprova o CI se uma consulta falhar.
-        continue-on-error: true
-        run: |
-          mkdir -p .cache/conferencia
-          docker compose exec -T banco sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
-            < docs/evidencias/issue-100/consultas-conferencia.sql 2>&1 | tee .cache/conferencia/saida-consultas.txt
-      - name: Guardar a saída da conferência (#100)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: conferencia-100
-          path: .cache/conferencia/saida-consultas.txt
-          if-no-files-found: ignore
       - name: Guardar os tempos de preparo das fontes
         if: always()
         uses: actions/upload-artifact@v4
