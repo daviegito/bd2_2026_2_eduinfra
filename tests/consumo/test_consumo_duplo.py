@@ -26,6 +26,13 @@ AREAS = ("media_geral", "media_mt")
 UFS_DA_MEDIA = ("BR", "DF", "SP", "AC")
 UFS_DA_DIFERENCA = ("BR", "DF", "SP")
 ITENS_DA_DIFERENCA = 3
+# Metade das comparações com dado, no mínimo, para o teste com banco valer: um recorte suprimido dos dois
+# lados "coincide" sem provar nada, então só conta quando algum lado traz número.
+MINIMO_MEDIAS_COM_DADOS = 15
+MINIMO_DIFERENCAS_COM_DADOS = 6
+# Métricas que o consumidor SQL precisa exercitar, no mínimo. Uma métrica nova no catálogo não derruba o teste.
+METRICAS_DO_CONSUMIDOR = {"media_enem_escolas", "diferenca_media_com_sem_item",
+                          "pct_escolas_por_situacao_do_item", "cobertura_enem_censo"}
 CONSUMIDOR_SQL = Path(__file__).resolve().parents[2] / "metricas" / "consumidores" / "consumidor_analista.sql"
 CAMPOS_COBERTURA = (
     ("n_codigos_enem", "escolas_enem"),
@@ -110,31 +117,34 @@ def filtros_do_recorte(ano, uf, rede, area):
 def comparar_medias(dados, ano, consultar):
     linhas = {(r["uf"], r["rede"], r["area"]): r for r in dados["recortes"]}
     ufs = [uf for uf in UFS_DA_MEDIA if uf == "BR" or uf in dados["ufs"]]
-    erros, comparados = [], 0
+    erros, comparados, com_dados = [], 0, 0
     for uf in ufs:
         for rede in ("todas", *REDES):
             for area in AREAS:
                 semantico = consultar("media_enem_escolas", filtros_do_recorte(ano, uf, rede, area))
-                erros += divergencias_da_media(f"média {uf}/{rede}/{area}", linhas.get((uf, rede, area)), semantico)
+                linha = linhas.get((uf, rede, area))
+                erros += divergencias_da_media(f"média {uf}/{rede}/{area}", linha, semantico)
                 comparados += 1
-    return erros, comparados
+                com_dados += bool(semantico) or (linha is not None and linha["media"] is not None)
+    return erros, comparados, com_dados
 
 
 def comparar_diferencas(dados, ano, consultar):
     linhas = {(c["uf"], c["rede"], c["item_codigo"], c["area"]): c for c in dados["comparacoes"]}
     ufs = [uf for uf in UFS_DA_DIFERENCA if uf == "BR" or uf in dados["ufs"]]
     itens = [item[0] for item in dados["itens"]][:ITENS_DA_DIFERENCA]
-    erros, comparados = [], 0
+    erros, comparados, com_dados = [], 0, 0
     for uf in ufs:
         for item in itens:
             for area in AREAS:
                 filtros = {"ano": ano, "item": item, "area": area} | ({} if uf == "BR" else {"uf": uf})
                 por_rede = {linha["rede"]: linha for linha in consultar("diferenca_media_com_sem_item", filtros)}
                 for rede in REDES:
-                    erros += divergencias_da_diferenca(f"diferença {uf}/{rede}/{item}/{area}",
-                                                       linhas.get((uf, rede, item, area)), por_rede.get(rede))
+                    linha, da_rede = linhas.get((uf, rede, item, area)), por_rede.get(rede)
+                    erros += divergencias_da_diferenca(f"diferença {uf}/{rede}/{item}/{area}", linha, da_rede)
                     comparados += 1
-    return erros, comparados
+                    com_dados += da_rede is not None or (linha is not None and linha["diferenca"] is not None)
+    return erros, comparados, com_dados
 
 
 def instrucoes_do_consumidor_sql():
@@ -188,23 +198,37 @@ def espelho(dados, minimo=10):
 
 def test_painel_e_camada_semantica_com_a_mesma_definicao_nao_divergem():
     dados = dados_de_exemplo()
-    assert comparar_medias(dados, 2024, espelho(dados)) == ([], 2 * 5 * 2)  # BR e DF x 5 redes x 2 áreas
-    erros, comparados = comparar_diferencas(dados, 2024, espelho(dados))
-    assert erros == [] and comparados == 2 * 1 * 2 * 4  # BR e DF x 1 item x 2 áreas x 4 redes
+    # BR e DF x 5 redes x 2 áreas; só o BR/todas/media_geral traz número (o DF/estadual é suprimido dos dois lados)
+    assert comparar_medias(dados, 2024, espelho(dados)) == ([], 2 * 5 * 2, 1)
+    erros, comparados, com_dados = comparar_diferencas(dados, 2024, espelho(dados))
+    # BR e DF x 1 item x 2 áreas x 4 redes; só o BR/estadual/biblioteca/media_geral tem diferença
+    assert erros == [] and comparados == 2 * 1 * 2 * 4 and com_dados == 1
+
+
+def test_comparacao_sem_nenhum_dado_nao_conta_como_comparada():
+    # Painel e camada semântica vazios: nada diverge, mas também nada foi provado.
+    vazio = {"ufs": ["DF"], "itens": [["biblioteca", "Biblioteca", "x"]], "recortes": [], "comparacoes": []}
+    sem_resposta = lambda nome, filtros: []
+    erros, comparados, com_dados = comparar_medias(vazio, 2024, sem_resposta)
+    assert erros == [] and comparados == 2 * 5 * 2 and com_dados == 0
+    assert com_dados < MINIMO_MEDIAS_COM_DADOS
+    erros, comparados, com_dados = comparar_diferencas(vazio, 2024, sem_resposta)
+    assert erros == [] and comparados > 0 and com_dados == 0
+    assert com_dados < MINIMO_DIFERENCAS_COM_DADOS
 
 
 def test_minimo_alterado_so_na_camada_semantica_e_detectado():
     dados = dados_de_exemplo()
-    erros, _ = comparar_medias(dados, 2024, espelho(dados, minimo=5))
+    erros, *_ = comparar_medias(dados, 2024, espelho(dados, minimo=5))
     assert any("DF/estadual/media_geral" in e and "o painel suprime" in e for e in erros)
-    erros, _ = comparar_diferencas(dados, 2024, espelho(dados, minimo=12))
+    erros, *_ = comparar_diferencas(dados, 2024, espelho(dados, minimo=12))
     assert any("BR/estadual/biblioteca" in e and "a camada semântica suprime" in e for e in erros)
 
 
 def test_minimo_alterado_so_no_painel_e_detectado():
     dados = dados_de_exemplo()
     dados["recortes"][1] |= {"n_escolas_com_nota": 8, "media": 505.0, "desvio_padrao": 4.0}
-    erros, _ = comparar_medias(dados, 2024, espelho(dados))
+    erros, *_ = comparar_medias(dados, 2024, espelho(dados))
     assert any("DF/estadual/media_geral" in e and "o painel mostra média" in e for e in erros)
 
 
@@ -213,7 +237,7 @@ def test_formula_alterada_so_em_um_lado_e_detectada():
     consultar = espelho(dados)
     def formula_alterada(nome, filtros):
         return [dict(linha, media=linha["media"] + 3.0) for linha in consultar(nome, filtros)] if nome == "media_enem_escolas" else consultar(nome, filtros)
-    erros, _ = comparar_medias(dados, 2024, formula_alterada)
+    erros, *_ = comparar_medias(dados, 2024, formula_alterada)
     assert any("BR/todas/media_geral" in e and "média 510.5" in e for e in erros)
 
 
@@ -226,7 +250,7 @@ def test_medias_com_e_sem_item_divergentes_com_a_mesma_diferenca_sao_detectadas(
             return linhas
         # Mesmas contagens e mesma diferença (100), mas as duas médias 100 pontos acima do painel.
         return [dict(l, media_com=l["media_com"] + 100.0, media_sem=l["media_sem"] + 100.0) if l["diferenca"] else l for l in linhas]
-    erros, _ = comparar_diferencas(dados, 2024, medias_deslocadas)
+    erros, *_ = comparar_diferencas(dados, 2024, medias_deslocadas)
     assert any("BR/estadual/biblioteca" in e and "media_com 552.5" in e for e in erros)
     assert any("BR/estadual/biblioteca" in e and "media_sem 452.5" in e for e in erros)
     assert not any("diferença 100.0" in e for e in erros)
@@ -250,7 +274,10 @@ def test_consumidor_sql_so_chama_a_interface_publicada_de_cada_metrica_ativa():
     instrucoes = instrucoes_do_consumidor_sql()
     assert instrucoes and all(re.match(r"select\b", i, re.I) for i in instrucoes)
     assert not any(re.search(r"base_analise|base_cobertura|validar_filtros|gold\.", i) for i in instrucoes)
-    assert {nome for i in instrucoes for nome in re.findall(r"metricas\.(\w+)\(", i)} == set(semantica.carregar_definicoes())
+    chamadas = {nome for i in instrucoes for nome in re.findall(r"metricas\.(\w+)\(", i)}
+    # Só funções publicadas; as quatro métricas de hoje são o mínimo, mas uma métrica nova não obriga a editar o arquivo.
+    assert chamadas <= set(semantica.carregar_definicoes())
+    assert METRICAS_DO_CONSUMIDOR <= chamadas
 
 
 # --- Com banco: Gold construída e métricas publicadas (CI: depois de publicar-metricas) -------
@@ -273,18 +300,20 @@ def consulta_semantica(dsn):
 @pytest.mark.integracao
 def test_media_do_painel_e_da_camada_semantica_coincidem(real):
     dsn, ano, dados = real
-    erros, comparados = comparar_medias(dados, ano, consulta_semantica(dsn))
+    erros, comparados, com_dados = comparar_medias(dados, ano, consulta_semantica(dsn))
     assert not erros, "\n".join(erros)
     assert comparados >= 20
+    assert com_dados >= MINIMO_MEDIAS_COM_DADOS, f"só {com_dados} de {comparados} recortes têm média em algum lado"
     assert next(r for r in dados["recortes"] if (r["uf"], r["rede"], r["area"]) == ("BR", "todas", "media_geral"))["media"] is not None
 
 
 @pytest.mark.integracao
 def test_diferenca_do_painel_e_da_camada_semantica_coincidem(real):
     dsn, ano, dados = real
-    erros, comparados = comparar_diferencas(dados, ano, consulta_semantica(dsn))
+    erros, comparados, com_dados = comparar_diferencas(dados, ano, consulta_semantica(dsn))
     assert not erros, "\n".join(erros)
     assert comparados >= 12
+    assert com_dados >= MINIMO_DIFERENCAS_COM_DADOS, f"só {com_dados} de {comparados} diferenças existem em algum lado"
 
 
 @pytest.mark.integracao
@@ -304,16 +333,20 @@ def test_versoes_do_rodape_sao_as_publicadas_no_banco(real):
 
 @pytest.mark.integracao
 def test_consumidor_sql_devolve_o_mesmo_que_a_interface_python(real):
-    dsn, _, _ = real
-    comparadas = 0
+    dsn, ano, _ = real
+    comparadas = set()
     with psycopg.connect(dsn) as conexao:
         for instrucao in instrucoes_do_consumidor_sql():
+            assert re.match(r"select\b", instrucao, re.I), f"o consumidor só pode consultar: {instrucao[:60]}"
             achado = re.search(r"metricas\.(\w+)\('(\{.*?\})'::jsonb\)", instrucao, re.S)
             if not achado:
                 conexao.execute(instrucao)
                 continue
             nome, filtros = achado.group(1), json.loads(achado.group(2))
+            assert filtros["ano"] == ano, f"{nome}: o arquivo usa o ano {filtros['ano']} e o teste, {ano} (ANO_ENEM)"
             via_sql = conexao.execute(instrucao).fetchone()[1]
+            # Igualdade vazia == vazia não prova nada: as chamadas do arquivo precisam devolver linhas.
+            assert via_sql, f"{nome}: a chamada do consumidor SQL voltou vazia"
             assert via_sql == semantica.consultar(dsn, nome, filtros)["dados"], nome
-            comparadas += 1
-    assert comparadas == len(semantica.carregar_definicoes())
+            comparadas.add(nome)
+    assert comparadas >= METRICAS_DO_CONSUMIDOR

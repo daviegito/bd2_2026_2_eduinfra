@@ -196,7 +196,8 @@ catálogo. `tests/consumo/test_consumo_duplo.py` compara, no mesmo banco:
 - **cobertura** (`cobertura_enem_censo`): a linha inteira;
 - **versões** do rodapé com `metricas.definicoes`;
 - **consumidor SQL**: as quatro chamadas do arquivo (ano 2024, DF e item `biblioteca`) com o resultado
-  da interface Python.
+  da interface Python. Cada chamada tem de devolver linhas: vazio dos dois lados não conta. O teste
+  falha se `ANO_ENEM` não for o ano escrito no arquivo.
 
 A amostra está nas constantes `UFS_DA_MEDIA`, `UFS_DA_DIFERENCA` e `ITENS_DA_DIFERENCA` do teste. Uma divergência
 fora dela passa no CI: das 27 UFs, 24 ficam de fora da comparação de médias (a amostra tem DF, SP e AC; o BR é o agregado nacional, não uma UF) e 25 da comparação de diferenças (DF e SP); também ficam de fora os outros 14 itens, as áreas de ciências da natureza, ciências humanas,
@@ -207,8 +208,15 @@ exercitada pelo consumidor SQL.
 A Gold guarda médias com uma casa decimal e a camada semântica não arredonda, então
 a média tem tolerância de 0,0501 ponto (0,1002 na diferença, que sai de duas médias já arredondadas).
 Contagens e supressão têm de coincidir exatamente: um lado mostrar a média e o outro
-suprimir é divergência. Os testes sem banco provam que o mínimo ou a fórmula alterados
+suprimir é divergência. Quando os dois lados suprimem o mesmo recorte, o teste não compara as contagens
+internas (nenhum dos dois as mostra); esses recortes entram no total comparado, mas não no mínimo de
+comparações com dado que o teste exige (15 nas médias e 6 nas diferenças), então um banco sem números
+reprova em vez de passar vazio. Os testes sem banco provam que o mínimo ou a fórmula alterados
 em um só lado são detectados.
+
+O rodapé do painel lê as versões do catálogo em `metricas/definicoes`, não do banco; por isso o teste de
+versões exige `publicar-metricas` antes (o CI faz nessa ordem). Se o catálogo mudar e a publicação não rodar, o
+teste aponta a diferença.
 
 ```bash
 docker compose run --rm carga publicar-metricas
