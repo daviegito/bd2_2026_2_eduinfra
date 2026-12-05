@@ -225,10 +225,32 @@ def test_recorte_com_estado_nao_mostra_as_frases_do_perfil_nacional(ambiente):
 
 def test_estado_sem_comparacao_clara_diz_que_nao_ha_conclusao_em_vez_de_frase_nacional(ambiente):
     conexao, _ = ambiente
+    conexao.execute("insert into pg.gold.desempenho_por_recorte values (2024, 'RR', 'federal', 'media_geral', 4, 4, null, null)")
     dados = painel.ler_dados(conexao, 2024)
-    conclusoes = executar_js("conclusoes", dados, {"uf": "DF"})
+    conclusoes = executar_js("conclusoes", dados, {"uf": "RR", "rede": "federal"})
     assert len(conclusoes) == 1 and "não permite uma conclusão" in conclusoes[0]["texto"]
     assert "No Brasil" not in conclusoes[0]["texto"]
+    # Com UF ativa, escolher todas as redes não leva ao resultado nacional: só o Brasil leva.
+    assert conclusoes[0]["ressalva"] == "Escolha Brasil para ver o resultado nacional."
+
+
+def test_brasil_sem_comparacao_clara_mantem_a_ressalva_de_escolher_todas_as_redes(ambiente):
+    conexao, _ = ambiente
+    dados = painel.ler_dados(conexao, 2024)
+    conclusoes = executar_js("conclusoes", dados, {"uf": "BR", "rede": "federal"})
+    assert len(conclusoes) == 1 and "não permite uma conclusão" in conclusoes[0]["texto"]
+    assert conclusoes[0]["ressalva"] == "Escolha Brasil ou todas as redes para ver o resultado nacional."
+
+
+def test_rede_sem_estado_continua_com_as_frases_do_perfil_nacional(ambiente):
+    conexao, _ = ambiente
+    conexao.execute("update pg.gold.perfil_alto_baixo_desempenho set rede = 'estadual' where rede = 'todas' and area = 'media_geral'")
+    dados = painel.ler_dados(conexao, 2024)
+    conclusoes = executar_js("conclusoes", dados, {"rede": "estadual"})
+    assert conclusoes[0]["rotulo"] == "Onde olhar primeiro"
+    assert len(conclusoes) > 1
+    assert all(c["texto"].startswith("No Brasil, na rede estadual") for c in conclusoes)
+    assert not any("não permite uma conclusão" in c["texto"] for c in conclusoes)
 
 
 def test_brasil_continua_com_as_frases_do_perfil_nacional(ambiente):

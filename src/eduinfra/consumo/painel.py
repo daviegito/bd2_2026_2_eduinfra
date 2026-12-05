@@ -206,7 +206,7 @@ const EduInfra = (() => {
         }
         if (!lista.length) lista.push({
             texto: `Este recorte não permite uma conclusão. Faltam escolas parecidas para comparar, porque cada lado precisa de pelo menos ${dados.minimo} escolas, ou a diferença cabe na margem de erro.`,
-            ressalva: 'Escolha Brasil ou todas as redes para ver o resultado nacional.'
+            ressalva: r.uf === 'BR' ? 'Escolha Brasil ou todas as redes para ver o resultado nacional.' : 'Escolha Brasil para ver o resultado nacional.'
         });
         return lista;
     }
