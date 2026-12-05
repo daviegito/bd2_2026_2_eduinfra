@@ -174,3 +174,62 @@ sintética, separadamente da carga nacional. Executa testes de semântica, publi
 CLI, catálogo e orquestração; o job falha se houver teste ignorado. O teste conjunto
 usa a migração do #110 em commit fixado, que precisa ser atualizado e revalidado
 quando o contrato de acesso mudar. Veja a [bancada](evidencias/issue-83/README.md).
+
+## Consumo duplo: painel e consulta do analista
+
+Dois consumidores leem a mesma métrica por caminhos independentes, e um teste compara
+os dois.
+
+| Consumidor | De onde vem o número |
+| --- | --- |
+| Painel (`src/eduinfra/consumo/painel.py`) | tabelas prontas da Gold, em `transformacao/models/marts/gestao` |
+| Consulta do analista (`metricas/consumidores/consumidor_analista.sql`) | funções publicadas em `metricas`, sem ler as views-base nem repetir fórmula |
+
+O rodapé do painel (`id="versoes-metricas"`) lista a versão de cada métrica ativa do
+catálogo. `tests/consumo/test_consumo_duplo.py` compara, no mesmo banco:
+
+- **média, desvio e escolas com nota** (`media_enem_escolas`): BR, DF, SP e AC (as que existirem no painel)
+  × todas as redes e as quatro redes × `media_geral` e `media_mt`, até 40 recortes;
+- **diferença com e sem item** (`diferenca_media_com_sem_item`): BR, DF e SP × os três primeiros itens do
+  catálogo do painel (hoje `internet`, `almoxarifado` e `banheiro_pne`) × `media_geral` e `media_mt` × as
+  quatro redes, 72 comparações. A rede `todas` não entra, porque a métrica compara dentro de cada rede;
+- **cobertura** (`cobertura_enem_censo`): a linha inteira;
+- **versões** do rodapé com `metricas.definicoes`;
+- **consumidor SQL**: as quatro chamadas do arquivo (ano 2024, DF e item `biblioteca`) com o resultado
+  da interface Python. Cada chamada tem de devolver linhas: vazio dos dois lados não conta. O teste
+  falha se `ANO_ENEM` não for o ano escrito no arquivo.
+
+A amostra está nas constantes `UFS_DA_MEDIA`, `UFS_DA_DIFERENCA` e `ITENS_DA_DIFERENCA` do teste. Uma divergência
+fora dela passa no CI: das 27 UFs, 24 ficam de fora da comparação de médias (a amostra tem DF, SP e AC; o BR é o agregado nacional, não uma UF) e 25 da comparação de diferenças (DF e SP); também ficam de fora os outros 14 itens, as áreas de ciências da natureza, ciências humanas,
+linguagens e redação, e os filtros de município e localização não são comparados. A métrica
+`pct_escolas_por_situacao_do_item` também não é comparada com o painel (a tabela `infra_por_uf`) e só é
+exercitada pelo consumidor SQL.
+
+A Gold guarda médias com uma casa decimal e a camada semântica não arredonda, então
+a média tem tolerância de 0,0501 ponto (0,1002 na diferença, que sai de duas médias já arredondadas).
+Contagens e supressão têm de coincidir exatamente: um lado mostrar a média e o outro
+suprimir é divergência. Quando os dois lados suprimem o mesmo recorte, o teste não compara as contagens
+internas (nenhum dos dois as mostra); esses recortes entram no total comparado, mas não no mínimo de
+comparações com dado que o teste exige (15 nas médias e 6 nas diferenças), então um banco sem números
+reprova em vez de passar vazio. Os testes sem banco provam que o mínimo ou a fórmula alterados
+em um só lado são detectados.
+
+O rodapé do painel lê as versões do catálogo em `metricas/definicoes`, não do banco; por isso o teste de
+versões exige `publicar-metricas` antes (o CI faz nessa ordem). Se o catálogo mudar e a publicação não rodar, o
+teste aponta a diferença.
+
+```bash
+docker compose run --rm carga publicar-metricas
+docker compose run --rm --no-deps -v "${PWD}/metricas:/app/metricas:ro" \
+  -e CONSUMO_DUPLO_DSN="postgresql://eduinfra_painel:senha_local_painel@banco:5432/eduinfra" \
+  --entrypoint uv carga run --locked --group dev pytest tests/consumo/test_consumo_duplo.py -q -rs
+```
+
+Para ver o teste falhar, mude `supressao.minimo` de `media_enem_escolas` para 12,
+rode `publicar-metricas` e repita o comando: a camada semântica passa a suprimir
+grupos com 10 e 11 escolas que a Gold ainda publica. Desfaça a mudança depois.
+
+Limites desta etapa. Os números do painel continuam vindo das tabelas da Gold: o teste
+garante que coincidem com a camada semântica na amostra acima, mas o painel ainda não os lê
+dela (#94). O ETL reverso (#85) não existe, então não entra na comparação.
+`prioridade_vistoria` segue em rascunho e fora do consumo.
