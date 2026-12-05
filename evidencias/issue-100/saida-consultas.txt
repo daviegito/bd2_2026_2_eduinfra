@@ -1,0 +1,205 @@
+== 0a. Colunas de gold.dim_escola
+     column_name      | data_type 
+----------------------+-----------
+ co_entidade          | integer
+ no_entidade          | text
+ co_municipio         | integer
+ tp_dependencia       | smallint
+ rede                 | text
+ localizacao          | text
+ ano_censo_referencia | smallint
+(7 rows)
+
+== 0b. Colunas de gold.dim_escola_infraestrutura
+    column_name     |        data_type         
+--------------------+--------------------------
+ escola_infra_sk    | bigint
+ co_entidade        | integer
+ valid_from         | timestamp with time zone
+ valid_to           | timestamp with time zone
+ is_current         | boolean
+ vistoria_origem_id | bigint
+ n_itens_conhecidos | bigint
+ n_existentes       | bigint
+ n_inexistentes     | bigint
+ n_em_obra          | bigint
+ n_inutilizaveis    | bigint
+ itens              | jsonb
+ quantidades        | jsonb
+(13 rows)
+
+== 0c. Tabelas do schema gold
+          table_name          
+------------------------------
+ cobertura_enem
+ comparacao_com_sem_item
+ desempenho_por_item
+ desempenho_por_recorte
+ dim_escola
+ dim_escola_infraestrutura
+ dim_item
+ dim_municipio
+ escola_desempenho_infra
+ fato_desempenho_escola_ano
+ fato_infra_escola_ano
+ fato_vistoria_item
+ infra_por_uf
+ int_desempenho_escola
+ int_desempenho_escola_item
+ int_faixa_por_area
+ int_item_por_estrato
+ int_mudanca_item
+ int_perfil_por_estrato
+ perfil_alto_baixo_desempenho
+ stg_censo_escola
+ stg_censo_municipio
+ stg_enem_escola_ano
+ stg_eventos_vistoria
+ stg_item_infraestrutura
+(25 rows)
+
+== 1. Cobertura (critério de aceite 2). Painel: 29400 | 25179 | 4221 | 4221 | 85.6
+ n_codigos_enem | n_identificadas_no_censo | n_sem_juncao | n_sem_juncao_poucos_participantes | pct_identificadas 
+----------------+--------------------------+--------------+-----------------------------------+-------------------
+          29400 |                    25179 |         4221 |                              4221 |              85.6
+(1 row)
+
+== 2a. Universo do Censo (gold.dim_escola), Brasil todas as redes. Painel: Censo 181065
+ n_censo_dim_escola 
+--------------------
+             181065
+(1 row)
+
+   Notas, média e desvio (escola_desempenho_infra e a tabela do recorte). Painel: com nota 25151 | média 528.7 | desvio 60.5
+ n_identificadas | n_com_nota | media | desvio 
+-----------------+------------+-------+--------
+           25179 |      25151 | 528.7 |   60.5
+(1 row)
+
+ n_escolas | n_escolas_com_nota | media | desvio_padrao 
+-----------+--------------------+-------+---------------
+     25179 |              25151 | 528.7 |          60.5
+(1 row)
+
+== 2b. DF, todas as redes. Painel: Censo 1325 | com nota 241 | média 561.4 | desvio 61.3
+ n_censo_dim_escola 
+--------------------
+               1325
+(1 row)
+
+ n_identificadas | n_com_nota | media | desvio 
+-----------------+------------+-------+--------
+             241 |        241 | 561.4 |   61.3
+(1 row)
+
+ n_escolas | n_escolas_com_nota | media | desvio_padrao 
+-----------+--------------------+-------+---------------
+       241 |                241 | 561.4 |          61.3
+(1 row)
+
+== 2c. Brasil, rede estadual. Painel: Censo 29558 | com nota 17706 | média 499.1 | desvio 36.5
+ n_censo_dim_escola 
+--------------------
+              29558
+(1 row)
+
+ n_identificadas | n_com_nota | media | desvio 
+-----------------+------------+-------+--------
+           17734 |      17706 | 499.1 |   36.5
+(1 row)
+
+ n_escolas | n_escolas_com_nota | media | desvio_padrao 
+-----------+--------------------+-------+---------------
+     17734 |              17706 | 499.1 |          36.5
+(1 row)
+
+== 3. Perfil nacional, 3 primeiros itens. Painel: esgoto 84.7/54.6, lab_ciencias 66.2/42.6, refeitorio 68.2/46.8
+ caracteristica | n_alto | n_alto_conhecido | pct_alto | n_baixo | n_baixo_conhecido | pct_baixo | diferenca_pp 
+----------------+--------+------------------+----------+---------+-------------------+-----------+--------------
+ lab_ciencias   |   5029 |             5029 |     66.2 |    5033 |              5033 |      42.6 |         23.6
+ refeitorio     |   5029 |             5029 |     68.2 |    5033 |              5033 |      46.8 |         21.4
+ almoxarifado   |   5029 |             5029 |     72.7 |    5033 |              5033 |      58.2 |         14.5
+(3 rows)
+
+ faixa_desempenho |  n   | conhecido_esgoto | pct_esgoto | pct_lab_ciencias | pct_refeitorio 
+------------------+------+------------------+------------+------------------+----------------
+ alto             | 5029 |             5029 |       84.7 |             66.2 |           68.2
+ baixo            | 5033 |             5033 |       54.6 |             42.6 |           46.8
+(2 rows)
+
+== 4a. Supressão. Painel: 756 linhas, 96 com média nula e 1 a 9 escolas, 0 sem nota nas linhas existentes
+ linhas | suprimidos | sem_nota | erro_nula_com_10_ou_mais | erro_media_com_menos_de_10 
+--------+------------+----------+--------------------------+----------------------------
+    756 |         96 |        0 |                        0 |                          0
+(1 row)
+
+== 4b. Comparações. Painel: 12852 linhas, 6054 sem diferença
+ linhas | sem_diferenca 
+--------+---------------
+  12852 |          6054
+(1 row)
+
+== 5. nao_informado. Painel: 0 escolas sem informação no perfil e nenhuma linha nao_informado em infra
+ itens_com_desconhecido 
+------------------------
+                      0
+(1 row)
+
+  situacao   | count 
+-------------+-------
+ existente   |  2347
+ inexistente |  2148
+(2 rows)
+
+== 6. Total do KPI "escolas do Censo" por item em infra_por_uf (BR/todas). Painel: 181065 nos 17 itens
+      item_codigo      | total  
+-----------------------+--------
+ acessibilidade_rampas | 181065
+ agua_potavel          | 181065
+ almoxarifado          | 181065
+ banheiro_pne          | 181065
+ biblioteca            | 181065
+ cozinha               | 181065
+ energia_rede_publica  | 181065
+ esgoto_rede_publica   | 181065
+ internet              | 181065
+ internet_alunos       | 181065
+ lab_ciencias          | 181065
+ lab_informatica       | 181065
+ parque_infantil       | 181065
+ patio_coberto         | 181065
+ quadra_esportes       | 181065
+ refeitorio            | 181065
+ sala_leitura          | 181065
+(17 rows)
+
+== 7. Ordem do perfil (por que o esgoto saiu dos 3 primeiros?)
+       tipo        |    caracteristica     | ordem | diferenca_pp | n_alto_conhecido | n_baixo_conhecido | pct_alto | pct_baixo 
+-------------------+-----------------------+-------+--------------+------------------+-------------------+----------+-----------
+ item              | lab_ciencias          |     1 |         23.6 |             5029 |              5033 |     66.2 |      42.6
+ item              | refeitorio            |     2 |         21.4 |             5029 |              5033 |     68.2 |      46.8
+ uf                | MG                    |     3 |         15.0 |             5029 |              5033 |     19.2 |       4.2
+ uf                | SP                    |     4 |         14.8 |             5029 |              5033 |     24.9 |      10.1
+ item              | almoxarifado          |     5 |         14.5 |             5029 |              5033 |     72.7 |      58.2
+ item              | quadra_esportes       |     6 |         18.1 |             5029 |              5033 |     85.3 |      67.2
+ localizacao       | urbana                |     7 |         15.8 |             5029 |              5033 |     97.0 |      81.2
+ item              | banheiro_pne          |     8 |          9.0 |             5029 |              5033 |     81.2 |      72.2
+ item              | biblioteca            |     9 |          8.2 |             5029 |              5033 |     78.5 |      70.3
+ item              | acessibilidade_rampas |    10 |          3.0 |             5029 |              5033 |     72.8 |      69.8
+ uf                | BA                    |    11 |         -8.2 |             5029 |              5033 |      2.0 |      10.2
+ uf                | RS                    |    12 |          7.2 |             5029 |              5033 |      9.7 |       2.5
+ item              | esgoto_rede_publica   |    13 |         30.1 |             5029 |              5033 |     84.7 |      54.6
+ item              | internet_alunos       |    14 |         20.3 |             5029 |              5033 |     86.5 |      66.2
+ uf                | SC                    |    15 |          6.7 |             5029 |              5033 |      7.2 |       0.5
+ uf                | MA                    |    16 |         -6.9 |             5029 |              5033 |      0.7 |       7.6
+ uf                | PA                    |    17 |         -6.8 |             5029 |              5033 |      0.6 |       7.4
+ item              | lab_informatica       |    18 |         17.7 |             5029 |              5033 |     79.6 |      61.9
+ uf                | PR                    |    19 |          4.9 |             5029 |              5033 |      7.7 |       2.8
+ conjunto_de_itens | metade_dos_itens      |    20 |         15.6 |             5029 |              5033 |     97.0 |      81.4
+ uf                | AM                    |    21 |         -5.3 |             5029 |              5033 |      0.4 |       5.7
+ item              | sala_leitura          |    22 |          5.2 |             5029 |              5033 |     37.0 |      31.8
+ uf                | AL                    |    23 |         -3.6 |             5029 |              5033 |      0.2 |       3.8
+ item              | patio_coberto         |    24 |          2.5 |             5029 |              5033 |     67.0 |      64.5
+ uf                | CE                    |    25 |         -2.8 |             5029 |              5033 |      3.6 |       6.4
+(25 rows)
+
