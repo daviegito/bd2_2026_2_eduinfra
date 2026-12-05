@@ -209,13 +209,61 @@ def test_hachura_das_barras_de_menor_desempenho_mantem_a_cor_de_fundo(ambiente):
     assert "fillmode: 'overlay'" in hachura
 
 
-def test_perfil_das_faixas_e_nacional_mesmo_com_estado_no_filtro(ambiente):
+def test_recorte_com_estado_nao_mostra_as_frases_do_perfil_nacional(ambiente):
     conexao, _ = ambiente
     conexao.execute("""insert into pg.gold.desempenho_por_recorte values
         (2024, 'DF', 'todas', 'media_geral', 12, 12, 505.0, 3.0)""")
+    conexao.execute("""insert into pg.gold.comparacao_com_sem_item values
+        (2024, 'DF', 'todas', 'biblioteca', 'media_geral', 560.0, 12, 540.0, 11, 20.0, 10.0, 3.0, 90.0, true)""")
     dados = painel.ler_dados(conexao, 2024)
     conclusoes = executar_js("conclusoes", dados, {"uf": "DF"})
-    assert conclusoes[1]["texto"].startswith("No Brasil, em todas as redes, comparando") and "60,5%" in conclusoes[1]["texto"]
+    assert [c["texto"] for c in conclusoes] == [
+        "Em DF, em todas as redes, comparando escolas da mesma rede, estado e localização, "
+        "a maior diferença de nota a favor de quem tem o item aparece em biblioteca (10,0 pontos, margem de 3,0)."]
+    assert not any(c["texto"].startswith("No Brasil") or c.get("rotulo") for c in conclusoes)
+
+
+def test_estado_sem_comparacao_clara_diz_que_nao_ha_conclusao_em_vez_de_frase_nacional(ambiente):
+    conexao, _ = ambiente
+    conexao.execute("insert into pg.gold.desempenho_por_recorte values (2024, 'RR', 'federal', 'media_geral', 4, 4, null, null)")
+    dados = painel.ler_dados(conexao, 2024)
+    conclusoes = executar_js("conclusoes", dados, {"uf": "RR", "rede": "federal"})
+    assert len(conclusoes) == 1 and "não permite uma conclusão" in conclusoes[0]["texto"]
+    assert "No Brasil" not in conclusoes[0]["texto"]
+    # Com UF ativa, escolher todas as redes não leva ao resultado nacional: só o Brasil leva.
+    assert conclusoes[0]["ressalva"] == "Escolha Brasil para ver o resultado nacional."
+
+
+def test_brasil_sem_comparacao_clara_mantem_a_ressalva_de_escolher_todas_as_redes(ambiente):
+    conexao, _ = ambiente
+    dados = painel.ler_dados(conexao, 2024)
+    conclusoes = executar_js("conclusoes", dados, {"uf": "BR", "rede": "federal"})
+    assert len(conclusoes) == 1 and "não permite uma conclusão" in conclusoes[0]["texto"]
+    assert conclusoes[0]["ressalva"] == "Escolha Brasil ou todas as redes para ver o resultado nacional."
+
+
+def test_rede_sem_estado_continua_com_as_frases_do_perfil_nacional(ambiente):
+    conexao, _ = ambiente
+    conexao.execute("update pg.gold.perfil_alto_baixo_desempenho set rede = 'estadual' where rede = 'todas' and area = 'media_geral'")
+    dados = painel.ler_dados(conexao, 2024)
+    conclusoes = executar_js("conclusoes", dados, {"rede": "estadual"})
+    assert conclusoes[0]["rotulo"] == "Onde olhar primeiro"
+    assert len(conclusoes) > 1
+    assert all(c["texto"].startswith("No Brasil, na rede estadual") for c in conclusoes)
+    assert not any("não permite uma conclusão" in c["texto"] for c in conclusoes)
+
+
+def test_brasil_continua_com_as_frases_do_perfil_nacional(ambiente):
+    conexao, _ = ambiente
+    dados = painel.ler_dados(conexao, 2024)
+    assert [c.get("rotulo") for c in executar_js("conclusoes", dados, {})] == ["Onde olhar primeiro", None, None, None]
+
+
+def test_glossario_explica_que_ha_escolas_encontradas_sem_media_geral(ambiente):
+    conexao, _ = ambiente
+    html = painel.renderizar_html(painel.ler_dados(conexao, 2024))
+    glossario = re.search(r"<dt>Escolas com nota</dt><dd>(.*?)</dd>", html, re.S).group(1)
+    assert "não têm média geral calculada" in glossario and "pode ser menor que o de escolas encontradas" in glossario
 
 
 def test_perfil_segue_a_area_da_nota_escolhida(ambiente):
