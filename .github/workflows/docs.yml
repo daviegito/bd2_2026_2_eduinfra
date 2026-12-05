@@ -133,7 +133,7 @@ jobs:
           SEMANTICA_PUBLICADOR_LEGADO=/tmp/eduinfra103-legado/semantica.py uv run --no-sync python tests/preparar_semantica.py --dsn "$SEMANTICA_BANCADA_DSN" --migracao-acesso /tmp/controle_acesso_0010.py
       - name: Testar publicação, leitura, CLI e orquestração sem skips
         run: |
-          uv run --no-sync pytest tests/test_semantica.py tests/test_semantica_cli.py tests/test_metricas.py tests/test_orquestrador.py -q -rs --junitxml=/tmp/semantica.xml
+          uv run --no-sync pytest tests/test_semantica.py tests/test_semantica_cli.py tests/test_metricas.py tests/test_orquestrador.py tests/assistente -q -rs --junitxml=/tmp/semantica.xml
           uv run --no-sync python -c "import xml.etree.ElementTree as E; r=E.parse('/tmp/semantica.xml'); assert sum(int(s.get('skipped',0)) for s in r.iter('testsuite')) == 0, 'Testes semânticos não podem ser ignorados no CI'"
 
   validar:

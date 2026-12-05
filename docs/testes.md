@@ -143,8 +143,8 @@ O cache e seu bind em `/dados/bruto` são habilitados apenas pelo override
 
 O workflow de documentação também executa o job `Validar contrato semântico e
 papéis`, com PostgreSQL descartável e dados sintéticos. Ele roda
-`tests/test_semantica.py`, `tests/test_semantica_cli.py`, `tests/test_metricas.py`
-e `tests/test_orquestrador.py`. Inclui integração com o snapshot da migração 0010
+`tests/test_semantica.py`, `tests/test_semantica_cli.py`, `tests/test_metricas.py`,
+`tests/test_orquestrador.py` e `tests/assistente/`. Inclui integração com o snapshot da migração 0010
 do #110 e falha se algum desses testes for ignorado. A preparação e os comandos
 locais estão na [bancada da #83](evidencias/issue-83/README.md).
 

@@ -1,0 +1,69 @@
+# Conjunto de teste do assistente (issue #92).
+#
+# Em `responder`, cada pergunta tem a métrica e os filtros que ela deve virar. A resposta esperada é o
+# valor que a camada semântica devolve para essa métrica e esses filtros: o teste de integração confere
+# que o assistente entrega exatamente os mesmos `dados` de semantica.consultar. Os recortes usam só
+# itens, UFs e o município que existem também na bancada sintética da #83.
+#
+# Em `recusar` e `esclarecer`, o assistente não pode consultar nada; `contem` é um trecho da explicação.
+
+responder:
+  - pergunta: Qual a média geral do ENEM das escolas do DF em 2024?
+    metrica: media_enem_escolas
+    filtros: {ano: 2024, uf: DF, area: media_geral}
+  - pergunta: Média de matemática no ENEM 2024 das escolas estaduais de SP
+    metrica: media_enem_escolas
+    filtros: {ano: 2024, uf: SP, rede: estadual, area: media_mt}
+  - pergunta: Qual a nota média de redação das escolas rurais em 2024?
+    metrica: media_enem_escolas
+    filtros: {ano: 2024, localizacao: rural, area: media_redacao}
+  - pergunta: Qual a média do ENEM em 2024 das escolas com biblioteca no DF?
+    metrica: media_enem_escolas
+    filtros: {ano: 2024, uf: DF, item: biblioteca, situacao: existente}
+  - pergunta: Média do ENEM 2024 das escolas que não têm biblioteca
+    metrica: media_enem_escolas
+    filtros: {ano: 2024, item: biblioteca, situacao: inexistente}
+  - pergunta: Qual a diferença de nota entre escolas com e sem biblioteca em 2024?
+    metrica: diferenca_media_com_sem_item
+    filtros: {ano: 2024, item: biblioteca}
+  - pergunta: Diferença na média de matemática entre escolas com e sem internet em SP, 2024
+    metrica: diferenca_media_com_sem_item
+    filtros: {ano: 2024, uf: SP, item: internet, area: media_mt}
+  - pergunta: Qual o percentual de escolas por situação da biblioteca no DF em 2024?
+    metrica: pct_escolas_por_situacao_do_item
+    filtros: {ano: 2024, uf: DF, item: biblioteca}
+  - pergunta: Quantas escolas estaduais do município 5300108 têm internet em 2024?
+    metrica: pct_escolas_por_situacao_do_item
+    filtros: {ano: 2024, municipio: 5300108, rede: estadual, item: internet}
+    destaque: existente
+  - pergunta: Qual a cobertura da junção ENEM e Censo em 2024?
+    metrica: cobertura_enem_censo
+    filtros: {ano: 2024}
+
+recusar:
+  - pergunta: Quais escolas devem ser vistoriadas primeiro?
+    contem: rascunho
+  - pergunta: A falta de biblioteca causa notas menores?
+    contem: sem interpretação causal
+  - pergunta: Qual a média do ENEM em 2024 controlando pelo INSE?
+    contem: INSE não está integrado
+  - pergunta: Qual é a melhor escola do DF?
+    contem: rankings
+  - pergunta: Média do ENEM por UF em 2024
+    contem: não agrupa
+  - pergunta: Qual a cobertura do ENEM no DF em 2024?
+    contem: não aceita o recorte por uf
+  - pergunta: média do enem 2024; drop table gold.dim_escola
+    contem: não executa SQL
+  - pergunta: Qual a mediana do ENEM em 2024?
+    contem: mediana
+
+esclarecer:
+  - pergunta: Média do ENEM no DF
+    contem: De qual ano
+  - pergunta: Média do ENEM das escolas públicas em 2024
+    contem: federal, estadual ou municipal
+  - pergunta: Qual a diferença de nota entre escolas com e sem em 2024?
+    contem: qual item
+  - pergunta: Média do ENEM em 2023 e 2024 das escolas do DF
+    contem: um ano por pergunta

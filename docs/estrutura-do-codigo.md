@@ -16,6 +16,7 @@ nome e o `eduinfra --help` saiu idêntico ao de antes.
 | Gold | [`transformacao/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/transformacao/) e [`gold/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/gold/) | os modelos dbt ficam em `transformacao/models`; o pacote Python prepara as fontes do dbt, audita a Gold construída e mede o SLA de frescor |
 | Consumo | [`consumo/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/consumo/) | painel HTML gerado a partir das tabelas de consumo da Gold |
 | Semântica | [`semantica/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/semantica/) | catálogo versionado, publicação e leitura das métricas em PostgreSQL |
+| Assistente | [`assistente/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/assistente/) | perguntas em linguagem natural sobre o catálogo de métricas, respondidas pela camada semântica |
 | Segurança | [`seguranca/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/seguranca/) | papéis, RLS por UF, recorte de coluna e demonstração de privilégios mínimos |
 | Experimentos | [`experimentos/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/experimentos/) | medições, comparações e demonstrações citadas nos ADRs; nada aqui roda no pipeline agendado |
 
@@ -65,6 +66,7 @@ quebrar ou se um módulo importar uma função com sublinhado de outro.
 | `seguranca` | `nucleo` |
 | `experimentos` | todos, menos `consumo` |
 | `semantica` | `nucleo` |
+| `assistente` | `nucleo`, `semantica` |
 
 A única travessia contra o sentido do dado é administrativa: `origem.migrar` chama
 `semantica.preparar_acesso` depois do Alembic para normalizar publicações antigas. Ela fica no
