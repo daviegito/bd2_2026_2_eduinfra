@@ -17,6 +17,7 @@ def test_nenhum_pacote_registra_o_mesmo_comando_que_outro():
         cli.origem.COMANDOS, cli.ingestao.COMANDOS, cli.cdc.COMANDOS, cli.lake.COMANDOS,
         cli.gold.COMANDOS, cli.experimentos.COMANDOS, cli.consumo.COMANDOS,
         cli.seguranca.COMANDOS, cli.semantica.COMANDOS, cli.assistente.COMANDOS,
+        cli.etl_reverso.COMANDOS,
     ]
     assert sum(len(registro) for registro in registros) == len(cli.COMANDOS)
 

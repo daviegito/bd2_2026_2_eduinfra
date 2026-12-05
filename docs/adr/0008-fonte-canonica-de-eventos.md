@@ -1,6 +1,6 @@
 # 0008 — Adotar a tabela Delta `eventos_vistoria` como fonte única de eventos, completada pelo CDC e pelas janelas
 
-- **Status:** proposto, aguardando revisão da squad
+- **Status:** aceito
 - **Data:** 2026-11-08
 - **Decisores:** Squad EduInfra
 
@@ -186,3 +186,4 @@ recriado a partir da origem, mas nenhum código o lê mais.
 | 1.0 | Fonte canônica de eventos e unificação dos caminhos de dado atrasado | Squad EduInfra |  | 8 de novembro de 2026 |
 | 1.1 | Fonte `UNLOGGED`, cabeçalhos sem item pendentes nas janelas e frescor pela chave do evento (revisão do PR #70) | Squad EduInfra | [Pedro Vargas](https://github.com/Pedrovargas10) | 9 de novembro de 2026 |
 | 1.2 | Caminhos de código atualizados para os pacotes de `src/` e `tests/` (issue #97) | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 22 de novembro de 2026 |
+| 1.3 | Aceito pela Squad | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 1 de dezembro de 2026 |

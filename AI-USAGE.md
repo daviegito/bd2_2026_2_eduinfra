@@ -1151,3 +1151,26 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   comando `perguntar` com o papel de análise, deram os mesmos dados de `semantica.consultar`.
   A pergunta 9 voltava vazia (o DF não tem rede municipal) e passou a pedir a rede estadual.
 - **Quem revisou:** revisão humana pendente.
+
+### 2026-12-01 — Comparação ajustada por rede, UF e localização na Gold
+
+- **Ferramenta:** Claude Code.
+- **Pessoa responsável:** ArtyMend07. Diante do parque infantil no topo da comparação, apontou que o erro
+  podia estar no cálculo da Gold, e não só na frase do painel. Relacionou a mistura de redes e estados ao
+  paradoxo de Simpson, explicou o caso do parque pela presença dele nas escolas privadas e pediu que o
+  cálculo fosse refeito.
+- **O que foi pedido:** comparar escolas com e sem cada item, e as faixas de maior e menor desempenho, sem
+  misturar redes, estados e localizações.
+- **Onde:** `transformacao/macros/comparacao_ajustada.sql`, `int_item_por_estrato`, `int_perfil_por_estrato`,
+  `int_desempenho_escola_item`, `comparacao_com_sem_item`, `perfil_alto_baixo_desempenho`, `gestao.yml`,
+  `dbt_project.yml`, os testes `ajuste_coerente` e `ajuste_nao_inverte_os_estratos`,
+  `src/eduinfra/consumo/painel.py`, `tests/gold/test_gestao_dbt.py`, `tests/consumo/test_painel.py`,
+  `docs/modelo-analitico.md` e `docs/estrutura-do-codigo.md`.
+- **O que foi aproveitado:** as colunas ajustadas, com margem, parte das escolas comparáveis e
+  `diferenca_clara`, e o painel ordenando e destacando por elas. As colunas antigas não mudaram, e a métrica
+  `diferenca_media_com_sem_item` continua igual.
+- **Como foi verificado:** com os dados reais no banco isolado, o dbt construiu os modelos alterados e passou
+  nos testes. Um cálculo separado em Python, escola por escola, reproduziu as 12.852 linhas da comparação e
+  as 1.380 do perfil, com diferença máxima de 0,05 pelo arredondamento, e as colunas antigas ficaram
+  idênticas. A suíte sem banco passou. O pipeline completo no Dagster e o CI remoto não foram executados.
+- **Quem revisou:** revisão humana pendente.

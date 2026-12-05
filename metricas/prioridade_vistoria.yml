@@ -1,8 +1,11 @@
 nome: prioridade_vistoria
 titulo: Prioridade de vistoria presencial
-versao: 0.1.0
+versao: 0.2.0
 status: rascunho
 historico:
+  - versao: 0.2.0
+    data: 2026-12-01
+    mudanca: interface parametrizada por ano
   - versao: 0.1.0
     data: 2026-11-22
     mudanca: rascunho para o ETL reverso; cortes a confirmar com o grupo
@@ -20,17 +23,18 @@ formula: |
     from gold.fato_desempenho_escola_ano f
     join gold.dim_escola e using (co_entidade)
     join gold.dim_municipio m using (co_municipio)
-    where f.ano = 2024
-      and e.ano_censo_referencia = 2024
+    cross join parametros q
+    where f.ano = q.ano
+      and e.ano_censo_referencia = q.ano
       and e.rede in ('federal', 'estadual', 'municipal')
       and f.media_geral is not null
   )
-  select b.*,
+  select b.co_entidade, b.sg_uf, b.rede, b.media_geral, b.percentil,
          row_number() over (partition by b.sg_uf order by b.media_geral, b.co_entidade) as posicao_na_uf
   from base b
   join gold.dim_escola_infraestrutura d
     on d.co_entidade = b.co_entidade and d.is_current
-  where b.n_grupo >= 10
+  where b.n_grupo >= {{ minimo }}
     and b.percentil < 0.2
     and coalesce(d.itens ->> 'lab_ciencias', 'nao_informado') <> 'existente'
     and not exists (
@@ -49,6 +53,7 @@ fonte:
   - gold.fato_vistoria_item
 
 filtros:
+  - ano
   - UF
 
 supressao:
@@ -57,3 +62,8 @@ supressao:
 
 consumidores:
   - ETL reverso
+
+interface:
+  parametros:
+    - ano
+  item_obrigatorio: false

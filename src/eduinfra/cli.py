@@ -7,6 +7,7 @@ from eduinfra.assistente import comandos as assistente
 from eduinfra.cdc import auditoria_cdc, recuperacao_cdc
 from eduinfra.cdc import comandos as cdc
 from eduinfra.consumo import comandos as consumo
+from eduinfra.etl_reverso import comandos as etl_reverso
 from eduinfra.experimentos import comandos as experimentos
 from eduinfra.gold import comandos as gold
 from eduinfra.gold import frescor
@@ -28,6 +29,7 @@ COMANDOS = {
     **seguranca.COMANDOS,
     **semantica.COMANDOS,
     **assistente.COMANDOS,
+    **etl_reverso.COMANDOS,
 }
 
 
@@ -75,7 +77,8 @@ def montar_parser() -> argparse.ArgumentParser:
                                            "reprocessar-fila-cdc", "tratar-desvio-cdc", "comparar-consulta", "construir-gold", "comparar-granularidades", "medir-frescor", "auditar-gold", "demonstrar-frescor",
                                            "ingerir-enem", "medir-cobertura-enem", "gerar-painel",
                                            "demonstrar-acesso", "anonimizar-tecnico",
-                                           "publicar-metricas", "consultar-metrica", "perguntar"))
+                                           "publicar-metricas", "consultar-metrica", "perguntar",
+                                           "publicar-fila-vistoria", "proximas-vistorias"))
     parser.add_argument("--repeticoes", type=int, default=5, help="repetições de cada medição em comparar-compressao, comparar-particionamento, medir-cdc, medir-recarga e comparar-consulta")
     parser.add_argument("--pasta-dos-planos", type=Path, default=Path("docs/explain"), help="onde comparar-consulta grava os planos de execução")
     parser.add_argument("--sla-frescor", type=float, default=auditoria_cdc.SLA_DE_FRESCOR_S, help="segundos de frescor tolerados em auditar-cdc e medir-cdc")
@@ -98,6 +101,8 @@ def montar_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sem-modelo", action="store_true", help="em perguntar, usa só as regras, mesmo com ANTHROPIC_API_KEY definida")
     parser.add_argument("--json", action="store_true", help="em perguntar, imprime a resposta em JSON")
     parser.add_argument("--matricula", help="em anonimizar-tecnico, matrícula original do técnico que pediu a eliminação")
+    parser.add_argument("--limite", type=int, default=20, help="em proximas-vistorias, quantas escolas listar")
+    parser.add_argument("--permitir-rascunho", action="store_true", help="em publicar-fila-vistoria, publica mesmo com a regra em rascunho, e o lote sai marcado assim")
     parser.add_argument("--verboso", action="store_true")
     return parser
 

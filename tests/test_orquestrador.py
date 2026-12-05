@@ -16,6 +16,7 @@ from eduinfra.orquestrador import (
     medir_frescor,
     preparar_slot_cdc,
     processar_janelas,
+    publicar_fila_vistoria,
     reprocessar_janela,
     testar_gold,
 )
@@ -54,10 +55,12 @@ def test_pipeline_roda_cada_etapa_depois_das_suas_dependencias(chamadas):
         "auditar-gold",
         "tests.test_metricas",
         "medir-frescor",
+        "publicar-fila-vistoria",
     }
     ordem = chamadas.index
     assert ordem("publicar-analitico") < ordem("processar-janelas") < ordem("dbt") < ordem("medir-frescor")
     assert ordem("dbt") < ordem("publicar-metricas") < ordem("auditar-gold") < ordem("tests.test_metricas")
+    assert ordem("tests.test_metricas") < ordem("publicar-fila-vistoria")
 
 
 def test_gold_e_construida_pelo_dbt_e_nao_pelo_construir_gold(chamadas):
@@ -77,8 +80,23 @@ def test_testes_de_dados_rodam_depois_do_dbt_e_sem_retry(chamadas):
     assert chamadas == ["auditar-gold", "tests.test_metricas"]
 
 
+def test_etl_reverso_roda_depois_dos_testes_da_gold_com_retry(chamadas):
+    assert publicar_fila_vistoria.op.retry_policy is orquestrador.RETRY
+    assert testar_gold.key in defs.resolve_asset_graph().get(publicar_fila_vistoria.key).parent_keys
+
+    materialize([publicar_fila_vistoria])
+
+    assert chamadas == ["publicar-fila-vistoria"]
+
+
+def test_etl_reverso_agendado_nao_publica_regra_em_rascunho(chamadas):
+    materialize([publicar_fila_vistoria])
+
+    assert "--permitir-rascunho" not in chamadas[0]
+
+
 def test_gold_e_frescor_entram_na_execucao_agendada():
-    assert {construir_gold.key, testar_gold.key, medir_frescor.key} <= set(agenda.job.selection.resolve(ETAPAS_DO_PIPELINE))
+    assert {construir_gold.key, testar_gold.key, medir_frescor.key, publicar_fila_vistoria.key} <= set(agenda.job.selection.resolve(ETAPAS_DO_PIPELINE))
 
 
 def test_frescor_fora_do_sla_falha_sem_retry():

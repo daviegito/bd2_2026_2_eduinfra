@@ -19,6 +19,7 @@ DEPENDENCIAS_PERMITIDAS = {
     "experimentos": {"nucleo", "lake", "origem", "ingestao", "cdc", "gold"},
     "semantica": {"nucleo"},
     "assistente": {"nucleo", "semantica"},
+    "etl_reverso": {"nucleo", "semantica"},
 }
 
 

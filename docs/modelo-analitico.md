@@ -107,8 +107,8 @@ respondem à pergunta de gestão sem JOIN e sem cálculo no consumidor.
 | --- | --- | --- |
 | `gold.desempenho_por_recorte` | UF, rede e área da prova | como está a nota do recorte |
 | `gold.desempenho_por_item` | UF, rede, item, situação do item e área | a nota das escolas em cada situação do item |
-| `gold.comparacao_com_sem_item` | UF, rede, item e área | quanto a nota das escolas com o item difere da das sem |
-| `gold.perfil_alto_baixo_desempenho` | rede, área da prova e característica | o que as escolas de maior desempenho têm e as de menor não |
+| `gold.comparacao_com_sem_item` | UF, rede, item e área | quanto a nota das escolas com o item difere da das sem, no recorte e entre escolas parecidas |
+| `gold.perfil_alto_baixo_desempenho` | rede, área da prova e característica | o que as escolas de maior desempenho têm e as de menor não, nas faixas e entre escolas parecidas |
 | `gold.infra_por_uf` | UF, rede, item e situação | onde falta infraestrutura, contando todas as escolas do Censo |
 | `gold.cobertura_enem` | ano | quantas escolas do ENEM chegaram à análise |
 | `gold.escola_desempenho_infra` | escola do ENEM e ano | a mesma informação por escola, uma coluna por item e a lista `itens_existentes`, para consulta, para a lista de escolas do painel e para o ETL reverso |
@@ -126,17 +126,48 @@ O perfil compara quatro tipos de característica (`tipo`): cada item de infraest
 a localização urbana, a UF e ter como existentes pelo menos metade dos itens com
 situação informada. Cada uma tem o seu denominador. Nos itens só entram as escolas que
 informaram a situação do item, e `ordem` classifica todas as características da rede e
-da área pela diferença absoluta entre as duas faixas.
+da área pela diferença ajustada, em valor absoluto.
+
+### Comparação entre escolas parecidas
+
+`diferenca` e `diferenca_pp` descrevem o recorte e podem misturar redes, estados e
+localizações. Com os dados de 2024, essa mistura chega a inverter o sinal de alguns itens
+(paradoxo de Simpson). Juntando todas as redes, a média geral das escolas com cozinha é
+46,4 pontos menor, mas é maior nas redes estadual, federal e privada. A municipal não
+entra nessa conta porque só três escolas declararam não ter cozinha.
+
+As colunas ajustadas comparam só escolas do mesmo estrato, que reúne rede, UF e
+localização. Quando a UF ou a localização é a própria característica do perfil, ela sai
+do estrato.
+
+1. `int_item_por_estrato` e `int_perfil_por_estrato` calculam a diferença em cada estrato.
+   Só participa o estrato com pelo menos `minimo_escolas` escolas de cada lado e UF conhecida.
+2. As diferenças são juntadas com o peso `n1 * n2 / (n1 + n2)`, em que `n1` e `n2` são as
+   escolas de cada lado. No perfil, os dois percentuais usam o mesmo peso, então
+   `pct_alto_ajustado` e `pct_baixo_ajustado` têm a mesma composição de estratos.
+3. O valor ajustado só é publicado quando os estratos comparáveis reúnem pelo menos
+   `cobertura_minima_pct` (50) por cento das escolas. `pct_escolas_comparaveis` mostra
+   essa parte em todas as linhas com escolas para comparar.
+4. `margem_ajustada` e `margem_ajustada_pp` são margens indicativas de 95%, que supõem
+   escolas independentes. `diferenca_clara` só é verdadeira quando a diferença passa da
+   margem, e o painel só destaca essas linhas.
+
+O painel mostra e ordena os itens pelos valores ajustados e deixa os do recorte na tabela
+de conferência. O ajuste não inclui o nível socioeconômico, o porte nem as etapas de
+ensino da escola, então o resultado continua sendo uma associação. A métrica
+`diferenca_media_com_sem_item` da camada semântica usa a conta sem ajuste e corresponde à
+coluna `diferenca`.
 
 Os testes `supressao_de_grupos_pequenos`, `desempenho_por_item_grao_unico`,
-`perfil_alto_baixo_coerente`, `cobertura_bate_com_o_fato`, `infra_conta_todas_as_escolas`
-e `consumo_cobre_o_fato_de_desempenho` rodam no `dbt build`.
+`perfil_alto_baixo_coerente`, `ajuste_coerente`, `ajuste_nao_inverte_os_estratos`,
+`cobertura_bate_com_o_fato`, `infra_conta_todas_as_escolas` e
+`consumo_cobre_o_fato_de_desempenho` rodam no `dbt build`.
 
 ```sql
 -- Em que itens a rede estadual mais separa as escolas de maior e de menor desempenho?
-select tipo, descricao, pct_alto, pct_baixo, diferenca_pp
+select tipo, descricao, pct_alto_ajustado, pct_baixo_ajustado, diferenca_ajustada_pp, margem_ajustada_pp
 from gold.perfil_alto_baixo_desempenho
-where ano = 2024 and rede = 'estadual' and area = 'media_geral' and not suprimido
+where ano = 2024 and rede = 'estadual' and area = 'media_geral' and diferenca_clara
 order by ordem
 limit 5;
 ```
