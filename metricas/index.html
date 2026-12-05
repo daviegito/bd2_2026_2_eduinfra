@@ -800,6 +800,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#consumo-duplo-painel-e-consulta-do-analista" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consumo duplo: painel e consulta do analista
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2266,6 +2277,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#consumo-duplo-painel-e-consulta-do-analista" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consumo duplo: painel e consulta do analista
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2546,6 +2568,69 @@ sintética, separadamente da carga nacional. Executa testes de semântica, publi
 CLI, catálogo e orquestração; o job falha se houver teste ignorado. O teste conjunto
 usa a migração do #110 em commit fixado, que precisa ser atualizado e revalidado
 quando o contrato de acesso mudar. Veja a <a href="../evidencias/issue-83/">bancada</a>.</p>
+<h2 id="consumo-duplo-painel-e-consulta-do-analista">Consumo duplo: painel e consulta do analista<a class="headerlink" href="#consumo-duplo-painel-e-consulta-do-analista" title="Permanent link">&para;</a></h2>
+<p>Dois consumidores leem a mesma métrica por caminhos independentes, e um teste compara
+os dois.</p>
+<table>
+<thead>
+<tr>
+<th>Consumidor</th>
+<th>De onde vem o número</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Painel (<code>src/eduinfra/consumo/painel.py</code>)</td>
+<td>tabelas prontas da Gold, em <code>transformacao/models/marts/gestao</code></td>
+</tr>
+<tr>
+<td>Consulta do analista (<code>metricas/consumidores/consumidor_analista.sql</code>)</td>
+<td>funções publicadas em <code>metricas</code>, sem ler as views-base nem repetir fórmula</td>
+</tr>
+</tbody>
+</table>
+<p>O rodapé do painel (<code>id="versoes-metricas"</code>) lista a versão de cada métrica ativa do
+catálogo. <code>tests/consumo/test_consumo_duplo.py</code> compara, no mesmo banco:</p>
+<ul>
+<li><strong>média, desvio e escolas com nota</strong> (<code>media_enem_escolas</code>): BR, DF, SP e AC (as que existirem no painel)
+  × todas as redes e as quatro redes × <code>media_geral</code> e <code>media_mt</code>, até 40 recortes;</li>
+<li><strong>diferença com e sem item</strong> (<code>diferenca_media_com_sem_item</code>): BR, DF e SP × os três primeiros itens do
+  catálogo do painel (hoje <code>internet</code>, <code>almoxarifado</code> e <code>banheiro_pne</code>) × <code>media_geral</code> e <code>media_mt</code> × as
+  quatro redes, 72 comparações. A rede <code>todas</code> não entra, porque a métrica compara dentro de cada rede;</li>
+<li><strong>cobertura</strong> (<code>cobertura_enem_censo</code>): a linha inteira;</li>
+<li><strong>versões</strong> do rodapé com <code>metricas.definicoes</code>;</li>
+<li><strong>consumidor SQL</strong>: as quatro chamadas do arquivo (ano 2024, DF e item <code>biblioteca</code>) com o resultado
+  da interface Python. Cada chamada tem de devolver linhas: vazio dos dois lados não conta. O teste
+  falha se <code>ANO_ENEM</code> não for o ano escrito no arquivo.</li>
+</ul>
+<p>A amostra está nas constantes <code>UFS_DA_MEDIA</code>, <code>UFS_DA_DIFERENCA</code> e <code>ITENS_DA_DIFERENCA</code> do teste. Uma divergência
+fora dela passa no CI: das 27 UFs, 24 ficam de fora da comparação de médias (a amostra tem DF, SP e AC; o BR é o agregado nacional, não uma UF) e 25 da comparação de diferenças (DF e SP); também ficam de fora os outros 14 itens, as áreas de ciências da natureza, ciências humanas,
+linguagens e redação, e os filtros de município e localização não são comparados. A métrica
+<code>pct_escolas_por_situacao_do_item</code> também não é comparada com o painel (a tabela <code>infra_por_uf</code>) e só é
+exercitada pelo consumidor SQL.</p>
+<p>A Gold guarda médias com uma casa decimal e a camada semântica não arredonda, então
+a média tem tolerância de 0,0501 ponto (0,1002 na diferença, que sai de duas médias já arredondadas).
+Contagens e supressão têm de coincidir exatamente: um lado mostrar a média e o outro
+suprimir é divergência. Quando os dois lados suprimem o mesmo recorte, o teste não compara as contagens
+internas (nenhum dos dois as mostra); esses recortes entram no total comparado, mas não no mínimo de
+comparações com dado que o teste exige (15 nas médias e 6 nas diferenças), então um banco sem números
+reprova em vez de passar vazio. Os testes sem banco provam que o mínimo ou a fórmula alterados
+em um só lado são detectados.</p>
+<p>O rodapé do painel lê as versões do catálogo em <code>metricas/definicoes</code>, não do banco; por isso o teste de
+versões exige <code>publicar-metricas</code> antes (o CI faz nessa ordem). Se o catálogo mudar e a publicação não rodar, o
+teste aponta a diferença.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>publicar-metricas
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--no-deps<span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">PWD</span><span class="si">}</span><span class="s2">/metricas:/app/metricas:ro"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">CONSUMO_DUPLO_DSN</span><span class="o">=</span><span class="s2">"postgresql://eduinfra_painel:senha_local_painel@banco:5432/eduinfra"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span>--entrypoint<span class="w"> </span>uv<span class="w"> </span>carga<span class="w"> </span>run<span class="w"> </span>--locked<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>pytest<span class="w"> </span>tests/consumo/test_consumo_duplo.py<span class="w"> </span>-q<span class="w"> </span>-rs
+</span></code></pre></div>
+<p>Para ver o teste falhar, mude <code>supressao.minimo</code> de <code>media_enem_escolas</code> para 12,
+rode <code>publicar-metricas</code> e repita o comando: a camada semântica passa a suprimir
+grupos com 10 e 11 escolas que a Gold ainda publica. Desfaça a mudança depois.</p>
+<p>Limites desta etapa. Os números do painel continuam vindo das tabelas da Gold: o teste
+garante que coincidem com a camada semântica na amostra acima, mas o painel ainda não os lê
+dela (#94). O ETL reverso (#85) não existe, então não entra na comparação.
+<code>prioridade_vistoria</code> segue em rascunho e fora do consumo.</p>
 
 
 

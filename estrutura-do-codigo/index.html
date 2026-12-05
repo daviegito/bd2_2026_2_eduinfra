@@ -2426,7 +2426,7 @@ quebrar ou se um módulo importar uma função com sublinhado de outro.</p>
 </tr>
 <tr>
 <td><code>consumo</code></td>
-<td><code>nucleo</code></td>
+<td><code>nucleo</code>, <code>semantica</code></td>
 </tr>
 <tr>
 <td><code>seguranca</code></td>
@@ -2446,6 +2446,8 @@ quebrar ou se um módulo importar uma função com sublinhado de outro.</p>
 </tr>
 </tbody>
 </table>
+<p><code>consumo</code> importa <code>semantica</code> só para mostrar no painel a versão de cada métrica do catálogo. A direção
+segue o dado: Gold, camada semântica, consumo.</p>
 <p>A única travessia contra o sentido do dado é administrativa: <code>origem.migrar</code> chama
 <code>semantica.preparar_acesso</code> depois do Alembic para normalizar publicações antigas. Ela fica no
 hook da migração porque o acesso concedido depende da revisão aplicada.</p>
