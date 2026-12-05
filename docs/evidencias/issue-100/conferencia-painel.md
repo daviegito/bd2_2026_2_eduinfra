@@ -63,3 +63,12 @@ consulta direta ao Gold, e a ordem está correta nos 30 grupos de rede e área d
 - Município e localização como filtro do painel: só UF, rede e área foram conferidas.
 - Outras UFs, áreas e itens além da amostra das consultas: as conferências cobrem Brasil, DF e rede estadual, e os totais das 756 linhas.
 - O passo temporário do CI que rodou as consultas foi removido junto com esta evidência. Para repetir a conferência, as consultas estão em `docs/evidencias/issue-100/consultas-conferencia.sql`.
+
+## Decisões do grupo (05/12/2026)
+
+1. **Frases nacionais em recortes por UF:** esconder. Quando o recorte tem estado, o painel deixa de mostrar as frases do perfil nacional e fica só com as
+   do próprio estado; se não sobrar nenhuma, mostra a mensagem de recorte sem conclusão. A mudança entra na issue de acompanhamento.
+2. **Diferença grande com margem larga:** manter como está. O painel já mostra a margem e só destaca diferença maior que ela.
+3. **28 escolas com média geral nula:** acrescentar uma frase ao glossário, dizendo que há escolas encontradas no Censo sem média geral e que por isso
+   o número de escolas com nota é menor que o de escolas encontradas. A causa não foi confirmada e o texto não deve afirmá-la.
+4. **`nao_informado`:** sem mudança. Efeito zero em 2024; rever se uma carga futura trouxer escolas sem informação.
