@@ -89,3 +89,9 @@ select situacao, count(*) from gold.infra_por_uf where ano = 2024 group by 1 ord
 \echo '== 6. Total do KPI "escolas do Censo" por item em infra_por_uf (BR/todas). Painel: 181065 nos 17 itens'
 select item_codigo, sum(n_escolas) as total
 from gold.infra_por_uf where ano = 2024 and uf = 'BR' and rede = 'todas' group by 1 order by 1;
+
+\echo '== 7. Ordem do perfil (por que o esgoto saiu dos 3 primeiros?)'
+select tipo, caracteristica, ordem, diferenca_pp, n_alto_conhecido, n_baixo_conhecido, pct_alto, pct_baixo
+from gold.perfil_alto_baixo_desempenho
+where ano = 2024 and rede = 'todas' and area = 'media_geral'
+order by ordem limit 25;
