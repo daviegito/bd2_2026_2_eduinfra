@@ -63,6 +63,21 @@ consulta direta ao Gold, e a ordem está correta nos 30 grupos de rede e área d
 - Município e localização como filtro do painel: só UF, rede e área foram conferidas.
 - Outras UFs, áreas e itens além da amostra das consultas: as conferências cobrem Brasil, DF e rede estadual, e os totais das 756 linhas.
 - O passo temporário do CI que rodou as consultas foi removido junto com esta evidência. Para repetir a conferência, as consultas estão em `docs/evidencias/issue-100/consultas-conferencia.sql`.
+- As diferenças ajustadas e os três primeiros itens de `comparacao_com_sem_item` citados em "Frases geradas pelo painel" saem do JSON do `painel.html`, não da saída
+  das consultas; `saida-consultas.txt` confere contagens, médias, supressão e o perfil.
+
+## Ressalvas para reutilizar as consultas
+
+`consultas-conferencia.sql` é o script que gerou `saida-consultas.txt`, e por isso as consultas e os `\echo` ficam como foram executados. Antes de repeti-lo numa carga futura:
+
+- **Join da consulta 3.** `dim_escola_infraestrutura` é uma tabela com histórico (uma linha por versão de cada escola). O `join ... using (co_entidade)` duplicaria escolas se
+  houver mais de uma versão, e deixaria de fora quem não tem linha. Em 2024 o resultado coincide com `perfil_alto_baixo_desempenho` (5.029 e 5.033 escolas), então não houve duplicação.
+  Numa carga com vistorias, filtre `is_current` ou leia as colunas de item de `escola_desempenho_infra`.
+- **Denominador da consulta 3.** A conta usa `in ('existente', 'inexistente')`. O modelo `int_perfil_por_estrato.sql` define situação conhecida como diferente de `nao_informado`,
+  o que inclui `em_obra` e `inutilizavel`. Em 2024 não muda nenhum percentual; alinhe a consulta ao modelo antes de usá-la com vistorias.
+- **Ano em `dim_escola` (consultas 2a, 2b e 2c).** Falta filtrar `ano_censo_referencia = 2024`. Em 2024 os totais coincidem com `infra_por_uf` (181.065, 1.325 e 29.558); filtre o ano se a tabela passar a ter mais de um.
+- **Textos do script.** O cabeçalho cita o painel de 30/11 e o `\echo` da consulta 3 ainda lista o esgoto entre os três primeiros itens; ambos eram verdade antes do commit `44dda9c`. O painel conferido é o de 05/12.
+  Para rodar a partir da raiz do repositório, use o caminho `docs/evidencias/issue-100/consultas-conferencia.sql`.
 
 ## Decisões do grupo (05/12/2026)
 
