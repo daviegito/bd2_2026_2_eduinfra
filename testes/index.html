@@ -670,6 +670,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../assistente/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistente sobre o catálogo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../etl-reverso/" class="md-nav__link">
         
   
@@ -2487,8 +2515,8 @@ O cache e seu bind em <code>/dados/bruto</code> são habilitados apenas pelo ove
 <h2 id="contrato-semantico-da-e4-no-ci">Contrato semântico da E4 no CI<a class="headerlink" href="#contrato-semantico-da-e4-no-ci" title="Permanent link">&para;</a></h2>
 <p>O workflow de documentação também executa o job <code>Validar contrato semântico e
 papéis</code>, com PostgreSQL descartável e dados sintéticos. Ele roda
-<code>tests/test_semantica.py</code>, <code>tests/test_semantica_cli.py</code>, <code>tests/test_metricas.py</code>
-e <code>tests/test_orquestrador.py</code>. Inclui integração com o snapshot da migração 0010
+<code>tests/test_semantica.py</code>, <code>tests/test_semantica_cli.py</code>, <code>tests/test_metricas.py</code>,
+<code>tests/test_orquestrador.py</code> e <code>tests/assistente/</code>. Inclui integração com o snapshot da migração 0010
 do #110 e falha se algum desses testes for ignorado. A preparação e os comandos
 locais estão na <a href="../evidencias/issue-83/">bancada da #83</a>.</p>
 <p>Esse job não substitui a construção da Gold com as fontes reais no outro job nem
