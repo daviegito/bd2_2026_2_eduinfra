@@ -199,7 +199,7 @@ catálogo. `tests/consumo/test_consumo_duplo.py` compara, no mesmo banco:
   da interface Python.
 
 A amostra está nas constantes `UFS_DA_MEDIA`, `UFS_DA_DIFERENCA` e `ITENS_DA_DIFERENCA` do teste. Uma divergência
-fora dela passa no CI: as outras 23 UFs, os outros 14 itens, as áreas de ciências da natureza, ciências humanas,
+fora dela passa no CI: das 27 UFs, 24 ficam de fora da comparação de médias (a amostra tem DF, SP e AC; o BR é o agregado nacional, não uma UF) e 25 da comparação de diferenças (DF e SP); também ficam de fora os outros 14 itens, as áreas de ciências da natureza, ciências humanas,
 linguagens e redação, e os filtros de município e localização não são comparados. A métrica
 `pct_escolas_por_situacao_do_item` também não é comparada com o painel (a tabela `infra_por_uf`) e só é
 exercitada pelo consumidor SQL.

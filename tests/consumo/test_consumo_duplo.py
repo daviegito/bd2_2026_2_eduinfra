@@ -76,6 +76,11 @@ def divergencias_da_diferenca(rotulo, linha_painel, da_rede):
     for campo_painel, campo in (("n_com_item", "n_com"), ("n_sem_item", "n_sem")):
         if int(linha_painel[campo_painel]) != int(da_rede[campo]):
             erros.append(f"{rotulo}: {campo} {linha_painel[campo_painel]} no painel e {da_rede[campo]} na camada semântica")
+    # As duas médias também aparecem na tabela e no detalhe do gráfico do painel: com contagem e diferença iguais,
+    # elas ainda poderiam divergir juntas (as duas deslocadas pelo mesmo valor).
+    for campo_painel, campo in (("media_com_item", "media_com"), ("media_sem_item", "media_sem")):
+        if difere(linha_painel[campo_painel], da_rede[campo], ARREDONDAMENTO):
+            erros.append(f"{rotulo}: {campo} {linha_painel[campo_painel]} no painel e {da_rede[campo]} na camada semântica")
     # A diferença do painel sai de duas médias já arredondadas, então a tolerância dobra.
     if difere(diferenca, da_rede["diferenca"], 2 * ARREDONDAMENTO):
         erros.append(f"{rotulo}: diferença {diferenca} no painel e {da_rede['diferenca']} na camada semântica")
@@ -210,6 +215,21 @@ def test_formula_alterada_so_em_um_lado_e_detectada():
         return [dict(linha, media=linha["media"] + 3.0) for linha in consultar(nome, filtros)] if nome == "media_enem_escolas" else consultar(nome, filtros)
     erros, _ = comparar_medias(dados, 2024, formula_alterada)
     assert any("BR/todas/media_geral" in e and "média 510.5" in e for e in erros)
+
+
+def test_medias_com_e_sem_item_divergentes_com_a_mesma_diferenca_sao_detectadas():
+    dados = dados_de_exemplo()
+    consultar = espelho(dados)
+    def medias_deslocadas(nome, filtros):
+        linhas = consultar(nome, filtros)
+        if nome != "diferenca_media_com_sem_item":
+            return linhas
+        # Mesmas contagens e mesma diferença (100), mas as duas médias 100 pontos acima do painel.
+        return [dict(l, media_com=l["media_com"] + 100.0, media_sem=l["media_sem"] + 100.0) if l["diferenca"] else l for l in linhas]
+    erros, _ = comparar_diferencas(dados, 2024, medias_deslocadas)
+    assert any("BR/estadual/biblioteca" in e and "media_com 552.5" in e for e in erros)
+    assert any("BR/estadual/biblioteca" in e and "media_sem 452.5" in e for e in erros)
+    assert not any("diferença 100.0" in e for e in erros)
 
 
 def test_arredondamento_da_gold_nao_conta_como_divergencia():
