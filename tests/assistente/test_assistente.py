@@ -25,6 +25,12 @@ DADOS = {
                                          {"situacao": "inexistente", "n_escolas": 300, "percentual": 30.0}],
     "cobertura_enem_censo": [{"escolas_enem": 29400, "encontradas": 25179, "nao_encontradas": 4221,
                               "mascaradas": 4221, "percentual": 85.6}],
+    "perfil_alto_baixo_desempenho": [
+        {"tipo": "item", "caracteristica": "biblioteca", "descricao": "Biblioteca", "pct_alto": 80.0, "pct_baixo": 40.0,
+         "diferenca_ajustada_pp": 30.0, "margem_ajustada_pp": 8.0, "ordem": 1},
+        {"tipo": "uf", "caracteristica": "SP", "descricao": "Escola em SP", "pct_alto": 30.5, "pct_baixo": 12.0,
+         "diferenca_ajustada_pp": None, "margem_ajustada_pp": None, "ordem": 2},
+    ],
 }
 
 
@@ -82,6 +88,15 @@ def test_recusa_e_esclarecimento_nao_consultam_a_camada_semantica(caso):
 def test_valores_saem_formatados_em_portugues():
     texto = perguntar("Qual a média geral do ENEM das escolas do DF em 2024?").texto
     assert "512,3 pontos, com 1.234 escolas, desvio padrão 45,6" in texto
+    assert "não indica causa" in texto
+
+
+def test_perfil_mostra_as_faixas_e_a_diferenca_ajustada():
+    texto = perguntar("O que diferencia as escolas de alto e baixo desempenho no ENEM 2024?").texto
+    assert "), todas as redes;" in texto
+    assert "as 2 características que mais as diferenciam depois do ajuste, de 2:" in texto
+    assert "- Biblioteca: 80,0% na faixa alta e 40,0% na baixa; diferença ajustada de 30,0 pontos percentuais (margem 8,0)." in texto
+    assert "- Escola em SP: 30,5% na faixa alta e 12,0% na baixa." in texto
     assert "não indica causa" in texto
 
 
