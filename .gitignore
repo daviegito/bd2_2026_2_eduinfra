@@ -39,3 +39,8 @@ docs/evidencias/issue-83/metricflow/.user.yml
 
 # HTML do painel gerado pelo comando gerar-painel
 docs/painel.html
+
+# Segredos locais do wrangler dev (proxy-assistente/): a chave do Gemini nunca vai para o repositório
+proxy-assistente/.dev.vars
+proxy-assistente/.wrangler/
+proxy-assistente/node_modules/

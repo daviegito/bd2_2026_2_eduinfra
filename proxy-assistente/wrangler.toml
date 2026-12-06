@@ -1,0 +1,28 @@
+# Proxy do assistente do painel. Publicado pelo workflow .github/workflows/assistente.yml;
+# a chave do Gemini vem do Secrets do GitHub (GEMINI_API_KEY) e vira segredo do Worker no deploy.
+name = "eduinfra-assistente"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+MODELO = "gemini-3.8-flash"
+# O painel publicado e o mkdocs serve local.
+ORIGENS_PERMITIDAS = "https://daviegito.github.io,http://127.0.0.1:8000,http://localhost:8000"
+
+# Protegem a cota gratuita do Gemini. São aproximados e contados por local do Cloudflare.
+[[ratelimits]]
+name = "LIMITE_POR_VISITANTE"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+[[ratelimits]]
+name = "LIMITE_GERAL"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60

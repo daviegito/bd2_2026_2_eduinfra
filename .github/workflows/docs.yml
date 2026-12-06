@@ -225,7 +225,8 @@ jobs:
             --entrypoint uv carga run --locked --group dev pytest tests/consumo/test_consumo_duplo.py -q -rs
       - name: Gerar o painel real
         run: |
-          docker compose --profile analitico run --no-deps --rm -v "$PWD/docs:/app/docs" painel
+          # A URL do proxy do assistente é pública (variável do repositório, não segredo); vazia, o bloco sai desligado.
+          docker compose --profile analitico run --no-deps --rm -e URL_ASSISTENTE="${{ vars.URL_ASSISTENTE }}" -v "$PWD/docs:/app/docs" painel
           test -s docs/painel.html
           # Confere componentes funcionais sem depender do texto dos títulos.
           grep -Fq 'id="dados-painel"' docs/painel.html

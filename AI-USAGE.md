@@ -1196,3 +1196,22 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   falta de rede). A suíte sem banco passou. A chamada real com uma chave válida, no navegador, ficou com o
   responsável.
 - **Quem revisou:** revisão humana pendente.
+
+### 2026-12-06 — Assistente do painel com o Gemini e proxy no Cloudflare Workers
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG.
+- **Pedido:** depois da revisão do PR #127, trocar o Claude pela API Gemini, que tem plano gratuito, e tirar a
+  chave do visitante: uma chave do projeto, guardada no Secrets do GitHub, usada no deploy. Embutir a chave no
+  painel estático a deixaria pública, então o responsável escolheu um proxy no Cloudflare Workers.
+- **O que foi aproveitado:** o Worker `proxy-assistente/` (instruções e esquema fixos, origens permitidas,
+  limites de pedidos, chamada à Interactions API do Gemini e tratamento dos erros), o workflow `assistente.yml`
+  que publica o Worker e envia a `GEMINI_API_KEY` como segredo, a `URL_ASSISTENTE` na geração do painel
+  (`docs.yml`, compose e `.env.example`), o bloco do painel sem campo de chave, `tests/test_proxy_assistente.py`,
+  os testes ajustados de `tests/consumo/test_painel.py` e a documentação.
+- **Como foi verificado:** formato da Interactions API, modelos gratuitos, limites do Cloudflare e o
+  `wrangler-action` lidos na documentação oficial em 2026-12-06; formato real do erro de chave inválida conferido
+  com uma chave falsa; testes do Worker no Node com o Gemini e os limites simulados; suíte sem banco aprovada.
+  O deploy no Cloudflare e a chamada real ao Gemini não foram executados, porque dependem das contas e dos
+  segredos do responsável.
+- **Quem revisou:** revisão humana pendente.

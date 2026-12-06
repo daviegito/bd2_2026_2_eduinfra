@@ -1,0 +1,42 @@
+name: Assistente do painel
+
+# Publica o proxy do assistente (proxy-assistente/) no Cloudflare Workers. A chave do Gemini sai do Secrets do
+# GitHub (GEMINI_API_KEY) e vira segredo do Worker; ela nunca entra no painel nem no repositório.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "proxy-assistente/**"
+      - ".github/workflows/assistente.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assistente-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Publicar o proxy do assistente
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Conferir a sintaxe do Worker
+        run: node --check proxy-assistente/src/index.js
+      - name: Publicar no Cloudflare Workers
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: proxy-assistente
+          # Os limites de pedidos (ratelimits) exigem o Wrangler 4.36 ou mais novo.
+          wranglerVersion: "4"
+          secrets: |
+            GEMINI_API_KEY
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

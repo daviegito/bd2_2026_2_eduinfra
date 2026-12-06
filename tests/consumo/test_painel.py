@@ -354,47 +354,8 @@ def dados_do_painel(ambiente):
     return exportado(destino)[1]
 
 
-def test_assistente_abre_o_painel_e_pede_a_chave_antes_da_pergunta(ambiente):
-    _, destino = ambiente
-    assert cli.main(["gerar-painel"]) == 0
-    html, _ = exportado(destino)
-    corpo = html[html.index("<body>"):]
-    assert corpo.index('id="assistente"') < corpo.index("<h1>") < corpo.index('class="filtros"')
-    assert corpo.index('id="form-chave"') < corpo.index('id="form-pergunta"')
-    assert re.search(r'<input type="password" id="chave-api"[^>]*autocomplete="off"', corpo)
-    assert re.search(r'<input type="text" id="pergunta"[^>]*maxlength="400"[^>]*disabled', corpo)
-    assert re.search(r'<button type="submit" id="enviar-pergunta" disabled>', corpo)
-    assert corpo.index('id="painel-calculos"') < corpo.index('id="painel-assistente"')
 
 
-def test_script_do_assistente_so_fala_com_a_api_e_nao_guarda_a_chave():
-    script = painel.ASSISTENTE
-    assert set(re.findall(r"https?://[^\s'`\"]+", script)) == {"https://api.anthropic.com/v1"}
-    assert "'anthropic-version': '2026-10-21'" in script and "'anthropic-dangerous-direct-browser-access': 'true'" in script
-    assert "EduInfra.responder(dados, saida, origem)" in script
-    for proibido in ("innerHTML", "localStorage", "sessionStorage", "document.cookie", "console."):
-        assert proibido not in script
-
-
-def test_esquema_do_assistente_so_aceita_valores_dos_dados(dados_do_painel):
-    esquema = rodar_node("""
-        const dados = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-        console.log(JSON.stringify(EduInfra.esquemaDoAssistente(dados)));
-    """, dados_do_painel)
-    assert esquema["additionalProperties"] is False and set(esquema["required"]) == set(esquema["properties"])
-    enum = lambda campo: esquema["properties"][campo]["anyOf"][0]["enum"]
-    assert enum("uf") == ["DF"]
-    assert enum("item") == [i[0] for i in dados_do_painel["itens"]]
-    assert enum("rede") == ["federal", "estadual", "municipal", "privada"]
-
-
-def test_instrucoes_do_assistente_nao_levam_numeros_da_gold(dados_do_painel):
-    instrucoes = rodar_node("""
-        const dados = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-        console.log(JSON.stringify(EduInfra.instrucoesDoAssistente(dados)));
-    """, dados_do_painel)
-    assert "Biblioteca" in instrucoes and "DF" in instrucoes and "2024" in instrucoes
-    assert "510,5" not in instrucoes and "510.5" not in instrucoes and "95,2" not in instrucoes
 
 
 def test_assistente_responde_a_media_com_fonte_e_recorte(dados_do_painel):
@@ -459,3 +420,45 @@ def test_mensagem_do_modelo_com_numero_e_descartada(dados_do_painel):
     assert com_numero["texto"].startswith("A pergunta está fora do que o painel responde.")
     sem_numero = responder_js(dados_do_painel, decisao="esclarecer", mensagem="Qual rede: estadual ou municipal?")
     assert sem_numero == {"tipo": "esclarecimento", "texto": "Qual rede: estadual ou municipal?"}
+
+
+def test_assistente_abre_o_painel_sem_pedir_chave(ambiente):
+    _, destino = ambiente
+    assert cli.main(["gerar-painel"]) == 0
+    html, dados = exportado(destino)
+    corpo = html[html.index("<body>"):]
+    assert corpo.index('id="assistente"') < corpo.index("<h1>") < corpo.index('class="filtros"')
+    assert "chave" not in corpo[corpo.index('id="assistente"'):corpo.index("<h1>")].lower()
+    assert re.search(r'<input type="text" id="pergunta"[^>]*maxlength="400"[^>]*disabled', corpo)
+    assert re.search(r'id="assistente-indisponivel" hidden', corpo)
+    assert corpo.index('id="painel-calculos"') < corpo.index('id="painel-assistente"')
+    # Sem URL_ASSISTENTE na geração, o bloco se desliga.
+    assert dados["assistente_url"] is None
+
+
+def test_url_do_assistente_vem_da_geracao(ambiente, monkeypatch):
+    _, destino = ambiente
+    monkeypatch.setenv("URL_ASSISTENTE", "https://eduinfra-assistente.exemplo.workers.dev/perguntar")
+    assert cli.main(["gerar-painel"]) == 0
+    assert exportado(destino)[1]["assistente_url"] == "https://eduinfra-assistente.exemplo.workers.dev/perguntar"
+
+
+@pytest.mark.parametrize("url", ["http://exemplo.com/perguntar", "javascript:alert(1)", "https://a.dev/\"><script>"])
+def test_url_do_assistente_insegura_e_recusada(monkeypatch, url):
+    monkeypatch.setenv("URL_ASSISTENTE", url)
+    with pytest.raises(RuntimeError):
+        painel.url_do_assistente()
+
+
+def test_url_local_do_assistente_e_aceita_para_teste(monkeypatch):
+    monkeypatch.setenv("URL_ASSISTENTE", "http://localhost:8787/perguntar")
+    assert painel.url_do_assistente() == "http://localhost:8787/perguntar"
+
+
+def test_script_do_assistente_so_chama_o_proxy_e_nao_tem_chave():
+    script = painel.ASSISTENTE
+    assert "fetch(URL_ASSISTENTE" in script and "const URL_ASSISTENTE = dados.assistente_url;" in script
+    assert not re.search(r"https?://", script)
+    assert "EduInfra.responder(dados, corpo.saida" in script
+    for proibido in ("innerHTML", "localStorage", "sessionStorage", "document.cookie", "x-api-key", "x-goog-api-key", "anthropic", "generativelanguage"):
+        assert proibido not in script
