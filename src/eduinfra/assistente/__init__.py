@@ -230,7 +230,7 @@ def _corpo_perfil(pedido: Pedido, dados: list) -> str:
     if not dados:
         return ("Nenhuma característica tem 10 ou mais escolas informadas nas faixas alta e baixa deste recorte, "
                 "então o perfil é suprimido.")
-    rede = pedido.filtros.get("rede", "todas as redes")
+    rede = f"rede {pedido.filtros['rede']}" if "rede" in pedido.filtros else "todas as redes"
     linhas = [f"Escolas da faixa alta (quinto superior da nota) e da faixa baixa (quinto inferior) no ENEM "
               f"({_area(pedido)}), {rede}; as {min(len(dados), CARACTERISTICAS_NA_RESPOSTA)} características "
               f"que mais as diferenciam depois do ajuste, de {len(dados)}:"]

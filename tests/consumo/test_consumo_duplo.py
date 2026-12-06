@@ -43,10 +43,12 @@ CAMPOS_COBERTURA = (
     ("n_sem_juncao", "nao_encontradas"),
     ("n_sem_juncao_poucos_participantes", "mascaradas"),
 )
-# Campos do perfil que o painel mostra; contagens e flags exatas, percentuais na casa decimal da Gold.
-CAMPOS_PERFIL_EXATOS = ("n_alto_conhecido", "n_baixo_conhecido", "diferenca_clara", "ordem")
+# Todos os campos que a métrica devolve e o painel lê da Gold: contagens, flags e ordem exatas;
+# percentuais iguais, porque os dois lados leem o mesmo valor já arredondado.
+CAMPOS_PERFIL_EXATOS = ("descricao", "n_alto", "n_alto_conhecido", "n_baixo", "n_baixo_conhecido",
+                        "n_escolas_comparaveis", "diferenca_clara", "ordem")
 CAMPOS_PERFIL_PCT = ("pct_alto", "pct_baixo", "diferenca_pp", "pct_alto_ajustado", "pct_baixo_ajustado",
-                     "diferenca_ajustada_pp", "margem_ajustada_pp")
+                     "diferenca_ajustada_pp", "margem_ajustada_pp", "pct_escolas_comparaveis")
 
 
 def difere(a, b, tolerancia=0.0):
@@ -209,13 +211,15 @@ def dados_de_exemplo():
         ],
         "perfil": [
             {"rede": "todas", "area": "media_geral", "tipo": "item", "caracteristica": "biblioteca", "descricao": "Biblioteca",
-             "n_alto_conhecido": 40, "n_baixo_conhecido": 38, "pct_alto": 80.0, "pct_baixo": 42.1, "diferenca_pp": 37.9,
-             "suprimido": False, "pct_alto_ajustado": 78.5, "pct_baixo_ajustado": 45.0, "diferenca_ajustada_pp": 33.5,
-             "margem_ajustada_pp": 12.0, "diferenca_clara": True, "ordem": 1},
+             "n_alto": 42, "n_alto_conhecido": 40, "n_baixo": 41, "n_baixo_conhecido": 38, "pct_alto": 80.0, "pct_baixo": 42.1,
+             "diferenca_pp": 37.9, "suprimido": False, "pct_alto_ajustado": 78.5, "pct_baixo_ajustado": 45.0,
+             "diferenca_ajustada_pp": 33.5, "margem_ajustada_pp": 12.0, "n_escolas_comparaveis": 70,
+             "pct_escolas_comparaveis": 89.7, "diferenca_clara": True, "ordem": 1},
             {"rede": "todas", "area": "media_geral", "tipo": "uf", "caracteristica": "AC", "descricao": "Escola em AC",
-             "n_alto_conhecido": 11, "n_baixo_conhecido": 9, "pct_alto": None, "pct_baixo": None, "diferenca_pp": None,
-             "suprimido": True, "pct_alto_ajustado": None, "pct_baixo_ajustado": None, "diferenca_ajustada_pp": None,
-             "margem_ajustada_pp": None, "diferenca_clara": False, "ordem": 2},
+             "n_alto": 11, "n_alto_conhecido": 11, "n_baixo": 9, "n_baixo_conhecido": 9, "pct_alto": None, "pct_baixo": None,
+             "diferenca_pp": None, "suprimido": True, "pct_alto_ajustado": None, "pct_baixo_ajustado": None,
+             "diferenca_ajustada_pp": None, "margem_ajustada_pp": None, "n_escolas_comparaveis": 0,
+             "pct_escolas_comparaveis": 0.0, "diferenca_clara": False, "ordem": 2},
         ],
         "cobertura": {"n_codigos_enem": 21, "n_identificadas_no_censo": 20, "n_sem_juncao": 1,
                       "n_sem_juncao_poucos_participantes": 1, "pct_identificadas": 95.2},
@@ -282,6 +286,17 @@ def test_perfil_com_percentual_alterado_em_um_lado_e_detectado():
         return [dict(l, pct_alto=l["pct_alto"] + 0.1) for l in consultar(nome, filtros)]
     erros, *_ = comparar_perfis(dados, 2024, outra_faixa)
     assert any("biblioteca pct_alto 80.0" in e for e in erros)
+
+
+@pytest.mark.parametrize("campo,valor", [("n_alto", 43), ("n_baixo", 40), ("n_escolas_comparaveis", 69),
+                                         ("pct_escolas_comparaveis", 90.0)])
+def test_perfil_com_contagem_ou_cobertura_alterada_em_um_lado_e_detectado(campo, valor):
+    dados = dados_de_exemplo()
+    consultar = espelho(dados)
+    def alterada(nome, filtros):
+        return [dict(l, **{campo: valor}) for l in consultar(nome, filtros)]
+    erros, *_ = comparar_perfis(dados, 2024, alterada)
+    assert any(f"biblioteca {campo}" in e for e in erros)
 
 
 def test_comparacao_sem_nenhum_dado_nao_conta_como_comparada():

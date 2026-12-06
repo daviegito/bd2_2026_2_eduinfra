@@ -115,9 +115,10 @@ abaixo de dez escolas suprime toda a rede. Percentuais devolvem `situacao`,
 `n_escolas`, `percentual`, incluindo desconhecidos no denominador; arredondamento
 individual pode fazer a soma diferir de 100,0. Cobertura devolve `escolas_enem`,
 `encontradas`, `nao_encontradas`, `mascaradas`, `percentual`. Perfil devolve uma linha por
-característica, na ordem da diferença ajustada: `tipo`, `caracteristica`, `descricao`, as contagens e os
-percentuais das faixas alta e baixa, `diferenca_pp`, os percentuais e a diferença ajustados, a margem,
-`diferenca_clara` e `ordem`; a característica com menos de dez escolas informadas em uma das faixas não
+característica, na ordem da diferença ajustada: `tipo`, `caracteristica`, `descricao`, `n_alto`,
+`n_alto_conhecido`, `pct_alto`, `n_baixo`, `n_baixo_conhecido`, `pct_baixo`, `diferenca_pp`, os percentuais e
+a diferença ajustados, a margem, `n_escolas_comparaveis`, `pct_escolas_comparaveis`, `diferenca_clara` e
+`ordem`, os mesmos campos que o painel lê; a característica com menos de dez escolas informadas em uma das faixas não
 aparece. É a única métrica que lê uma tabela pronta da Gold (`gold.perfil_alto_baixo_desempenho`), porque
 o cálculo das faixas e do ajuste já está no dbt; a métrica fixa o recorte, a supressão e a versão.
 
@@ -203,8 +204,8 @@ catálogo. `tests/consumo/test_consumo_duplo.py` compara, no mesmo banco:
   catálogo do painel (hoje `internet`, `almoxarifado` e `banheiro_pne`) × `media_geral` e `media_mt` × as
   quatro redes, 72 comparações. A rede `todas` não entra, porque a métrica compara dentro de cada rede;
 - **perfil alto x baixo** (`perfil_alto_baixo_desempenho`): a linha `todas` e as quatro redes × `media_geral`
-  e `media_mt`, 10 recortes. As características que cada lado mostra têm de ser as mesmas, com contagens,
-  percentuais, diferença ajustada, margem e ordem iguais; pelo menos 5 recortes precisam ter característica;
+  e `media_mt`, 10 recortes. As características que cada lado mostra têm de ser as mesmas, com todos os
+  campos da métrica iguais (contagens, percentuais, ajuste, margem, escolas comparáveis e ordem); pelo menos 5 recortes precisam ter característica;
 - **cobertura** (`cobertura_enem_censo`): a linha inteira;
 - **versões** do rodapé com `metricas.definicoes`;
 - **consumidor SQL**: as cinco chamadas do arquivo (ano 2024, DF e item `biblioteca`; no perfil, rede estadual) com o resultado

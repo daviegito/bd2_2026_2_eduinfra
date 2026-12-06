@@ -17,11 +17,11 @@ descricao: >-
 grao: uma linha por ano, rede, área da prova e característica
 formula: |
   select p.tipo, p.caracteristica, p.descricao,
-         p.n_alto, p.n_alto_conhecido, p.n_alto_com, p.pct_alto,
-         p.n_baixo, p.n_baixo_conhecido, p.n_baixo_com, p.pct_baixo,
+         p.n_alto, p.n_alto_conhecido, p.pct_alto,
+         p.n_baixo, p.n_baixo_conhecido, p.pct_baixo,
          p.diferenca_pp,
          p.pct_alto_ajustado, p.pct_baixo_ajustado, p.diferenca_ajustada_pp, p.margem_ajustada_pp,
-         p.pct_escolas_comparaveis, p.diferenca_clara, p.ordem
+         p.n_escolas_comparaveis, p.pct_escolas_comparaveis, p.diferenca_clara, p.ordem
   from gold.perfil_alto_baixo_desempenho p cross join parametros q
   where p.ano = q.ano
   and p.rede = coalesce(q.rede, 'todas')

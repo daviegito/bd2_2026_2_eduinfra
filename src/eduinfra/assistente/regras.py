@@ -27,11 +27,13 @@ PALAVRAS_COBERTURA = {"cobertura", "juncao"}
 PALAVRAS_DIFERENCA = {"diferenca", "diferencas", "comparacao", "comparar", "comparando", "versus", "vs"}
 PALAVRAS_PERCENTUAL = {"percentual", "porcentagem", "proporcao", "quantas", "quantidade", "numero", "distribuicao", "situacao"}
 PALAVRAS_MEDIA = {"media", "medias", "nota", "notas", "desempenho", "pontuacao", "enem"}
-# Perfil das faixas: "alto" e "baixo" só valem juntos ("nota alta" sozinha continua sem papel), ou com "perfil".
-PALAVRAS_ALTO = {"alto", "alta", "altos", "altas", "superior"}
-PALAVRAS_BAIXO = {"baixo", "baixa", "baixos", "baixas", "inferior"}
-PALAVRAS_PERFIL = {"perfil", "perfis", "faixa", "faixas", "quintil", "quintis", "diferencia", "diferenciam",
-                   "caracteristica", "caracteristicas", "mais", "menos"}
+# Perfil das faixas: "alto" e "baixo" só valem juntos ("nota alta" sozinha continua sem papel), ou "perfil" junto
+# de desempenho/rendimento ("perfil de infraestrutura" não é esta métrica). "Superior" e "inferior" só contam
+# depois de "quinto" ou "faixa", para não pegar "ensino superior".
+PALAVRAS_ALTO = {"alto", "alta", "altos", "altas"}
+PALAVRAS_BAIXO = {"baixo", "baixa", "baixos", "baixas"}
+PALAVRAS_PERFIL = {"perfil", "perfis", "faixa", "faixas", "quinto", "quintos", "quintil", "quintis", "diferencia",
+                   "diferenciam", "caracteristica", "caracteristicas", "mais", "menos", "rendimento"}
 AGRUPAMENTOS = {"uf", "ufs", "estado", "estados", "municipio", "municipios", "cidade", "cidades", "regiao", "regioes", "escola", "escolas", "ano", "anos"}
 
 RECUSA_PRIORIDADE = ("A prioridade de vistoria (prioridade_vistoria) ainda é rascunho no catálogo e não está "
@@ -148,11 +150,16 @@ def _recusa_explicita(frase: _Frase) -> Recusa | None:
 
 def _perfil(frase: _Frase) -> bool:
     """Pergunta sobre o que diferencia as escolas de desempenho alto e baixo; consome as palavras dela."""
+    altos, baixos = set(PALAVRAS_ALTO), set(PALAVRAS_BAIXO)
+    for i, token in enumerate(frase.tokens):
+        if token in ("superior", "inferior") and frase.em(i - 1) in ("quinto", "quintos", "faixa", "faixas"):
+            (altos if token == "superior" else baixos).add(token)
     palavras = set(_tokens_livres(frase))
-    if not ({"perfil", "perfis"} & palavras or (PALAVRAS_ALTO & palavras and PALAVRAS_BAIXO & palavras)):
+    perfil_do_desempenho = {"perfil", "perfis"} & palavras and {"desempenho", "rendimento"} & palavras
+    if not (perfil_do_desempenho or (altos & palavras and baixos & palavras)):
         return False
     for i, token in enumerate(frase.tokens):
-        if not frase.usados[i] and token in PALAVRAS_ALTO | PALAVRAS_BAIXO | PALAVRAS_PERFIL:
+        if not frase.usados[i] and token in altos | baixos | PALAVRAS_PERFIL:
             frase.consumir(i)
     return True
 
