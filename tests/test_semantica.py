@@ -235,10 +235,13 @@ def test_gold_sem_enem_preserva_metrica_de_infraestrutura(dsn):
         with psycopg.connect(dsn) as conexao:
             conexao.execute('alter table gold.fato_desempenho_escola_ano rename to desempenho_temporariamente_ausente')
             conexao.execute('alter table entrada_transformacao.enem_escola_ano rename to enem_temporariamente_ausente')
-        assert semantica.publicar(dsn) == ['pct_escolas_por_situacao_do_item']
+        # O catálogo tem cinco métricas ativas, inclusive o perfil; sem ENEM só sai o que não depende dele.
+        assert 'perfil_alto_baixo_desempenho' in semantica.carregar_definicoes()
+        assert semantica.publicar(dsn) == sorted(semantica.PUBLICADAS_SEM_ENEM) == ['pct_escolas_por_situacao_do_item']
         assert semantica.consultar(dsn, 'pct_escolas_por_situacao_do_item', {'ano':2024,'item':'biblioteca'})['dados']
-        with pytest.raises(RuntimeError, match='indisponível'):
-            semantica.consultar(dsn, 'media_enem_escolas', {'ano':2024})
+        for nome in ('media_enem_escolas', 'perfil_alto_baixo_desempenho'):
+            with pytest.raises(RuntimeError, match='indisponível'):
+                semantica.consultar(dsn, nome, {'ano':2024})
     finally:
         with psycopg.connect(dsn) as conexao:
             conexao.execute('alter table gold.desempenho_temporariamente_ausente rename to fato_desempenho_escola_ano')

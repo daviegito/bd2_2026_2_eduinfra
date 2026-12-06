@@ -1,5 +1,6 @@
--- Perfil alto x baixo sintético para a bancada da #83 (issue #94). Mesmas colunas de
--- gold.perfil_alto_baixo_desempenho; os números não saem das escolas da fixture da #83.
+-- Perfil alto x baixo sintético para a bancada da #83 (issue #94). Mesmas colunas do modelo dbt
+-- gold.perfil_alto_baixo_desempenho, inclusive n_alto_com e n_baixo_com, que o modelo expõe mas a métrica
+-- e o painel não leem; os números não saem das escolas da fixture da #83.
 -- Por rede e área: biblioteca e internet comparáveis, a UF DF suprimida (8 escolas na faixa baixa).
 create table gold.perfil_alto_baixo_desempenho as
 with base as (

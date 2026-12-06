@@ -68,6 +68,17 @@ def test_perfil_sem_desempenho_alto_e_baixo_nao_vira_a_metrica_do_perfil(pergunt
 
 
 @pytest.mark.parametrize("pergunta", [
+    "Qual a cobertura das escolas de alto e baixo desempenho em 2024?",
+    "Qual a cobertura do perfil de desempenho em 2024?",
+])
+def test_perfil_junto_de_cobertura_nao_vira_cobertura(pergunta):
+    # A cobertura ganha a escolha da métrica, mas não aceita o recorte do perfil: as palavras sobram.
+    resultado = regras.interpretar(pergunta)
+    assert isinstance(resultado, NaoEntendida)
+    assert {"alto", "baixo"} <= set(resultado.termos) or "perfil" in resultado.termos
+
+
+@pytest.mark.parametrize("pergunta", [
     "Perfil de desempenho das escolas em 2024",
     "Perfil do rendimento das escolas estaduais em 2024",
     "O que diferencia o quinto superior do quinto inferior no ENEM 2024?",

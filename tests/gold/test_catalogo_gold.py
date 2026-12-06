@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from eduinfra import semantica
+
 RAIZ = Path(__file__).resolve().parents[2]
 MODELOS = RAIZ / "transformacao" / "models"
 MARTS = MODELOS / "marts"
@@ -134,8 +136,6 @@ SQL_DA_SEMANTICA = {
     True: ("base_analise.sql", "base_cobertura.sql", "validar_filtros.sql"),
     False: ("base_analise_sem_enem.sql", "base_cobertura_sem_enem.sql", "validar_filtros.sql"),
 }
-# Espelha semantica.publicar: sem o ENEM, só esta métrica é publicada.
-PUBLICADAS_SEM_ENEM = {"pct_escolas_por_situacao_do_item"}
 
 
 def _tabelas(citadas: set[str]) -> tuple[set[str], set[tuple[str, str]]]:
@@ -149,7 +149,7 @@ def _formulas_publicadas(com_enem: bool) -> list[str]:
     formulas = []
     for definicao in sorted(METRICAS.glob("*.yml")):
         metrica = yaml.safe_load(definicao.read_text(encoding="utf-8"))
-        if metrica.get("status") == "ativa" and (com_enem or metrica["nome"] in PUBLICADAS_SEM_ENEM):
+        if metrica.get("status") == "ativa" and (com_enem or metrica["nome"] in semantica.PUBLICADAS_SEM_ENEM):
             formulas.append(metrica["formula"])
     return formulas
 

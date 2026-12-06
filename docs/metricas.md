@@ -95,7 +95,7 @@ select * from metricas.definicoes;
 | `diferenca_media_com_sem_item` | `ano`, `uf`, `municipio`, `rede`, `localizacao`, `area`, `item` obrigatório |
 | `pct_escolas_por_situacao_do_item` | `ano`, `uf`, `municipio`, `rede`, `localizacao`, `item` obrigatório |
 | `cobertura_enem_censo` | somente `ano` |
-| `perfil_alto_baixo_desempenho` | `ano`, `rede`, `area`; sem rede, devolve a linha `todas` |
+| `perfil_alto_baixo_desempenho` | `ano`, `rede`, `area`; sem rede, devolve a linha `todas`. É nacional: não aceita UF nem município |
 
 `ano` é inteiro obrigatório entre 1 e 9999; não existe ano implícito.
 Um ano sem dados é um recorte vazio válido. `municipio` é código IBGE inteiro
@@ -120,7 +120,9 @@ característica, na ordem da diferença ajustada: `tipo`, `caracteristica`, `des
 a diferença ajustados, a margem, `n_escolas_comparaveis`, `pct_escolas_comparaveis`, `diferenca_clara` e
 `ordem`, os mesmos campos que o painel lê; a característica com menos de dez escolas informadas em uma das faixas não
 aparece. É a única métrica que lê uma tabela pronta da Gold (`gold.perfil_alto_baixo_desempenho`), porque
-o cálculo das faixas e do ajuste já está no dbt; a métrica fixa o recorte, a supressão e a versão.
+o cálculo das faixas e do ajuste já está no dbt; a métrica fixa o recorte, a supressão e a versão. O perfil
+é nacional, por rede: as faixas são calculadas no Brasil todo, e a UF é uma das características, não um
+filtro. Por isso o painel não mostra as frases do perfil quando há um estado no filtro (#126).
 
 População vazia ou média suprimida devolve `[]`; cobertura vazia devolve contagens
 zero e percentual `null`. Notas nulas não entram na contagem de médias. O percentual

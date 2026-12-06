@@ -106,8 +106,13 @@ def interpretar(texto: str) -> Pedido | Recusa | Esclarecimento | NaoEntendida:
         return Esclarecimento("Escolas públicas somam três redes, e o catálogo filtra uma por vez: "
                               "federal, estadual ou municipal?")
 
-    perfil = _perfil(frase)
-    metrica = _metrica(frase, palavras, filtros, comparar, perfil)
+    palavras_do_perfil = _perfil(frase)
+    metrica = _metrica(frase, palavras, filtros, comparar, palavras_do_perfil is not None)
+    # Só consome alto/baixo/perfil quando o perfil é a métrica escolhida; senão, as palavras sobram e a
+    # pergunta não é respondida por um recorte maior (ex.: cobertura "das escolas de alto e baixo desempenho").
+    if metrica == "perfil_alto_baixo_desempenho":
+        for i in palavras_do_perfil:
+            frase.consumir(i)
     if metrica is None:
         return NaoEntendida(frase.sobras())
     sobras = frase.sobras()
@@ -148,8 +153,9 @@ def _recusa_explicita(frase: _Frase) -> Recusa | None:
     return None
 
 
-def _perfil(frase: _Frase) -> bool:
-    """Pergunta sobre o que diferencia as escolas de desempenho alto e baixo; consome as palavras dela."""
+def _perfil(frase: _Frase) -> list[int] | None:
+    """Pergunta sobre o que diferencia as escolas de desempenho alto e baixo: devolve as posições das palavras
+    do perfil, sem consumi-las, ou None."""
     altos, baixos = set(PALAVRAS_ALTO), set(PALAVRAS_BAIXO)
     for i, token in enumerate(frase.tokens):
         if token in ("superior", "inferior") and frase.em(i - 1) in ("quinto", "quintos", "faixa", "faixas"):
@@ -157,11 +163,9 @@ def _perfil(frase: _Frase) -> bool:
     palavras = set(_tokens_livres(frase))
     perfil_do_desempenho = {"perfil", "perfis"} & palavras and {"desempenho", "rendimento"} & palavras
     if not (perfil_do_desempenho or (altos & palavras and baixos & palavras)):
-        return False
-    for i, token in enumerate(frase.tokens):
-        if not frase.usados[i] and token in altos | baixos | PALAVRAS_PERFIL:
-            frase.consumir(i)
-    return True
+        return None
+    return [i for i, token in enumerate(frase.tokens)
+            if not frase.usados[i] and token in altos | baixos | PALAVRAS_PERFIL]
 
 
 def _ano(frase: _Frase, filtros: dict):

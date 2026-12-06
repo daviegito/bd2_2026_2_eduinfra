@@ -11,6 +11,8 @@ from psycopg import sql
 
 CATALOGO = Path(__file__).resolve().parents[3] / "metricas"
 IDENTIFICADOR = re.compile(r"^[a-z][a-z0-9_]*$")
+# Sem o ENEM na Gold, só estas métricas são publicadas; as outras dependem do desempenho.
+PUBLICADAS_SEM_ENEM = frozenset({"pct_escolas_por_situacao_do_item"})
 
 
 def carregar_definicoes(pasta: Path = CATALOGO) -> dict[str, dict]:
@@ -118,7 +120,7 @@ def publicar(dsn: str, pasta: Path = CATALOGO) -> list[str]:
             "select to_regclass('metricas.definicoes')").fetchone()[0] else set()
         com_enem = _publicar_bases(conexao, pasta)
         if not com_enem:
-            definicoes = {n: d for n, d in definicoes.items() if n == 'pct_escolas_por_situacao_do_item'}
+            definicoes = {n: d for n, d in definicoes.items() if n in PUBLICADAS_SEM_ENEM}
         if not definicoes:
             raise ValueError("Catálogo sem métricas disponíveis para as fontes da Gold")
         registros = []
