@@ -19,8 +19,10 @@ DEFINICOES = carregar_definicoes()
 
 DADOS = {
     "media_enem_escolas": [{"n_escolas": 1234, "media": 512.345, "desvio_padrao": 45.6}],
-    "diferenca_media_com_sem_item": [{"rede": "estadual", "n_com": 50, "n_sem": 20, "media_com": 520.0,
-                                      "media_sem": 480.5, "diferenca": 39.5}],
+    "diferenca_media_com_sem_item": [{"n_com": 50, "n_sem": 20, "media_com": 520.0, "media_sem": 480.5,
+                                      "diferenca": 39.5, "diferenca_ajustada": 11.2, "margem_ajustada": 1.4,
+                                      "n_escolas_comparaveis": 60, "pct_escolas_comparaveis": 85.7,
+                                      "diferenca_clara": True}],
     "pct_escolas_por_situacao_do_item": [{"situacao": "existente", "n_escolas": 700, "percentual": 70.0},
                                          {"situacao": "inexistente", "n_escolas": 300, "percentual": 30.0}],
     "cobertura_enem_censo": [{"escolas_enem": 29400, "encontradas": 25179, "nao_encontradas": 4221,
@@ -90,6 +92,38 @@ def test_media_suprimida_e_explicada_sem_inventar_numero():
     assert resposta.tipo == "resposta"
     assert "suprimida" in resposta.texto
     assert "Supressão: grupo com menos de 10 escolas com nota não mostra a média." in resposta.texto
+
+
+PERGUNTA_DA_BIBLIOTECA = "Qual a diferença de nota entre escolas com e sem biblioteca em 2024?"
+
+
+def diferenca_com(**campos):
+    return CamadaSemantica(dados=[DADOS["diferenca_media_com_sem_item"][0] | campos])
+
+
+def test_diferenca_responde_com_o_valor_ajustado_e_a_margem():
+    texto = perguntar(PERGUNTA_DA_BIBLIOTECA).texto
+    assert texto.startswith("Comparando escolas da mesma rede, estado e localização, as que têm biblioteca têm "
+                            "média 11,2 pontos maior (média geral das cinco notas) que as que não têm, com margem "
+                            "de erro de 1,4 pontos (60 escolas, 85,7% do recorte).")
+    assert "Sem o ajuste, misturando redes, estados e localizações: com 520,0 (50 escolas)" in texto
+    assert "cabe na margem" not in texto
+
+
+def test_diferenca_dentro_da_margem_nao_e_afirmada():
+    texto = perguntar(PERGUNTA_DA_BIBLIOTECA,
+                      consultar=diferenca_com(diferenca_ajustada=-0.8, diferenca_clara=False)).texto
+    assert "têm média 0,8 pontos menor" in texto
+    assert "cabe na margem de erro" in texto
+
+
+def test_diferenca_sem_escolas_parecidas_e_suprimida_sem_inventar_numero():
+    texto = perguntar(PERGUNTA_DA_BIBLIOTECA, consultar=diferenca_com(
+        diferenca_ajustada=None, margem_ajustada=None, media_sem=None, diferenca=None, n_sem=9,
+        n_escolas_comparaveis=0, pct_escolas_comparaveis=0.0, diferenca_clara=False)).texto
+    assert "Sem comparação entre escolas parecidas" in texto
+    assert "a diferença é suprimida" in texto
+    assert "média simples fica suprimida" in texto and "(50 com biblioteca e 9 sem)" in texto
 
 
 def test_percentual_destaca_a_situacao_perguntada():

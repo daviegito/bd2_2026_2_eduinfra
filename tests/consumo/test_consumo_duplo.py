@@ -34,6 +34,15 @@ MINIMO_DIFERENCAS_COM_DADOS = 6
 METRICAS_DO_CONSUMIDOR = {"media_enem_escolas", "diferenca_media_com_sem_item",
                           "pct_escolas_por_situacao_do_item", "cobertura_enem_censo"}
 CONSUMIDOR_SQL = Path(__file__).resolve().parents[2] / "metricas" / "consumidores" / "consumidor_analista.sql"
+CONTAGENS_DA_DIFERENCA = (("n_com_item", "n_com"), ("n_sem_item", "n_sem"))
+VALORES_DA_DIFERENCA = (
+    ("media_com_item", "media_com", ARREDONDAMENTO),
+    ("media_sem_item", "media_sem", ARREDONDAMENTO),
+    ("diferenca", "diferenca", 2 * ARREDONDAMENTO),
+    ("diferenca_ajustada", "diferenca_ajustada", ARREDONDAMENTO),
+    ("margem_ajustada", "margem_ajustada", ARREDONDAMENTO),
+    ("pct_escolas_comparaveis", "pct_escolas_comparaveis", ARREDONDAMENTO),
+)
 CAMPOS_COBERTURA = (
     ("n_codigos_enem", "escolas_enem"),
     ("n_identificadas_no_censo", "encontradas"),
@@ -70,27 +79,22 @@ def divergencias_da_media(rotulo, linha_painel, semantico):
     return erros
 
 
-def divergencias_da_diferenca(rotulo, linha_painel, da_rede):
-    """linha_painel: comparacao_com_sem_item (ou None); da_rede: a linha da rede em diferenca_media_com_sem_item."""
-    diferenca = linha_painel["diferenca"] if linha_painel else None
-    if diferenca is None:
-        if da_rede is not None:
-            return [f"{rotulo}: o painel não mostra diferença, a camada semântica devolve {da_rede['diferenca']}"]
+def divergencias_da_diferenca(rotulo, linha_painel, semantico):
+    """linha_painel: comparacao_com_sem_item (ou None); semantico: `dados` de diferenca_media_com_sem_item."""
+    if linha_painel is None or not semantico:
+        if linha_painel is None and semantico:
+            return [f"{rotulo}: o painel não tem a linha, a camada semântica devolve {semantico[0]['n_com']} e {semantico[0]['n_sem']} escolas"]
+        if linha_painel is not None:
+            return [f"{rotulo}: o painel tem a linha, a camada semântica não devolve nenhuma"]
         return []
-    if da_rede is None:
-        return [f"{rotulo}: o painel mostra diferença {diferenca}, a camada semântica suprime a rede"]
-    erros = []
-    for campo_painel, campo in (("n_com_item", "n_com"), ("n_sem_item", "n_sem")):
-        if int(linha_painel[campo_painel]) != int(da_rede[campo]):
-            erros.append(f"{rotulo}: {campo} {linha_painel[campo_painel]} no painel e {da_rede[campo]} na camada semântica")
-    # As duas médias também aparecem na tabela e no detalhe do gráfico do painel: com contagem e diferença iguais,
-    # elas ainda poderiam divergir juntas (as duas deslocadas pelo mesmo valor).
-    for campo_painel, campo in (("media_com_item", "media_com"), ("media_sem_item", "media_sem")):
-        if difere(linha_painel[campo_painel], da_rede[campo], ARREDONDAMENTO):
-            erros.append(f"{rotulo}: {campo} {linha_painel[campo_painel]} no painel e {da_rede[campo]} na camada semântica")
-    # A diferença do painel sai de duas médias já arredondadas, então a tolerância dobra.
-    if difere(diferenca, da_rede["diferenca"], 2 * ARREDONDAMENTO):
-        erros.append(f"{rotulo}: diferença {diferenca} no painel e {da_rede['diferenca']} na camada semântica")
+    linha = semantico[0]
+    erros = [f"{rotulo}: {campo} {linha_painel[campo_painel]} no painel e {linha[campo]} na camada semântica"
+             for campo_painel, campo in CONTAGENS_DA_DIFERENCA if int(linha_painel[campo_painel]) != int(linha[campo])]
+    erros += [f"{rotulo}: {campo} {linha_painel[campo_painel]} no painel e {linha[campo]} na camada semântica"
+              for campo_painel, campo, tolerancia in VALORES_DA_DIFERENCA
+              if difere(linha_painel[campo_painel], linha[campo], tolerancia)]
+    if bool(linha_painel["diferenca_clara"]) != bool(linha["diferenca_clara"]):
+        erros.append(f"{rotulo}: diferenca_clara {linha_painel['diferenca_clara']} no painel e {linha['diferenca_clara']} na camada semântica")
     return erros
 
 
@@ -137,13 +141,13 @@ def comparar_diferencas(dados, ano, consultar):
     for uf in ufs:
         for item in itens:
             for area in AREAS:
-                filtros = {"ano": ano, "item": item, "area": area} | ({} if uf == "BR" else {"uf": uf})
-                por_rede = {linha["rede"]: linha for linha in consultar("diferenca_media_com_sem_item", filtros)}
-                for rede in REDES:
-                    linha, da_rede = linhas.get((uf, rede, item, area)), por_rede.get(rede)
-                    erros += divergencias_da_diferenca(f"diferença {uf}/{rede}/{item}/{area}", linha, da_rede)
+                for rede in ("todas", *REDES):
+                    filtros = filtros_do_recorte(ano, uf, rede, area) | {"item": item}
+                    semantico = consultar("diferenca_media_com_sem_item", filtros)
+                    linha = linhas.get((uf, rede, item, area))
+                    erros += divergencias_da_diferenca(f"diferença {uf}/{rede}/{item}/{area}", linha, semantico)
                     comparados += 1
-                    com_dados += da_rede is not None or (linha is not None and linha["diferenca"] is not None)
+                    com_dados += any(lado["diferenca_ajustada"] is not None for lado in [*semantico, *([linha] if linha else [])])
     return erros, comparados, com_dados
 
 
@@ -163,12 +167,32 @@ def dados_de_exemplo():
         ],
         "comparacoes": [
             {"uf": "BR", "rede": "estadual", "item_codigo": "biblioteca", "area": "media_geral", "n_com_item": 12, "n_sem_item": 11,
-             "media_com_item": 552.5, "media_sem_item": 452.5, "diferenca": 100.0},
+             "media_com_item": 552.5, "media_sem_item": 452.5, "diferenca": 100.0, "diferenca_ajustada": 95.0,
+             "margem_ajustada": 3.0, "pct_escolas_comparaveis": 100.0, "diferenca_clara": True},
             {"uf": "BR", "rede": "federal", "item_codigo": "biblioteca", "area": "media_geral", "n_com_item": 15, "n_sem_item": 3,
-             "media_com_item": 500.0, "media_sem_item": None, "diferenca": None},
+             "media_com_item": 500.0, "media_sem_item": None, "diferenca": None, "diferenca_ajustada": None,
+             "margem_ajustada": None, "pct_escolas_comparaveis": 0.0, "diferenca_clara": False},
+            {"uf": "BR", "rede": "todas", "item_codigo": "biblioteca", "area": "media_geral", "n_com_item": 27, "n_sem_item": 14,
+             "media_com_item": 530.0, "media_sem_item": 480.0, "diferenca": 50.0, "diferenca_ajustada": 8.0,
+             "margem_ajustada": 2.5, "pct_escolas_comparaveis": 56.1, "diferenca_clara": True},
         ],
         "cobertura": {"n_codigos_enem": 21, "n_identificadas_no_censo": 20, "n_sem_juncao": 1,
                       "n_sem_juncao_poucos_participantes": 1, "pct_identificadas": 95.2},
+    }
+
+
+def diferenca_espelhada(linha, minimo):
+    n_com, n_sem = linha["n_com_item"], linha["n_sem_item"]
+    lados = min(n_com, n_sem) >= minimo
+    return {
+        "n_com": n_com, "n_sem": n_sem,
+        "media_com": linha["media_com_item"] if n_com >= minimo else None,
+        "media_sem": linha["media_sem_item"] if n_sem >= minimo else None,
+        "diferenca": linha["diferenca"] if lados else None,
+        "diferenca_ajustada": linha["diferenca_ajustada"] if lados else None,
+        "margem_ajustada": linha["margem_ajustada"] if lados else None,
+        "pct_escolas_comparaveis": linha["pct_escolas_comparaveis"],
+        "diferenca_clara": linha["diferenca_clara"] and lados,
     }
 
 
@@ -184,14 +208,9 @@ def espelho(dados, minimo=10):
             return [{"n_escolas": linha["n_escolas_com_nota"], "media": media,
                      "desvio_padrao": linha["desvio_padrao"] if linha["desvio_padrao"] is not None else 1.0}]
         if nome == "diferenca_media_com_sem_item":
-            saida = []
-            for c in dados["comparacoes"]:
-                if (c["uf"], c["item_codigo"], c["area"]) == (uf, filtros["item"], filtros["area"]) \
-                        and min(c["n_com_item"], c["n_sem_item"]) >= minimo:
-                    saida.append({"rede": c["rede"], "n_com": c["n_com_item"], "n_sem": c["n_sem_item"],
-                                  "media_com": c["media_com_item"], "media_sem": c["media_sem_item"] if c["media_sem_item"] is not None else 0.0,
-                                  "diferenca": c["diferenca"] if c["diferenca"] is not None else 0.0})
-            return saida
+            chave = (uf, rede, filtros["item"], filtros["area"])
+            linha = next((c for c in dados["comparacoes"] if (c["uf"], c["rede"], c["item_codigo"], c["area"]) == chave), None)
+            return [] if linha is None else [diferenca_espelhada(linha, minimo)]
         raise AssertionError(nome)
     return consultar
 
@@ -201,8 +220,7 @@ def test_painel_e_camada_semantica_com_a_mesma_definicao_nao_divergem():
     # BR e DF x 5 redes x 2 áreas; só o BR/todas/media_geral traz número (o DF/estadual é suprimido dos dois lados)
     assert comparar_medias(dados, 2024, espelho(dados)) == ([], 2 * 5 * 2, 1)
     erros, comparados, com_dados = comparar_diferencas(dados, 2024, espelho(dados))
-    # BR e DF x 1 item x 2 áreas x 4 redes; só o BR/estadual/biblioteca/media_geral tem diferença
-    assert erros == [] and comparados == 2 * 1 * 2 * 4 and com_dados == 1
+    assert erros == [] and comparados == 2 * 1 * 2 * 5 and com_dados == 2
 
 
 def test_comparacao_sem_nenhum_dado_nao_conta_como_comparada():
@@ -222,7 +240,7 @@ def test_minimo_alterado_so_na_camada_semantica_e_detectado():
     erros, *_ = comparar_medias(dados, 2024, espelho(dados, minimo=5))
     assert any("DF/estadual/media_geral" in e and "o painel suprime" in e for e in erros)
     erros, *_ = comparar_diferencas(dados, 2024, espelho(dados, minimo=12))
-    assert any("BR/estadual/biblioteca" in e and "a camada semântica suprime" in e for e in erros)
+    assert any("BR/estadual/biblioteca" in e and "diferenca_ajustada 95.0 no painel e None" in e for e in erros)
 
 
 def test_minimo_alterado_so_no_painel_e_detectado():
@@ -253,7 +271,20 @@ def test_medias_com_e_sem_item_divergentes_com_a_mesma_diferenca_sao_detectadas(
     erros, *_ = comparar_diferencas(dados, 2024, medias_deslocadas)
     assert any("BR/estadual/biblioteca" in e and "media_com 552.5" in e for e in erros)
     assert any("BR/estadual/biblioteca" in e and "media_sem 452.5" in e for e in erros)
-    assert not any("diferença 100.0" in e for e in erros)
+    assert not any("diferenca 100.0 no painel" in e for e in erros)
+
+
+def test_ajuste_feito_so_em_um_lado_e_detectado():
+    dados = dados_de_exemplo()
+    consultar = espelho(dados)
+    def sem_ajuste(nome, filtros):
+        linhas = consultar(nome, filtros)
+        if nome != "diferenca_media_com_sem_item":
+            return linhas
+        return [dict(resposta, diferenca_ajustada=resposta["diferenca"], diferenca_clara=True) for resposta in linhas]
+    erros, *_ = comparar_diferencas(dados, 2024, sem_ajuste)
+    assert any("BR/todas/biblioteca/media_geral" in e and "diferenca_ajustada 8.0 no painel e 50.0" in e for e in erros)
+    assert any("BR/federal/biblioteca/media_geral" in e and "diferenca_clara False no painel e True" in e for e in erros)
 
 
 def test_arredondamento_da_gold_nao_conta_como_divergencia():

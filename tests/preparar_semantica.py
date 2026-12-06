@@ -8,12 +8,23 @@ import tempfile
 from pathlib import Path
 
 import psycopg
+import yaml
 from psycopg.conninfo import conninfo_to_dict
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 
 RAIZ = Path(__file__).resolve().parents[1]
+
+
+def catalogo_com_limites_aplicados(destino: Path) -> Path:
+    from eduinfra import semantica
+    shutil.copytree(RAIZ / 'metricas', destino)
+    for arquivo in destino.glob('*.yml'):
+        definicao = yaml.safe_load(arquivo.read_text(encoding='utf-8'))
+        definicao['formula'] = semantica.aplicar_limites(definicao['formula'], definicao['supressao'])
+        arquivo.write_text(yaml.safe_dump(definicao, allow_unicode=True, sort_keys=False), encoding='utf-8')
+    return destino
 
 
 def preparar(dsn: str, migracao: Path) -> None:
@@ -44,7 +55,7 @@ def preparar(dsn: str, migracao: Path) -> None:
             spec = importlib.util.spec_from_file_location('semantica_legada', legado)
             publicador = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(publicador)
-            publicador.publicar(dsn, RAIZ / 'metricas')
+            publicador.publicar(dsn, catalogo_com_limites_aplicados(Path(pasta) / 'metricas'))
         command.upgrade(config, 'head')
     from eduinfra import semantica
     semantica.preparar_acesso(dsn)

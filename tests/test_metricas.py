@@ -88,6 +88,15 @@ class TestDefinicoesDeMetricas(unittest.TestCase):
         definicao = next(m for m in self.metricas.values() if m["nome"] == "media_enem_escolas")
         self.assertEqual(minimo_no_painel, definicao["supressao"]["minimo"])
 
+    def test_diferenca_usa_os_limites_do_ajuste_da_gold(self):
+        variaveis = yaml.safe_load((RAIZ / "transformacao" / "dbt_project.yml").read_text(encoding="utf-8"))["vars"]
+        supressao = next(m for m in self.metricas.values() if m["nome"] == "diferenca_media_com_sem_item")["supressao"]
+        self.assertEqual(supressao["minimo"], variaveis["minimo_escolas"])
+        self.assertEqual(supressao["cobertura_minima_pct"], variaveis["cobertura_minima_pct"])
+        texto = (RAIZ / "src" / "eduinfra" / "consumo" / "painel.py").read_text(encoding="utf-8")
+        cobertura_no_painel = int(re.search(r"^COBERTURA_MINIMA_PCT = (\d+)$", texto, re.M).group(1))
+        self.assertEqual(cobertura_no_painel, supressao["cobertura_minima_pct"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -33,11 +33,20 @@ def _hash_definicao(definicao: dict, pasta: Path = CATALOGO) -> str:
     return hashlib.sha256(conteudo).hexdigest()
 
 
+def aplicar_limites(formula: str, supressao: dict) -> str:
+    for chave, valor in supressao.items():
+        if isinstance(valor, int) and not isinstance(valor, bool):
+            formula = formula.replace("{{ " + chave + " }}", str(valor))
+    if "{{" in formula:
+        raise ValueError("Fórmula com limite sem valor em supressao")
+    return formula
+
+
 def corpo_consulta(definicao: dict) -> str:
     interface = definicao["interface"]
     parametros = sql.Literal(interface["parametros"]).as_string()
     exige_item = sql.Literal(interface["item_obrigatorio"]).as_string()
-    formula = definicao["formula"].replace("{{ minimo }}", str(int(definicao["supressao"]["minimo"])))
+    formula = aplicar_limites(definicao["formula"], definicao["supressao"])
     return (
         "with parametros as materialized (select * from metricas.validar_filtros("
         f"p_filtros, {parametros}::text[], {exige_item})) "

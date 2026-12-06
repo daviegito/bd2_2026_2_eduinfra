@@ -1,8 +1,11 @@
 nome: diferenca_media_com_sem_item
 titulo: Diferença de nota entre escolas com e sem um item
-versao: 1.2.0
+versao: 2.0.0
 status: ativa
 historico:
+- versao: 2.0.0
+  data: '2026-12-06'
+  mudanca: uma linha por recorte, com a diferença ajustada entre escolas da mesma rede, UF e localização, a margem e a parte comparável, a mesma conta da tabela comparacao_com_sem_item da Gold (#122); a diferença sem ajuste continua como descrição do recorte
 - versao: 1.2.0
   data: '2026-11-27'
   mudanca: contrato de publicação e acesso restrito, hash SQL e disponibilidade explícita sem ENEM; fórmulas preservadas
@@ -13,26 +16,70 @@ historico:
   data: 2026-11-22
   mudanca: primeira definição
 dono: lucasarruda9
-descricao: Diferença de média no ENEM entre escolas com e sem um item, por rede.
+descricao: Diferença de média no ENEM entre escolas com e sem um item, comparando só escolas da mesma rede, UF e localização.
 grao: uma linha por escola e ano
 formula: |
-  with lados as (
-      select e.rede,
-             count(*) filter (where e.itens_enem->>q.item = 'existente') as n_com,
-             count(*) filter (where e.itens_enem->>q.item = 'inexistente') as n_sem,
-             avg((e.notas->>q.area)::numeric) filter (where e.itens_enem->>q.item = 'existente') as media_com,
-             avg((e.notas->>q.area)::numeric) filter (where e.itens_enem->>q.item = 'inexistente') as media_sem
+  with escolas as (
+      select e.uf, e.rede, e.localizacao, e.itens_enem->>q.item as situacao, (e.notas->>q.area)::numeric as nota
       from metricas.base_analise e cross join parametros q
       where e.ano = q.ano
       and (q.uf is null or e.uf = q.uf)
       and (q.municipio is null or e.co_municipio = q.municipio)
       and (q.rede is null or e.rede = q.rede)
-      and (q.localizacao is null or e.localizacao = q.localizacao) and e.notas->>q.area is not null
-      group by e.rede
+      and (q.localizacao is null or e.localizacao = q.localizacao)
+      and e.notas->>q.area is not null
+      and e.itens_enem->>q.item in ('existente', 'inexistente')
+  ),
+  lados as (
+      select uf, rede, localizacao,
+             count(*) filter (where situacao = 'existente') as n_com,
+             count(*) filter (where situacao = 'inexistente') as n_sem,
+             avg(nota) filter (where situacao = 'existente') as media_com,
+             avg(nota) filter (where situacao = 'inexistente') as media_sem,
+             var_samp(nota) filter (where situacao = 'existente') as variancia_com,
+             var_samp(nota) filter (where situacao = 'inexistente') as variancia_sem
+      from escolas
+      group by uf, rede, localizacao
+  ),
+  estratos as (
+      select n_com, n_sem, media_com - media_sem as diferenca,
+             variancia_com / nullif(n_com, 0) + variancia_sem / nullif(n_sem, 0) as variancia,
+             case when uf is not null and least(n_com, n_sem) >= {{ minimo }}
+                  then n_com::numeric * n_sem / (n_com + n_sem) end as peso
+      from lados
+  ),
+  normal as (
+      select 1.96::numeric as z_95
+  ),
+  ajuste as (
+      select sum(peso * diferenca) / sum(peso) as diferenca,
+             max(z_95) * sqrt(sum(peso * peso * variancia)) / sum(peso) as margem,
+             coalesce(sum(n_com + n_sem) filter (where peso is not null), 0) as comparaveis,
+             sum(n_com + n_sem) as total
+      from estratos cross join normal
+  ),
+  publicacao as (
+      select *, comparaveis > 0 and 100.0 * comparaveis >= {{ cobertura_minima_pct }} * total as publicavel
+      from ajuste
+  ),
+  recorte as (
+      select count(*) filter (where situacao = 'existente') as n_com,
+             count(*) filter (where situacao = 'inexistente') as n_sem,
+             avg(nota) filter (where situacao = 'existente') as media_com,
+             avg(nota) filter (where situacao = 'inexistente') as media_sem
+      from escolas
   )
-  select rede, n_com, n_sem, media_com, media_sem, media_com - media_sem as diferenca
-  from lados where n_com >= {{ minimo }} and n_sem >= {{ minimo }}
-  order by rede
+  select r.n_com, r.n_sem,
+         case when r.n_com >= {{ minimo }} then r.media_com end as media_com,
+         case when r.n_sem >= {{ minimo }} then r.media_sem end as media_sem,
+         case when least(r.n_com, r.n_sem) >= {{ minimo }} then r.media_com - r.media_sem end as diferenca,
+         case when p.publicavel then p.diferenca end as diferenca_ajustada,
+         case when p.publicavel then p.margem end as margem_ajustada,
+         p.comparaveis as n_escolas_comparaveis,
+         100.0 * p.comparaveis / nullif(p.total, 0) as pct_escolas_comparaveis,
+         coalesce(p.publicavel and abs(round(p.diferenca, 1)) > round(p.margem, 1), false) as diferenca_clara
+  from recorte r cross join publicacao p
+  where r.n_com + r.n_sem > 0
 fonte:
 - gold.fato_desempenho_escola_ano
 - gold.dim_escola
@@ -42,12 +89,16 @@ filtros:
 - item
 - UF
 - município
+- rede
 - localização
 supressao:
   minimo: 10
-  regra: rede com menos de 10 escolas em algum dos lados não aparece
+  cobertura_minima_pct: 50
+  regra: a diferença sem ajuste some quando um dos lados tem menos de 10 escolas; a ajustada usa só grupos de mesma rede, UF e localização com 10 ou mais escolas de cada lado e some quando esses grupos reúnem menos de 50% das escolas do recorte
 consumidores:
 - painel
+- assistente
+- consulta do analista
 interface:
   parametros:
   - ano
