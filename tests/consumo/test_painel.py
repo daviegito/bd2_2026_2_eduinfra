@@ -78,19 +78,22 @@ def exportado(destino):
     return html, json.loads(re.search(r'id="dados-painel">(.*?)</script>', html, re.S).group(1))
 
 
-def executar_js(chamada, dados, filtro):
+def rodar_node(programa, entrada):
     node = shutil.which("node")
     if node is None:
         if os.environ.get("CI"):
             pytest.fail("Node é obrigatório no CI para os testes de JavaScript do painel", pytrace=False)
         pytest.skip("Node necessário apenas para conferir o JavaScript do painel")
-    programa = painel.CALCULOS + f"""
-        const entrada = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-        console.log(JSON.stringify(EduInfra.{chamada}(entrada.dados, entrada.filtro)));
-    """
-    resultado = subprocess.run([node, "-e", programa], input=json.dumps({"dados": dados, "filtro": filtro}),
+    resultado = subprocess.run([node, "-e", painel.CALCULOS + programa], input=json.dumps(entrada),
                                text=True, capture_output=True, check=True, encoding="utf-8")
     return json.loads(resultado.stdout)
+
+
+def executar_js(chamada, dados, filtro):
+    return rodar_node(f"""
+        const entrada = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+        console.log(JSON.stringify(EduInfra.{chamada}(entrada.dados, entrada.filtro)));
+    """, {"dados": dados, "filtro": filtro})
 
 
 def test_cli_exporta_so_tabelas_agregadas_da_gold(ambiente):
@@ -329,3 +332,130 @@ def test_rodape_sem_catalogo_diz_que_nao_ha_versao_em_vez_de_inventar(ambiente):
 def test_minimo_do_painel_e_o_da_definicao_da_metrica():
     minimo = int(semantica.carregar_definicoes()["media_enem_escolas"]["supressao"]["minimo"])
     assert painel.MINIMO_ESCOLAS == minimo
+
+
+
+# Assistente: o modelo devolve só a consulta e os filtros; os números da resposta saem dos dados embutidos.
+SAIDA_VAZIA = {"decisao": "responder", "consulta": None, "ano": None, "uf": None, "rede": None, "area": None,
+               "item": None, "situacao": None, "medida": None, "ordem": None, "mensagem": ""}
+
+
+def responder_js(dados, **saida):
+    return rodar_node("""
+        const entrada = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+        console.log(JSON.stringify(EduInfra.responder(entrada.dados, entrada.saida, 'modelo de teste')));
+    """, {"dados": dados, "saida": {**SAIDA_VAZIA, **saida}})
+
+
+@pytest.fixture
+def dados_do_painel(ambiente):
+    _, destino = ambiente
+    assert cli.main(["gerar-painel"]) == 0
+    return exportado(destino)[1]
+
+
+def test_assistente_abre_o_painel_e_pede_a_chave_antes_da_pergunta(ambiente):
+    _, destino = ambiente
+    assert cli.main(["gerar-painel"]) == 0
+    html, _ = exportado(destino)
+    corpo = html[html.index("<body>"):]
+    assert corpo.index('id="assistente"') < corpo.index("<h1>") < corpo.index('class="filtros"')
+    assert corpo.index('id="form-chave"') < corpo.index('id="form-pergunta"')
+    assert re.search(r'<input type="password" id="chave-api"[^>]*autocomplete="off"', corpo)
+    assert re.search(r'<input type="text" id="pergunta"[^>]*maxlength="400"[^>]*disabled', corpo)
+    assert re.search(r'<button type="submit" id="enviar-pergunta" disabled>', corpo)
+    assert corpo.index('id="painel-calculos"') < corpo.index('id="painel-assistente"')
+
+
+def test_script_do_assistente_so_fala_com_a_api_e_nao_guarda_a_chave():
+    script = painel.ASSISTENTE
+    assert set(re.findall(r"https?://[^\s'`\"]+", script)) == {"https://api.anthropic.com/v1"}
+    assert "'anthropic-version': '2026-10-21'" in script and "'anthropic-dangerous-direct-browser-access': 'true'" in script
+    assert "EduInfra.responder(dados, saida, origem)" in script
+    for proibido in ("innerHTML", "localStorage", "sessionStorage", "document.cookie", "console."):
+        assert proibido not in script
+
+
+def test_esquema_do_assistente_so_aceita_valores_dos_dados(dados_do_painel):
+    esquema = rodar_node("""
+        const dados = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+        console.log(JSON.stringify(EduInfra.esquemaDoAssistente(dados)));
+    """, dados_do_painel)
+    assert esquema["additionalProperties"] is False and set(esquema["required"]) == set(esquema["properties"])
+    enum = lambda campo: esquema["properties"][campo]["anyOf"][0]["enum"]
+    assert enum("uf") == ["DF"]
+    assert enum("item") == [i[0] for i in dados_do_painel["itens"]]
+    assert enum("rede") == ["federal", "estadual", "municipal", "privada"]
+
+
+def test_instrucoes_do_assistente_nao_levam_numeros_da_gold(dados_do_painel):
+    instrucoes = rodar_node("""
+        const dados = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+        console.log(JSON.stringify(EduInfra.instrucoesDoAssistente(dados)));
+    """, dados_do_painel)
+    assert "Biblioteca" in instrucoes and "DF" in instrucoes and "2024" in instrucoes
+    assert "510,5" not in instrucoes and "510.5" not in instrucoes and "95,2" not in instrucoes
+
+
+def test_assistente_responde_a_media_com_fonte_e_recorte(dados_do_painel):
+    resposta = responder_js(dados_do_painel, consulta="media")
+    assert resposta["tipo"] == "resposta"
+    assert "510,5 pontos, com 20 escolas com nota, desvio padrão de 5,9" in resposta["texto"]
+    assert "Recorte: ano 2024, Brasil, todas as redes, Média geral." in resposta["texto"]
+    assert "Fonte: gold.desempenho_por_recorte" in resposta["texto"] and "Interpretado por: modelo de teste." in resposta["texto"]
+
+
+def test_assistente_explica_a_media_suprimida(dados_do_painel):
+    resposta = responder_js(dados_do_painel, consulta="media", uf="DF", rede="estadual")
+    assert "não é publicada" in resposta["texto"] and "4 escolas com nota, menos que o mínimo de 10" in resposta["texto"]
+
+
+def test_assistente_compara_com_e_sem_item_com_a_diferenca_ajustada(dados_do_painel):
+    texto = responder_js(dados_do_painel, consulta="diferenca_com_sem_item", item="biblioteca")["texto"]
+    assert "com biblioteca: 552,5 pontos (12 escolas)" in texto and "sem biblioteca: 452,5 pontos (11 escolas)" in texto
+    assert "Diferença sem ajuste: +100,0 pontos." in texto
+    assert "+12,5 pontos, com margem de erro de 3,0. A diferença passa da margem." in texto
+    assert "não indica causa" in texto
+
+
+def test_assistente_pede_o_item_quando_a_consulta_exige(dados_do_painel):
+    for consulta in ("diferenca_com_sem_item", "situacao_do_item"):
+        assert responder_js(dados_do_painel, consulta=consulta)["tipo"] == "esclarecimento"
+
+
+def test_assistente_conta_escolas_por_situacao_do_item(dados_do_painel):
+    texto = responder_js(dados_do_painel, consulta="situacao_do_item", item="biblioteca", situacao="existente")["texto"]
+    assert texto.startswith("71,4% das escolas (15) têm biblioteca.")
+    assert "- não têm o item: 28,6% (6 escolas)" in texto and "Fonte: gold.infra_por_uf" in texto
+
+
+def test_assistente_lista_os_itens_que_separam_as_faixas_so_no_brasil(dados_do_painel):
+    texto = responder_js(dados_do_painel, consulta="perfil_das_faixas")["texto"]
+    assert "- Biblioteca: 60,5% das de maior desempenho contra 40,0% das de menor" in texto
+    assert "Parque infantil" not in texto
+    assert responder_js(dados_do_painel, consulta="perfil_das_faixas", uf="DF")["tipo"] == "recusa"
+
+
+def test_assistente_ordena_estados_pelo_percentual_com_o_item(dados_do_painel):
+    texto = responder_js(dados_do_painel, consulta="ranking_de_estados", medida="pct_com_item", item="biblioteca")["texto"]
+    assert "1. DF: 100,0% (10 escolas)" in texto
+    assert "NI" not in texto.split("Recorte:")[0]
+
+
+def test_assistente_responde_a_cobertura(dados_do_painel):
+    texto = responder_js(dados_do_painel, consulta="cobertura")["texto"]
+    assert texto.startswith("95,2% das escolas do ENEM 2024 foram encontradas no Censo (20 de 21).")
+
+
+def test_assistente_recusa_outro_ano_e_valor_fora_das_listas(dados_do_painel):
+    assert "só os dados de 2024" in responder_js(dados_do_painel, consulta="media", ano=2023)["texto"]
+    assert responder_js(dados_do_painel, consulta="media", uf="XX")["texto"].startswith("Não consegui ligar")
+    assert responder_js(dados_do_painel, consulta="sql")["texto"].startswith("Não consegui ligar")
+
+
+def test_mensagem_do_modelo_com_numero_e_descartada(dados_do_painel):
+    com_numero = responder_js(dados_do_painel, decisao="recusar", mensagem="A média é 700 pontos.")
+    assert com_numero["tipo"] == "recusa" and "700" not in com_numero["texto"]
+    assert com_numero["texto"].startswith("A pergunta está fora do que o painel responde.")
+    sem_numero = responder_js(dados_do_painel, decisao="esclarecer", mensagem="Qual rede: estadual ou municipal?")
+    assert sem_numero == {"tipo": "esclarecimento", "texto": "Qual rede: estadual ou municipal?"}

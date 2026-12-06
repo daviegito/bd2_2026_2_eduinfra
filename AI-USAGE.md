@@ -1174,3 +1174,25 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   as 1.380 do perfil, com diferença máxima de 0,05 pelo arredondamento, e as colunas antigas ficaram
   idênticas. A suíte sem banco passou. O pipeline completo no Dagster e o CI remoto não foram executados.
 - **Quem revisou:** revisão humana pendente.
+
+### 2026-12-05 — Assistente no topo do painel, sem servidor
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG.
+- **Pedido:** pôr no início do painel um espaço para perguntar ao assistente, com a chave da API do Claude
+  informada antes, funcionando no GitHub Pages sem backend e respondendo só com o recorte da Gold do painel.
+  Uma primeira versão com servidor local (`servir-painel`) foi descartada pelo responsável por não rodar no Pages.
+- **O que foi aproveitado:** em `src/eduinfra/consumo/painel.py`, o bloco "Pergunte ao assistente", o script
+  que confere a chave e chama a API da Anthropic direto do navegador, e as funções `esquemaDoAssistente`,
+  `instrucoesDoAssistente` e `responder` no módulo `EduInfra`; os testes novos de `tests/consumo/test_painel.py`;
+  a seção "No painel" de `docs/assistente.md` e o parágrafo do README.
+- **Decisão de desenho:** o modelo recebe só a pergunta e as listas fechadas (consultas, itens, áreas, UFs, ano)
+  e devolve a consulta e os filtros; os números saem das tabelas de consumo já embutidas no painel. Não foi
+  preciso acrescentar dados: `desempenho_por_item` traria só a situação "não informado" e o desvio, e município
+  e localização não existem nas tabelas de consumo.
+- **Como foi verificado:** testes de `EduInfra.responder` no Node para cada consulta, recusas, valor fora das
+  listas e descarte de mensagem do modelo com número; preflight de CORS da API para a origem do Pages; o script
+  da página rodou no Node com DOM mínimo e `fetch` simulado (chave recusada, chave aceita, pergunta, 401 e
+  falta de rede). A suíte sem banco passou. A chamada real com uma chave válida, no navegador, ficou com o
+  responsável.
+- **Quem revisou:** revisão humana pendente.

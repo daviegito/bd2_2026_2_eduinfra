@@ -380,6 +380,10 @@ UF e quantidade de itens) entre as de maior e as de menor desempenho da rede em 
 da junção ENEM x Censo. O navegador só escolhe as linhas do recorte e escreve as frases
 do topo da página. Ele não calcula média, desvio nem grupo.
 
+No topo, o [assistente](docs/assistente.md#no-painel) responde perguntas em português com
+os mesmos dados da página. A pessoa informa a chave da API do Claude, o modelo só escolhe o
+recorte e os números saem das tabelas embutidas; tudo roda no navegador, também no Pages.
+
 A página também lista as escolas das faixas de maior e de menor desempenho pela média
 geral, com os itens que cada uma declarou, e baixa essa lista em CSV. A faixa com menos
 de dez escolas no recorte não é listada.

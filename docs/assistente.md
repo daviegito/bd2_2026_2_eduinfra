@@ -91,6 +91,38 @@ Associação observada: não indica causa e não controla o nível socioeconômi
 Interpretado por: regras.
 ```
 
+## No painel
+
+O topo do [painel](painel.html) tem um bloco "Pergunte ao assistente" que funciona no GitHub Pages, sem
+servidor. Ele não usa a camada semântica: responde com as tabelas de consumo da Gold que já vêm dentro
+do painel, as mesmas dos gráficos.
+
+1. **Chave antes da pergunta.** A pessoa informa a chave da API do Claude, e a página a confere
+   consultando o modelo na API, sem gerar tokens. Só com a chave aceita o campo da pergunta é liberado.
+   A chave vai do navegador direto para a API da Anthropic, fica só na memória da aba e some ao
+   recarregar. Cada pergunta é cobrada na conta dessa chave.
+2. **Interpretação.** A página manda ao Claude (`claude-opus-5-5`) a pergunta e a lista do que o painel
+   responde: as consultas, os itens, as áreas, as UFs e o ano. Nenhum número da Gold vai junto. O modelo
+   devolve um JSON com saída estruturada: uma consulta e filtros escolhidos de listas fechadas, ou uma
+   recusa, ou um pedido de esclarecimento.
+3. **Resposta.** `EduInfra.responder`, o mesmo módulo JavaScript que escreve as frases do painel,
+   confere os valores de novo e monta o texto com os números das tabelas embutidas. A resposta diz o
+   recorte, a tabela de origem e a data da Gold. A frase de recusa ou de esclarecimento do modelo é
+   descartada se tiver algum algarismo.
+
+| Consulta | Responde | Tabela da Gold |
+| --- | --- | --- |
+| `media` | Média das escolas no ENEM por UF, rede e área | `desempenho_por_recorte` |
+| `diferenca_com_sem_item` | Média com e sem um item, diferença sem ajuste e entre escolas parecidas, com margem | `comparacao_com_sem_item` |
+| `situacao_do_item` | Escolas do Censo que têm, não têm ou não informaram um item, por UF e rede | `infra_por_uf` |
+| `cobertura` | Escolas do ENEM encontradas no Censo | `cobertura_enem` |
+| `perfil_das_faixas` | O que diferencia as escolas de maior e de menor desempenho, no Brasil, por rede e área | `perfil_alto_baixo_desempenho` |
+| `ranking_de_estados` | Os cinco estados com maior ou menor média, ou percentual de escolas com um item | `desempenho_por_recorte`, `infra_por_uf` |
+
+O painel tem só o ano em que foi gerado e não tem município nem localização, porque as tabelas de
+consumo não descem a esse nível. Perguntas assim são recusadas no painel. O comando `perguntar` responde
+a elas, porque consulta a camada semântica no banco.
+
 ## Conjunto de teste
 
 O arquivo [`tests/assistente/perguntas.yml`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/tests/assistente/perguntas.yml)
@@ -159,6 +191,8 @@ a pedir a rede estadual.
 - A pergunta enviada ao modelo sai do ambiente da squad para a API da Anthropic. Não envie dado
   pessoal na pergunta. Nenhum dado da Gold é enviado.
 - O assistente não guarda histórico: cada pergunta é independente.
+- No painel, a chave da API fica exposta ao JavaScript da própria página. A página não carrega
+  script de terceiros (o Plotly vai embutido), mas use uma chave com limite de gasto.
 - Ele responde só o que o catálogo responde. Perguntas por região, por escola ou sobre INSE dependem
   de novas métricas no catálogo, não do assistente.
 
@@ -167,3 +201,4 @@ a pedir a rede estadual.
 | Versão | Descrição | Autor | Revisão | Data |
 | --- | --- | --- | --- | --- |
 | 1.0 | Assistente sobre o catálogo, com regras, modelo opcional e conjunto de teste | [Marcos Vinícius](https://github.com/MarcosViniciusG) |  | 1 de dezembro de 2026 |
+| 1.1 | Assistente no topo do painel, sem servidor: a chave é informada no navegador e as respostas saem das tabelas embutidas | [Marcos Vinícius](https://github.com/MarcosViniciusG) |  | 5 de dezembro de 2026 |
