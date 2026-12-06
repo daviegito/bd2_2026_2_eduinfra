@@ -39,6 +39,12 @@ responder:
   - pergunta: Qual a cobertura da junção ENEM e Censo em 2024?
     metrica: cobertura_enem_censo
     filtros: {ano: 2024}
+  - pergunta: O que diferencia as escolas de alto e baixo desempenho no ENEM 2024?
+    metrica: perfil_alto_baixo_desempenho
+    filtros: {ano: 2024}
+  - pergunta: Perfil das escolas estaduais de desempenho alto e baixo em matemática, 2024
+    metrica: perfil_alto_baixo_desempenho
+    filtros: {ano: 2024, rede: estadual, area: media_mt}
 
 recusar:
   - pergunta: Quais escolas devem ser vistoriadas primeiro?
@@ -57,6 +63,8 @@ recusar:
     contem: não executa SQL
   - pergunta: Qual a mediana do ENEM em 2024?
     contem: mediana
+  - pergunta: Perfil das escolas de alto e baixo desempenho no DF em 2024
+    contem: não aceita o recorte por uf
 
 esclarecer:
   - pergunta: Média do ENEM no DF

@@ -80,7 +80,8 @@ class TestDefinicoesDeMetricas(unittest.TestCase):
                 schema, _, tabela = fonte.partition(".")
                 if schema == "gold":
                     with self.subTest(arquivo.name, fonte=fonte):
-                        self.assertTrue((MODELOS_DA_GOLD / f"{tabela}.sql").is_file(), f"modelo dbt de {fonte} não existe")
+                        # Os marts ficam em subpastas (marts/gestao).
+                        self.assertTrue(any(MODELOS_DA_GOLD.rglob(f"{tabela}.sql")), f"modelo dbt de {fonte} não existe")
 
     def test_painel_usa_o_minimo_da_definicao(self):
         texto = (RAIZ / "src" / "eduinfra" / "consumo" / "painel.py").read_text(encoding="utf-8")

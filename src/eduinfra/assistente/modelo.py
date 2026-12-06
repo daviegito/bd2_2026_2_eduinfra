@@ -85,6 +85,7 @@ Como decidir:
 - "responder" só quando uma única métrica, com os filtros acima, responde à pergunta inteira. Se alguma restrição da pergunta não puder ser expressa nos filtros, a decisão é "recusar"; responder um recorte maior que o perguntado está errado.
 - "Com o item" é a situação existente; "sem o item" é inexistente. Na média, item e situação andam juntos.
 - Uma comparação entre escolas com e sem um item é a métrica diferenca_media_com_sem_item, que já devolve uma linha por rede; não preencha situacao nela.
+- "O que diferencia escolas de alto e baixo desempenho" (faixa alta e baixa, perfil das faixas) é perfil_alto_baixo_desempenho: aceita só ano, rede e área; sem UF, município, localização ou item.
 - Na métrica de percentual a situação não é filtro: se a pergunta citar uma situação, preencha situacao assim mesmo, e o sistema a destaca na resposta.
 - Ano só quando a pessoa disser; caso contrário, null, e o sistema pergunta.
 - Município: copie o nome como a pessoa escreveu em municipio_nome e decida "responder". Use municipio_codigo só se ela der o código IBGE de 7 dígitos. Não deduza códigos nem UF, e não peça esclarecimento por nomes repetidos em outras UFs: o sistema confere o nome na base e pergunta a UF quando precisar.

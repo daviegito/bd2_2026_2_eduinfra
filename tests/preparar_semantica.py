@@ -39,6 +39,9 @@ def preparar(dsn: str, migracao: Path) -> None:
         with psycopg.connect(dsn) as conexao:
             if conexao.execute("select to_regclass('gold.dim_escola')").fetchone()[0] is None:
                 conexao.execute((RAIZ / 'docs/evidencias/issue-83/fixture.sql').read_text())
+            # O perfil alto x baixo (#94) entrou depois: bancadas já preparadas também o recebem.
+            if conexao.execute("select to_regclass('gold.perfil_alto_baixo_desempenho')").fetchone()[0] is None:
+                conexao.execute((RAIZ / 'docs/evidencias/issue-94/fixture_perfil.sql').read_text())
         legado = os.environ.get('SEMANTICA_PUBLICADOR_LEGADO')
         if legado and anterior_ao_acesso:
             spec = importlib.util.spec_from_file_location('semantica_legada', legado)

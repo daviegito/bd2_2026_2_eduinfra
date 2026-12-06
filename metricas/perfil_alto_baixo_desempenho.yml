@@ -1,0 +1,47 @@
+nome: perfil_alto_baixo_desempenho
+titulo: Perfil das escolas de desempenho alto e baixo
+versao: 1.0.0
+status: ativa
+historico:
+- versao: 1.0.0
+  data: '2026-12-05'
+  mudanca: primeira definição, lida da tabela da Gold que o painel já usa
+dono: BrzGab
+descricao: >-
+  Para cada característica (item de infraestrutura, localização urbana, UF e ter pelo menos metade dos
+  itens informados como existentes), o percentual de escolas que a têm na faixa alta e na faixa baixa de
+  desempenho no ENEM, a diferença entre as duas e a mesma diferença ajustada por rede, UF e localização.
+  As faixas são os quintis da nota (var faixas_de_desempenho = 5 no dbt_project.yml): a faixa alta é o
+  quinto superior e a baixa o quinto inferior, calculados dentro de cada rede e em cada área da prova.
+  Sem rede no filtro, a métrica devolve a linha "todas", que junta as faixas calculadas em cada rede.
+grao: uma linha por ano, rede, área da prova e característica
+formula: |
+  select p.tipo, p.caracteristica, p.descricao,
+         p.n_alto, p.n_alto_conhecido, p.n_alto_com, p.pct_alto,
+         p.n_baixo, p.n_baixo_conhecido, p.n_baixo_com, p.pct_baixo,
+         p.diferenca_pp,
+         p.pct_alto_ajustado, p.pct_baixo_ajustado, p.diferenca_ajustada_pp, p.margem_ajustada_pp,
+         p.pct_escolas_comparaveis, p.diferenca_clara, p.ordem
+  from gold.perfil_alto_baixo_desempenho p cross join parametros q
+  where p.ano = q.ano
+  and p.rede = coalesce(q.rede, 'todas')
+  and p.area = q.area
+  and p.n_alto_conhecido >= {{ minimo }} and p.n_baixo_conhecido >= {{ minimo }}
+  order by p.ordem
+fonte:
+- gold.perfil_alto_baixo_desempenho
+filtros:
+- ano
+- rede
+- área da prova
+supressao:
+  minimo: 10
+  regra: característica com menos de 10 escolas com a situação informada na faixa alta ou na baixa não aparece
+consumidores:
+- painel
+interface:
+  parametros:
+  - ano
+  - rede
+  - area
+  item_obrigatorio: false

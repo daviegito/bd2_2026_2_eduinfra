@@ -30,9 +30,12 @@ ITENS_DA_DIFERENCA = 3
 # lados "coincide" sem provar nada, então só conta quando algum lado traz número.
 MINIMO_MEDIAS_COM_DADOS = 15
 MINIMO_DIFERENCAS_COM_DADOS = 6
+# Perfil alto x baixo: a linha "todas" e as quatro redes x as duas áreas, no mínimo metade com alguma característica.
+MINIMO_PERFIS_COM_DADOS = 5
 # Métricas que o consumidor SQL precisa exercitar, no mínimo. Uma métrica nova no catálogo não derruba o teste.
 METRICAS_DO_CONSUMIDOR = {"media_enem_escolas", "diferenca_media_com_sem_item",
-                          "pct_escolas_por_situacao_do_item", "cobertura_enem_censo"}
+                          "pct_escolas_por_situacao_do_item", "cobertura_enem_censo",
+                          "perfil_alto_baixo_desempenho"}
 CONSUMIDOR_SQL = Path(__file__).resolve().parents[2] / "metricas" / "consumidores" / "consumidor_analista.sql"
 CAMPOS_COBERTURA = (
     ("n_codigos_enem", "escolas_enem"),
@@ -40,6 +43,10 @@ CAMPOS_COBERTURA = (
     ("n_sem_juncao", "nao_encontradas"),
     ("n_sem_juncao_poucos_participantes", "mascaradas"),
 )
+# Campos do perfil que o painel mostra; contagens e flags exatas, percentuais na casa decimal da Gold.
+CAMPOS_PERFIL_EXATOS = ("n_alto_conhecido", "n_baixo_conhecido", "diferenca_clara", "ordem")
+CAMPOS_PERFIL_PCT = ("pct_alto", "pct_baixo", "diferenca_pp", "pct_alto_ajustado", "pct_baixo_ajustado",
+                     "diferenca_ajustada_pp", "margem_ajustada_pp")
 
 
 def difere(a, b, tolerancia=0.0):
@@ -105,6 +112,26 @@ def divergencias_da_cobertura(cobertura_painel, semantico):
     return erros
 
 
+def divergencias_do_perfil(rotulo, linhas_painel, semantico):
+    """linhas_painel: perfil_alto_baixo_desempenho do painel na rede e área; semantico: `dados` da métrica."""
+    # O painel recebe também as características suprimidas; a métrica não as devolve.
+    painel_visivel = {(p["tipo"], p["caracteristica"]): p for p in linhas_painel if not p["suprimido"]}
+    da_metrica = {(s["tipo"], s["caracteristica"]): s for s in semantico}
+    erros = [f"{rotulo}: {t}/{c} aparece no painel e a camada semântica suprime"
+             for t, c in sorted(painel_visivel.keys() - da_metrica.keys())]
+    erros += [f"{rotulo}: {t}/{c} aparece na camada semântica e o painel suprime"
+              for t, c in sorted(da_metrica.keys() - painel_visivel.keys())]
+    for chave in sorted(painel_visivel.keys() & da_metrica.keys()):
+        linha, s = painel_visivel[chave], da_metrica[chave]
+        for campo in CAMPOS_PERFIL_EXATOS:
+            if linha[campo] != s[campo]:
+                erros.append(f"{rotulo}: {chave[1]} {campo} {linha[campo]} no painel e {s[campo]} na camada semântica")
+        for campo in CAMPOS_PERFIL_PCT:
+            if difere(linha[campo], s[campo]):
+                erros.append(f"{rotulo}: {chave[1]} {campo} {linha[campo]} no painel e {s[campo]} na camada semântica")
+    return erros
+
+
 def filtros_do_recorte(ano, uf, rede, area):
     filtros = {"ano": ano, "area": area}
     if uf != "BR":
@@ -147,6 +174,19 @@ def comparar_diferencas(dados, ano, consultar):
     return erros, comparados, com_dados
 
 
+def comparar_perfis(dados, ano, consultar):
+    erros, comparados, com_dados = [], 0, 0
+    for rede in ("todas", *REDES):
+        for area in AREAS:
+            filtros = {"ano": ano, "area": area} | ({} if rede == "todas" else {"rede": rede})
+            semantico = consultar("perfil_alto_baixo_desempenho", filtros)
+            linhas = [p for p in dados["perfil"] if (p["rede"], p["area"]) == (rede, area)]
+            erros += divergencias_do_perfil(f"perfil {rede}/{area}", linhas, semantico)
+            comparados += 1
+            com_dados += bool(semantico) or any(not p["suprimido"] for p in linhas)
+    return erros, comparados, com_dados
+
+
 def instrucoes_do_consumidor_sql():
     texto = "\n".join(l for l in CONSUMIDOR_SQL.read_text(encoding="utf-8").splitlines() if not l.lstrip().startswith("--"))
     return [i.strip() for i in texto.split(";") if i.strip()]
@@ -166,6 +206,16 @@ def dados_de_exemplo():
              "media_com_item": 552.5, "media_sem_item": 452.5, "diferenca": 100.0},
             {"uf": "BR", "rede": "federal", "item_codigo": "biblioteca", "area": "media_geral", "n_com_item": 15, "n_sem_item": 3,
              "media_com_item": 500.0, "media_sem_item": None, "diferenca": None},
+        ],
+        "perfil": [
+            {"rede": "todas", "area": "media_geral", "tipo": "item", "caracteristica": "biblioteca", "descricao": "Biblioteca",
+             "n_alto_conhecido": 40, "n_baixo_conhecido": 38, "pct_alto": 80.0, "pct_baixo": 42.1, "diferenca_pp": 37.9,
+             "suprimido": False, "pct_alto_ajustado": 78.5, "pct_baixo_ajustado": 45.0, "diferenca_ajustada_pp": 33.5,
+             "margem_ajustada_pp": 12.0, "diferenca_clara": True, "ordem": 1},
+            {"rede": "todas", "area": "media_geral", "tipo": "uf", "caracteristica": "AC", "descricao": "Escola em AC",
+             "n_alto_conhecido": 11, "n_baixo_conhecido": 9, "pct_alto": None, "pct_baixo": None, "diferenca_pp": None,
+             "suprimido": True, "pct_alto_ajustado": None, "pct_baixo_ajustado": None, "diferenca_ajustada_pp": None,
+             "margem_ajustada_pp": None, "diferenca_clara": False, "ordem": 2},
         ],
         "cobertura": {"n_codigos_enem": 21, "n_identificadas_no_censo": 20, "n_sem_juncao": 1,
                       "n_sem_juncao_poucos_participantes": 1, "pct_identificadas": 95.2},
@@ -192,6 +242,12 @@ def espelho(dados, minimo=10):
                                   "media_com": c["media_com_item"], "media_sem": c["media_sem_item"] if c["media_sem_item"] is not None else 0.0,
                                   "diferenca": c["diferenca"] if c["diferenca"] is not None else 0.0})
             return saida
+        if nome == "perfil_alto_baixo_desempenho":
+            rede = filtros.get("rede", "todas")
+            # A métrica aplica o mínimo nos dois lados; o percentual escondido pelo painel vira um número qualquer.
+            return [{k: (v if v is not None else 50.0) for k, v in p.items() if k not in ("rede", "area", "suprimido")}
+                    for p in dados["perfil"] if (p["rede"], p["area"]) == (rede, filtros["area"])
+                    and min(p["n_alto_conhecido"], p["n_baixo_conhecido"]) >= minimo]
         raise AssertionError(nome)
     return consultar
 
@@ -205,9 +261,32 @@ def test_painel_e_camada_semantica_com_a_mesma_definicao_nao_divergem():
     assert erros == [] and comparados == 2 * 1 * 2 * 4 and com_dados == 1
 
 
+def test_perfil_com_a_mesma_definicao_nao_diverge():
+    dados = dados_de_exemplo()
+    # "todas" e as quatro redes x 2 áreas; só todas/media_geral tem característica visível
+    assert comparar_perfis(dados, 2024, espelho(dados)) == ([], 5 * 2, 1)
+
+
+def test_perfil_com_minimo_alterado_em_um_lado_e_detectado():
+    dados = dados_de_exemplo()
+    erros, *_ = comparar_perfis(dados, 2024, espelho(dados, minimo=9))
+    assert any("todas/media_geral" in e and "uf/AC aparece na camada semântica" in e for e in erros)
+    erros, *_ = comparar_perfis(dados, 2024, espelho(dados, minimo=41))
+    assert any("item/biblioteca aparece no painel" in e for e in erros)
+
+
+def test_perfil_com_percentual_alterado_em_um_lado_e_detectado():
+    dados = dados_de_exemplo()
+    consultar = espelho(dados)
+    def outra_faixa(nome, filtros):
+        return [dict(l, pct_alto=l["pct_alto"] + 0.1) for l in consultar(nome, filtros)]
+    erros, *_ = comparar_perfis(dados, 2024, outra_faixa)
+    assert any("biblioteca pct_alto 80.0" in e for e in erros)
+
+
 def test_comparacao_sem_nenhum_dado_nao_conta_como_comparada():
     # Painel e camada semântica vazios: nada diverge, mas também nada foi provado.
-    vazio = {"ufs": ["DF"], "itens": [["biblioteca", "Biblioteca", "x"]], "recortes": [], "comparacoes": []}
+    vazio = {"ufs": ["DF"], "itens": [["biblioteca", "Biblioteca", "x"]], "recortes": [], "comparacoes": [], "perfil": []}
     sem_resposta = lambda nome, filtros: []
     erros, comparados, com_dados = comparar_medias(vazio, 2024, sem_resposta)
     assert erros == [] and comparados == 2 * 5 * 2 and com_dados == 0
@@ -215,6 +294,9 @@ def test_comparacao_sem_nenhum_dado_nao_conta_como_comparada():
     erros, comparados, com_dados = comparar_diferencas(vazio, 2024, sem_resposta)
     assert erros == [] and comparados > 0 and com_dados == 0
     assert com_dados < MINIMO_DIFERENCAS_COM_DADOS
+    erros, comparados, com_dados = comparar_perfis(vazio, 2024, sem_resposta)
+    assert erros == [] and comparados == 5 * 2 and com_dados == 0
+    assert com_dados < MINIMO_PERFIS_COM_DADOS
 
 
 def test_minimo_alterado_so_na_camada_semantica_e_detectado():
@@ -314,6 +396,15 @@ def test_diferenca_do_painel_e_da_camada_semantica_coincidem(real):
     assert not erros, "\n".join(erros)
     assert comparados >= 12
     assert com_dados >= MINIMO_DIFERENCAS_COM_DADOS, f"só {com_dados} de {comparados} diferenças existem em algum lado"
+
+
+@pytest.mark.integracao
+def test_perfil_do_painel_e_da_camada_semantica_coincidem(real):
+    dsn, ano, dados = real
+    erros, comparados, com_dados = comparar_perfis(dados, ano, consulta_semantica(dsn))
+    assert not erros, "\n".join(erros)
+    assert comparados == 10
+    assert com_dados >= MINIMO_PERFIS_COM_DADOS, f"só {com_dados} de {comparados} recortes do perfil têm características"
 
 
 @pytest.mark.integracao

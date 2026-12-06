@@ -16,8 +16,8 @@ def interpretar_e_conferir(pergunta: str):
     return conferir(resultado, DEFINICOES) if isinstance(resultado, Pedido) else resultado
 
 
-def test_conjunto_tem_dez_perguntas_e_cobre_as_quatro_metricas_ativas():
-    assert len(CONJUNTO["responder"]) == 10
+def test_conjunto_tem_ao_menos_dez_perguntas_e_cobre_todas_as_metricas_ativas():
+    assert len(CONJUNTO["responder"]) >= 10
     assert {caso["metrica"] for caso in CONJUNTO["responder"]} == set(DEFINICOES)
 
 
@@ -51,6 +51,10 @@ def test_palavra_sem_papel_conhecido_impede_resposta_de_recorte_maior(pergunta, 
     resultado = regras.interpretar(pergunta)
     assert isinstance(resultado, NaoEntendida)
     assert sobra in resultado.termos
+
+
+def test_alto_ou_baixo_sozinho_nao_vira_perfil():
+    assert isinstance(regras.interpretar("Média do ENEM das escolas de nota alta em 2024"), NaoEntendida)
 
 
 def test_situacao_depois_do_item_vence_o_com_de_antes():
