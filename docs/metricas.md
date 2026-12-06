@@ -8,7 +8,7 @@ seguir essa definição.
 | Métrica | Descrição | Grão do resultado | Versão |
 | --- | --- | --- | --- |
 | [`media_enem_escolas`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/media_enem_escolas.yml) | Média das escolas no ENEM, por área | grupo filtrado | 1.2.0 |
-| [`diferenca_media_com_sem_item`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/diferenca_media_com_sem_item.yml) | Diferença de nota entre escolas com e sem um item, na mesma rede | rede x item | 1.2.0 |
+| [`diferenca_media_com_sem_item`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/diferenca_media_com_sem_item.yml) | Diferença de nota entre escolas com e sem um item, comparando escolas da mesma rede, UF e localização | grupo filtrado | 2.0.0 |
 | [`pct_escolas_por_situacao_do_item`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/pct_escolas_por_situacao_do_item.yml) | Percentual de escolas por situação de um item | grupo filtrado x situação | 1.2.0 |
 | [`cobertura_enem_censo`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/cobertura_enem_censo.yml) | Percentual de escolas do ENEM encontradas no Censo | nacional x ano | 1.2.0 |
 | [`prioridade_vistoria`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/prioridade_vistoria.yml) | Escolas públicas a vistoriar primeiro | escola | 0.2.0 (rascunho) |
@@ -18,7 +18,8 @@ seguir essa definição.
 - A média do ENEM é a média das médias escolares: cada escola tem o mesmo peso.
 - Grupos com menos de 10 escolas com nota não têm média exibida.
 - "Sem o item" significa situação `inexistente`.
-- Comparações de nota são feitas dentro da mesma rede de ensino.
+- A diferença com e sem item compara só escolas da mesma rede, UF e localização e junta os grupos com
+  peso n1 × n2 / (n1 + n2), a mesma conta de `comparacao_com_sem_item` na Gold (#122).
 
 ## Formato do arquivo
 
@@ -106,8 +107,12 @@ não podem receber esses atributos com segurança. Filtro opcional ausente signi
 sem restrição; JSON `null` nos filtros textuais também significa ausência.
 
 Média devolve `n_escolas`, `media`, `desvio_padrao` amostral. Diferença devolve uma
-linha por rede com `n_com`, `n_sem`, `media_com`, `media_sem`, `diferenca`; um lado
-abaixo de dez escolas suprime toda a rede. Percentuais devolvem `situacao`,
+linha para o recorte. `diferenca_ajustada`, `margem_ajustada` (indicativa de 95%),
+`n_escolas_comparaveis`, `pct_escolas_comparaveis` e `diferenca_clara` comparam só escolas
+parecidas, e o valor ajustado some quando os grupos comparáveis reúnem menos de
+`cobertura_minima_pct` (50) por cento das escolas. `n_com`, `n_sem`, `media_com`, `media_sem` e
+`diferenca` descrevem o recorte sem ajuste, e um lado abaixo de dez escolas suprime a média dele e a
+diferença. Percentuais devolvem `situacao`,
 `n_escolas`, `percentual`, incluindo desconhecidos no denominador; arredondamento
 individual pode fazer a soma diferir de 100,0. Cobertura devolve `escolas_enem`,
 `encontradas`, `nao_encontradas`, `mascaradas`, `percentual`.
@@ -191,8 +196,9 @@ catálogo. `tests/consumo/test_consumo_duplo.py` compara, no mesmo banco:
 - **média, desvio e escolas com nota** (`media_enem_escolas`): BR, DF, SP e AC (as que existirem no painel)
   × todas as redes e as quatro redes × `media_geral` e `media_mt`, até 40 recortes;
 - **diferença com e sem item** (`diferenca_media_com_sem_item`): BR, DF e SP × os três primeiros itens do
-  catálogo do painel (hoje `internet`, `almoxarifado` e `banheiro_pne`) × `media_geral` e `media_mt` × as
-  quatro redes, 72 comparações. A rede `todas` não entra, porque a métrica compara dentro de cada rede;
+  catálogo do painel (hoje `internet`, `almoxarifado` e `banheiro_pne`) × `media_geral` e `media_mt` × todas
+  as redes e as quatro redes, 90 comparações, com a diferença ajustada, a margem, a parte comparável e o
+  destaque (`diferenca_clara`), além das contagens e das médias sem ajuste;
 - **cobertura** (`cobertura_enem_censo`): a linha inteira;
 - **versões** do rodapé com `metricas.definicoes`;
 - **consumidor SQL**: as quatro chamadas do arquivo (ano 2024, DF e item `biblioteca`) com o resultado
@@ -206,11 +212,12 @@ linguagens e redação, e os filtros de município e localização não são com
 exercitada pelo consumidor SQL.
 
 A Gold guarda médias com uma casa decimal e a camada semântica não arredonda, então
-a média tem tolerância de 0,0501 ponto (0,1002 na diferença, que sai de duas médias já arredondadas).
+a média, a diferença ajustada, a margem e a parte comparável têm tolerância de 0,0501 (0,1002 na
+diferença sem ajuste, que sai de duas médias já arredondadas).
 Contagens e supressão têm de coincidir exatamente: um lado mostrar a média e o outro
 suprimir é divergência. Quando os dois lados suprimem o mesmo recorte, o teste não compara as contagens
 internas (nenhum dos dois as mostra); esses recortes entram no total comparado, mas não no mínimo de
-comparações com dado que o teste exige (15 nas médias e 6 nas diferenças), então um banco sem números
+comparações com dado que o teste exige (15 nas médias e 6 diferenças ajustadas), então um banco sem números
 reprova em vez de passar vazio. Os testes sem banco provam que o mínimo ou a fórmula alterados
 em um só lado são detectados.
 

@@ -75,18 +75,18 @@ O comando usa o papel de análise (`DATABASE_URL_ANALISE`), o mesmo do `consulta
 saída é 0 para resposta, 3 para recusa, 4 para pedido de esclarecimento e 1 para erro da camada
 semântica ou da API.
 
-Exemplo de resposta, na Gold nacional (Censo e ENEM 2024). A rede federal não aparece porque tem menos
-de 10 escolas em um dos lados:
+Exemplo de resposta, na Gold nacional (Censo e ENEM 2024). A primeira linha compara só escolas da
+mesma rede, estado e localização, a mesma conta e o mesmo número do painel. A segunda descreve o recorte
+sem ajuste, que mistura redes e por isso não sustenta conclusão
+([paradoxo de Simpson](modelo-analitico.md#comparacao-entre-escolas-parecidas)):
 
 ```text
-Diferença de média no ENEM (média geral das cinco notas) entre escolas com e sem biblioteca, por rede:
-- estadual: com 500,7 (12.151 escolas), sem 495,5 (5.555 escolas); diferença de 5,3 pontos.
-- municipal: com 528,3 (66 escolas), sem 514,4 (40 escolas); diferença de 14,0 pontos.
-- privada: com 603,5 (5.294 escolas), sem 595,7 (1.447 escolas); diferença de 7,8 pontos.
+Comparando escolas da mesma rede, estado e localização, as que têm biblioteca têm média 11,2 pontos maior (média geral das cinco notas) que as que não têm, com margem de erro de 1,4 pontos (22.675 escolas, 90,2% do recorte).
+Sem o ajuste, misturando redes, estados e localizações: com 533,6 (18.104 escolas), sem 516,2 (7.047 escolas), diferença de 17,4 pontos.
 
 Recorte: ano 2024, Brasil, item biblioteca.
-Métrica: diferenca_media_com_sem_item v1.2.0 — Diferença de nota entre escolas com e sem um item. Diferença de média no ENEM entre escolas com e sem um item, por rede.
-Supressão: rede com menos de 10 escolas em algum dos lados não aparece.
+Métrica: diferenca_media_com_sem_item v2.0.0 — Diferença de nota entre escolas com e sem um item. Diferença de média no ENEM entre escolas com e sem um item, comparando só escolas da mesma rede, UF e localização.
+Supressão: a diferença sem ajuste some quando um dos lados tem menos de 10 escolas; a ajustada usa só grupos de mesma rede, UF e localização com 10 ou mais escolas de cada lado e some quando esses grupos reúnem menos de 50% das escolas do recorte.
 Associação observada: não indica causa e não controla o nível socioeconômico (INSE).
 Interpretado por: regras.
 ```
@@ -144,6 +144,12 @@ métrica e os filtros esperados. As 8 recusas e os 4 pedidos de esclarecimento t
 | 9 | existente 99,3% (700 escolas), inexistente 0,7% (5 escolas) |
 | 10 | 85,6% (25.179 de 29.400), 4.221 com código mascarado; o mesmo número de [ENEM](enem.md) |
 
+As linhas 6 e 7 são da versão 1.2.0 da métrica, que comparava por rede sem separar estado e
+localização. Em 6 de dezembro de 2026, com a versão 2.0.0 (#122), a pergunta 6 responde 11,2 pontos a
+favor de quem tem biblioteca, com margem de 1,4 e 22.675 escolas comparáveis (90,2% do recorte), o
+mesmo valor do painel. A pergunta 7 continua suprimida: em SP só 6 escolas com nota em matemática
+declararam não ter internet, então nenhum grupo tem 10 escolas de cada lado.
+
 Na primeira versão do conjunto, a pergunta 9 pedia escolas municipais de Brasília e voltava vazia,
 porque o DF não tem rede municipal. A resposta estava certa, mas o teste não mostrava nada; ela passou
 a pedir a rede estadual.
@@ -167,3 +173,4 @@ a pedir a rede estadual.
 | Versão | Descrição | Autor | Revisão | Data |
 | --- | --- | --- | --- | --- |
 | 1.0 | Assistente sobre o catálogo, com regras, modelo opcional e conjunto de teste | [Marcos Vinícius](https://github.com/MarcosViniciusG) |  | 1 de dezembro de 2026 |
+| 1.1 | Resposta da diferença com o valor ajustado e a margem, igual ao painel (#122) | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 6 de dezembro de 2026 |

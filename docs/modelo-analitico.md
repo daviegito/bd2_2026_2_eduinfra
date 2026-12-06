@@ -155,8 +155,9 @@ do estrato.
 O painel mostra e ordena os itens pelos valores ajustados e deixa os do recorte na tabela
 de conferência. O ajuste não inclui o nível socioeconômico, o porte nem as etapas de
 ensino da escola, então o resultado continua sendo uma associação. A métrica
-`diferenca_media_com_sem_item` da camada semântica usa a conta sem ajuste e corresponde à
-coluna `diferenca`.
+`diferenca_media_com_sem_item` da camada semântica, desde a versão 2.0.0, refaz essa conta a
+partir das escolas e devolve os mesmos valores das colunas ajustadas, que o assistente usa na
+resposta. O teste de consumo duplo compara a métrica com esta tabela (#122).
 
 Os testes `supressao_de_grupos_pequenos`, `desempenho_por_item_grao_unico`,
 `perfil_alto_baixo_coerente`, `ajuste_coerente`, `ajuste_nao_inverte_os_estratos`,
@@ -171,6 +172,24 @@ where ano = 2024 and rede = 'estadual' and area = 'media_geral' and diferenca_cl
 order by ordem
 limit 5;
 ```
+
+### Por que o ajuste é feito assim (#122)
+
+Antes do ajuste, a comparação somava escolas de todas as redes, estados e localizações. No recorte Brasil e todas as redes, o parque
+infantil aparecia em primeiro lugar, com 82,6 pontos, e caía para 4,8 comparando escolas da mesma rede, UF e localização. A cozinha
+mudava de sinal. Os números estão na #122. As alternativas consideradas foram estas:
+
+| Alternativa | O que eliminou |
+| --- | --- |
+| Manter a conta sem ajuste | O ranking do painel colocava em primeiro um item que só aparece mais nas escolas privadas, e o sinal da cozinha saía o contrário do sinal nas redes. As colunas sem ajuste continuam publicadas para conferência. |
+| Deixar o filtro de rede resolver | O recorte inicial do painel é Brasil e todas as redes. Dentro de uma rede, UFs e localizações continuam misturadas. |
+| Pesar cada estrato pelo número de escolas | Um estrato com 300 escolas com o item e 10 sem pesaria 310, embora a diferença dele dependa de 10 escolas. O peso `n1 * n2 / (n1 + n2)` acompanha o lado menor. É o mesmo peso que uma regressão com efeito fixo por estrato daria à diferença de cada estrato. |
+| Pareamento ou escore de propensão | Exige um modelo ajustado por item fora do dbt. A camada semântica e o assistente precisam refazer a mesma conta em SQL, e o teste de consumo duplo compara os dois valores. |
+| Incluir o INSE no estrato | Avaliado em [evidencias/issue-122](evidencias/issue-122/inse-no-estrato.md). O INSE mais recente é de 2023 e o arquivo por escola não tem escolas privadas, então 6.741 das 25.151 escolas com nota sairiam do ajuste. |
+
+A medição do INSE mostra que parte da diferença que sobra acompanha o nível socioeconômico. Nas escolas públicas, a diferença do esgoto
+cai de 5,8 para 0,4 pontos quando o nível do INSE entra no estrato. Por isso o painel continua dizendo que o resultado é uma associação.
+A decisão deve ser revista se o INEP publicar o INSE por escola com as redes privadas ou se a Squad integrar o INSE como fonte da Gold.
 
 ## Dimensão de variação lenta: `dim_escola_infraestrutura`
 
