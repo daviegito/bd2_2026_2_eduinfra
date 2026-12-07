@@ -349,7 +349,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../diario/diario-de-bordo/" class="md-tabs__link">
+        <a href="../release-notes-4/" class="md-tabs__link">
           
   
   
@@ -622,6 +622,34 @@
     
   
     Modelo analítico
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dicionario-de-dados/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dicionário de dados
   
 
     
@@ -1914,6 +1942,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../release-notes-4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../diario/diario-de-bordo/" class="md-nav__link">
         
   
@@ -2369,6 +2425,9 @@ nome e o <code>eduinfra --help</code> saiu idêntico ao de antes.</p>
 </tr>
 </tbody>
 </table>
+<p>Fora de <code>src/</code>, a pasta <a href="https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/proxy-assistente/"><code>proxy-assistente/</code></a>
+guarda o proxy do assistente do painel, um Cloudflare Worker em JavaScript que guarda a chave do Gemini
+(ver <a href="../assistente/#no-painel">assistente</a>). Ele não é um pacote Python e não entra na regra de dependência.</p>
 <p><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/src/eduinfra/cli.py"><code>cli.py</code></a> e <a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/src/eduinfra/orquestrador.py"><code>orquestrador.py</code></a>
 ficaram na raiz do pacote porque são pontos de entrada: o <code>pyproject.toml</code>, o Dockerfile e o
 <code>docker-compose.yml</code> continuam chamando <code>eduinfra.cli</code> e <code>eduinfra.orquestrador</code>. O <code>nucleo/</code> guarda a
@@ -2896,6 +2955,13 @@ request, para pegar o código movido sem o documento acompanhar.</p>
 <td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
 <td></td>
 <td>1 de dezembro de 2026</td>
+</tr>
+<tr>
+<td>1.5</td>
+<td>Inclui a pasta <code>proxy-assistente/</code>, fora de <code>src/</code></td>
+<td><a href="https://github.com/MarcosViniciusG">Marcos Vinícius</a></td>
+<td></td>
+<td>7 de dezembro de 2026</td>
 </tr>
 </tbody>
 </table>

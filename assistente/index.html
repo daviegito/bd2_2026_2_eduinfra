@@ -349,7 +349,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../diario/diario-de-bordo/" class="md-tabs__link">
+        <a href="../release-notes-4/" class="md-tabs__link">
           
   
   
@@ -647,6 +647,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../dicionario-de-dados/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dicionário de dados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../metricas/" class="md-nav__link">
         
   
@@ -764,6 +792,56 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#no-painel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No painel
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="No painel">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#o-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configuracao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuração
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#testes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1909,6 +1987,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../release-notes-4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../diario/diario-de-bordo/" class="md-nav__link">
         
   
@@ -2223,6 +2329,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#no-painel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No painel
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="No painel">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#o-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configuracao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuração
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#testes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conjunto-de-teste" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2390,6 +2546,213 @@ sem ajuste, que mistura redes e por isso não sustenta conclusão
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>Associação observada: não indica causa e não controla o nível socioeconômico (INSE).
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>Interpretado por: regras.
 </span></code></pre></div>
+<h2 id="no-painel">No painel<a class="headerlink" href="#no-painel" title="Permanent link">&para;</a></h2>
+<p>O topo do <a href="../painel.html">painel</a> tem um bloco "Pergunte ao assistente" que funciona no GitHub Pages, sem
+pedir chave ao visitante. Ele não usa a camada semântica: responde com as tabelas de consumo da Gold que
+já vêm dentro do painel, as mesmas dos gráficos.</p>
+<pre class="mermaid"><code>flowchart LR
+    V["Visitante&lt;br/&gt;painel no Pages"] --&gt;|"pergunta e ano"| W["Proxy no Cloudflare Workers&lt;br/&gt;guarda a chave do Gemini"]
+    W --&gt;|"pergunta, instruções e esquema fixos"| G["API Gemini&lt;br/&gt;gemini-3.5-flash-lite&lt;br/&gt;ou gemini-3.8-flash"]
+    G --&gt;|"consulta e filtros"| W
+    W --&gt;|"consulta e filtros"| V
+    V --&gt; R["EduInfra.responder&lt;br/&gt;números das tabelas embutidas"]</code></pre>
+<ol>
+<li><strong>Pergunta.</strong> A página manda só a pergunta e o ano do painel para o proxy do projeto, uma função no
+   Cloudflare Workers (<a href="https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/proxy-assistente"><code>proxy-assistente/</code></a>).</li>
+<li><strong>Interpretação.</strong> O proxy guarda a chave da API Gemini como segredo e monta o pedido com instruções e
+   esquema fixos. O Gemini recebe a pergunta e a lista do que o painel responde: as consultas, os itens,
+   as áreas, as UFs e o ano. Nenhum número da Gold vai junto. A resposta é um JSON com saída estruturada:
+   uma consulta e filtros escolhidos de listas fechadas, ou uma recusa, ou um pedido de esclarecimento. O
+   proxy devolve ao painel só esses campos.</li>
+<li><strong>Resposta.</strong> <code>EduInfra.responder</code>, o mesmo módulo JavaScript que escreve as frases do painel,
+   confere os valores de novo e monta o texto com os números das tabelas embutidas. A resposta diz o
+   recorte, a tabela de origem e a data da Gold. A frase de recusa ou de esclarecimento do modelo é
+   descartada se tiver algum algarismo.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Consulta</th>
+<th>Responde</th>
+<th>Filtros</th>
+<th>Tabela da Gold</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>media</code></td>
+<td>Média das escolas no ENEM</td>
+<td>UF, rede, área</td>
+<td><code>desempenho_por_recorte</code></td>
+</tr>
+<tr>
+<td><code>diferenca_com_sem_item</code></td>
+<td>Média com e sem um item, diferença sem ajuste e entre escolas parecidas, com margem</td>
+<td>item, UF, rede, área</td>
+<td><code>comparacao_com_sem_item</code></td>
+</tr>
+<tr>
+<td><code>situacao_do_item</code></td>
+<td>Escolas do Censo que têm, não têm, têm em obra, têm inutilizável ou não informaram um item</td>
+<td>item, UF, rede, situação</td>
+<td><code>infra_por_uf</code></td>
+</tr>
+<tr>
+<td><code>cobertura</code></td>
+<td>Escolas do ENEM encontradas no Censo</td>
+<td>nenhum</td>
+<td><code>cobertura_enem</code></td>
+</tr>
+<tr>
+<td><code>perfil_das_faixas</code></td>
+<td>O que diferencia as escolas de maior e de menor desempenho, só no Brasil</td>
+<td>rede, área, item</td>
+<td><code>perfil_alto_baixo_desempenho</code></td>
+</tr>
+<tr>
+<td><code>ranking_de_estados</code></td>
+<td>Os cinco estados com maior ou menor média, ou percentual de escolas com um item</td>
+<td>medida, ordem, rede e área (média) ou item (percentual)</td>
+<td><code>desempenho_por_recorte</code>, <code>infra_por_uf</code></td>
+</tr>
+</tbody>
+</table>
+<p>Cada consulta aplica só os filtros da tabela. Se o modelo devolver um filtro que a consulta não usa, como
+<code>media</code> com um item, o painel recusa a pergunta em vez de responder um recorte diferente do anunciado.
+Uma situação que apareça na Gold fora das cinco conhecidas é mostrada com o código, sem quebrar a resposta.</p>
+<p>O painel tem só o ano em que foi gerado e não tem município nem localização, porque as tabelas de
+consumo não descem a esse nível. Perguntas assim são recusadas no painel. O comando <code>perguntar</code> responde
+a elas, porque consulta a camada semântica no banco.</p>
+<h3 id="o-proxy">O proxy<a class="headerlink" href="#o-proxy" title="Permanent link">&para;</a></h3>
+<p>A chave não pode ir para o painel: ele é um arquivo estático, e qualquer pessoa leria a chave no código
+da página. Por isso ela fica só no Worker. O proxy:</p>
+<ul>
+<li>aceita só <code>POST /perguntar</code> com <code>{"pergunta": ..., "ano": ...}</code>, pergunta de até 400 caracteres, e só
+  das origens de <code>ORIGENS_PERMITIDAS</code> (o Pages e o <code>mkdocs serve</code> local);</li>
+<li>recusa com 413 um corpo acima de 4 KB, pelo <code>Content-Length</code> ou durante a leitura, antes de interpretar
+  o JSON;</li>
+<li>limita os pedidos a 5 por minuto por visitante e 15 por minuto no total, para proteger a cota gratuita.
+  Os limites do Cloudflare são aproximados e contados por local;</li>
+<li>não serve para outro uso do Gemini, porque as instruções e o esquema são fixos no código;</li>
+<li>faz uma segunda tentativa, 1,5 s depois, no modelo reserva (<code>MODELO_RESERVA</code>, <code>gemini-3.8-flash</code>)
+  quando o principal responde 500, 502, 503 ou 504, quando a conexão cai, ou quando a cota do principal
+  acaba (429), porque o reserva tem cota própria. São só duas tentativas, dentro de um prazo de 25 s,
+  porque toda tentativa conta na cota, mesmo a que volta 503 (o Gemini sobrecarregado, comum no plano
+  gratuito). Erros de chave e de pedido (400) não são repetidos. Com <code>MODELO_RESERVA</code> vazio, a segunda
+  tentativa é no mesmo modelo e só para as falhas passageiras;</li>
+<li>registra no log o código, o motivo e a mensagem de um erro do Gemini, nunca a chave.</li>
+</ul>
+<p>O modelo principal é o <code>gemini-3.5-flash-lite</code>, por ter a maior cota gratuita. Cada modelo tem a sua cota,
+por projeto. Os valores abaixo são os do painel de cotas do AI Studio em 7 de dezembro de 2026; a
+documentação do Gemini não os publica:</p>
+<table>
+<thead>
+<tr>
+<th>Modelo</th>
+<th>Papel</th>
+<th>Pedidos por minuto</th>
+<th>Pedidos por dia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gemini-3.5-flash-lite</code></td>
+<td>principal (<code>MODELO</code>)</td>
+<td>15</td>
+<td>500</td>
+</tr>
+<tr>
+<td><code>gemini-3.8-flash</code></td>
+<td>reserva (<code>MODELO_RESERVA</code>)</td>
+<td>5</td>
+<td>20</td>
+</tr>
+</tbody>
+</table>
+<p>O vocabulário do proxy (<code>proxy-assistente/src/vocabulario.js</code>) repete os códigos do painel e da CLI, e
+<code>tests/test_proxy_assistente.py</code> confere que continuam iguais.</p>
+<h3 id="configuracao">Configuração<a class="headerlink" href="#configuracao" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Onde</th>
+<th>Nome</th>
+<th>O que é</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Secrets do repositório</td>
+<td><code>GEMINI_API_KEY</code></td>
+<td>Chave da API Gemini, do Google AI Studio</td>
+</tr>
+<tr>
+<td>Secrets do repositório</td>
+<td><code>CLOUDFLARE_API_TOKEN</code></td>
+<td>Token do Cloudflare com permissão de editar Workers</td>
+</tr>
+<tr>
+<td>Secrets do repositório</td>
+<td><code>CLOUDFLARE_ACCOUNT_ID</code></td>
+<td>ID da conta do Cloudflare</td>
+</tr>
+<tr>
+<td>Variáveis do repositório</td>
+<td><code>URL_ASSISTENTE</code></td>
+<td>URL pública do proxy, como <code>https://eduinfra-assistente.&lt;conta&gt;.workers.dev/perguntar</code></td>
+</tr>
+</tbody>
+</table>
+<p>O workflow <a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/.github/workflows/assistente.yml"><code>assistente.yml</code></a>
+tem dois jobs:</p>
+<table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Quando roda</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Conferir o proxy e o contrato do Gemini</td>
+<td>em todo pull request e push que muda <code>proxy-assistente/</code></td>
+<td>confere a sintaxe, monta o Worker com <code>wrangler deploy --dry-run</code> (lê o <code>wrangler.toml</code> e os limites, sem conta) e roda <code>proxy-assistente/scripts/testar-gemini.mjs</code> contra o Gemini de verdade. Sem <code>GEMINI_API_KEY</code>, como em PR de fork, o teste com o Gemini é pulado com um aviso</td>
+</tr>
+<tr>
+<td>Publicar o proxy do assistente</td>
+<td>depois do primeiro, na <code>main</code> ou à mão (<code>workflow_dispatch</code>)</td>
+<td>publica o Worker, envia a <code>GEMINI_API_KEY</code> como segredo e faz uma pergunta ao Worker publicado em <code>URL_ASSISTENTE</code></td>
+</tr>
+</tbody>
+</table>
+<p>O workflow da documentação gera o painel com <code>URL_ASSISTENTE</code>; sem ela, o bloco do assistente sai
+desligado e o resto do painel não muda.</p>
+<h3 id="testes">Testes<a class="headerlink" href="#testes" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>tests/test_proxy_assistente.py</code> roda o Worker no Node com o Gemini e os limites simulados: origem,
+  preflight, pedidos inválidos, corpo grande, limites, erros do Gemini e novas tentativas, chave fora das
+  respostas e do log,
+  e vocabulário igual ao do painel e da CLI.</li>
+<li><code>tests/consumo/test_painel.py</code> roda <code>EduInfra.responder</code> para cada consulta e o script da página com um
+  DOM mínimo e o <code>fetch</code> simulado: URL ausente, resposta 200, erros 401, 429 e 503, falta de rede e tempo
+  esgotado.</li>
+<li><code>proxy-assistente/scripts/testar-gemini.mjs</code> é o único que fala com o Gemini. Ele usa o mesmo código do
+  Worker (<code>interpretar</code>) com três perguntas, duas que devem virar consultas e uma que deve ser recusada,
+  em cada modelo sozinho, com 5 s entre elas. O principal recebe as três; o reserva, só a primeira, para
+  poupar os 20 pedidos por dia dele. Sai com 1 se algum modelo recusar o pedido ou interpretar errado; com 3, inconclusivo, se o
+  Gemini só responder sobrecarga ou cota; e com 0 se nenhum falhar e ao menos um responder tudo.</li>
+</ul>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">GEMINI_API_KEY</span><span class="o">=</span>sua-chave<span class="w"> </span>node<span class="w"> </span>proxy-assistente/scripts/testar-gemini.mjs
+</span></code></pre></div>
+<p>Para testar localmente, com o <a href="https://developers.cloudflare.com/workers/wrangler/">Wrangler</a>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>proxy-assistente
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"GEMINI_API_KEY=sua-chave"</span><span class="w"> </span>&gt;<span class="w"> </span>.dev.vars<span class="w">   </span><span class="c1"># ignorado pelo git</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>npx<span class="w"> </span>wrangler<span class="w"> </span>dev<span class="w">                               </span><span class="c1"># proxy em http://localhost:8787</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nb">cd</span><span class="w"> </span>..
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nv">URL_ASSISTENTE</span><span class="o">=</span>http://localhost:8787/perguntar<span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>analitico<span class="w"> </span>run<span class="w"> </span>--build<span class="w"> </span>--no-deps<span class="w"> </span>--rm<span class="w"> </span>-e<span class="w"> </span>URL_ASSISTENTE<span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/docs:/app/docs"</span><span class="w"> </span>painel
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>uv<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>serve<span class="w">                            </span><span class="c1"># painel em http://127.0.0.1:8000/painel.html</span>
+</span></code></pre></div>
 <h2 id="conjunto-de-teste">Conjunto de teste<a class="headerlink" href="#conjunto-de-teste" title="Permanent link">&para;</a></h2>
 <p>O arquivo <a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/tests/assistente/perguntas.yml"><code>tests/assistente/perguntas.yml</code></a>
 tem 12 perguntas de teste, que cobrem as cinco métricas ativas. Cada uma vem com a métrica e os
@@ -2487,7 +2850,7 @@ versão que <code>semantica.consultar</code>. Ele roda no job <code>Validar cont
 falha se algum teste for ignorado. Os demais testes de
 <a href="https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/tests/assistente/"><code>tests/assistente/</code></a>
 rodam sem banco e sem API: a camada semântica e o cliente da Anthropic são dublês.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/assistente<span class="w"> </span>-q
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/assistente<span class="w"> </span>-q
 </span></code></pre></div>
 <h3 id="na-gold-nacional">Na Gold nacional<a class="headerlink" href="#na-gold-nacional" title="Permanent link">&para;</a></h3>
 <p>Em 1 de dezembro de 2026, com o ambiente do compose (Censo e ENEM 2024, <code>dbt build</code> com PASS=65 e
@@ -2563,6 +2926,11 @@ a pedir a rede estadual.</p>
 <li>A pergunta enviada ao modelo sai do ambiente da squad para a API da Anthropic. Não envie dado
   pessoal na pergunta. Nenhum dado da Gold é enviado.</li>
 <li>O assistente não guarda histórico: cada pergunta é independente.</li>
+<li>No painel, a pergunta vai para a API Gemini no plano gratuito, em que o Google pode usar o conteúdo
+  para melhorar os produtos dele. O painel avisa o visitante para não escrever dados pessoais.</li>
+<li>A cota gratuita do Gemini (500 pedidos por dia no principal e 20 no reserva) é dividida entre todos os
+  visitantes e o teste do CI; quando acaba nos dois modelos, o assistente avisa e volta a responder quando
+  a cota renova, à meia-noite do horário do Pacífico.</li>
 <li>Ele responde só o que o catálogo responde. Perguntas por região, por escola ou sobre INSE dependem
   de novas métricas no catálogo, não do assistente.</li>
 </ul>
@@ -2591,6 +2959,20 @@ a pedir a rede estadual.</p>
 <td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
 <td></td>
 <td>6 de dezembro de 2026</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>Assistente no topo do painel com o Gemini, por um proxy no Cloudflare Workers que guarda a chave; as respostas saem das tabelas embutidas</td>
+<td><a href="https://github.com/MarcosViniciusG">Marcos Vinícius</a></td>
+<td></td>
+<td>6 de dezembro de 2026</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>Filtros aceitos por consulta, as cinco situações do item, limite do corpo no proxy, teste com o Gemini de verdade e job de PR no <code>assistente.yml</code> (revisão do PR #127)</td>
+<td><a href="https://github.com/MarcosViniciusG">Marcos Vinícius</a></td>
+<td></td>
+<td>7 de dezembro de 2026</td>
 </tr>
 </tbody>
 </table>

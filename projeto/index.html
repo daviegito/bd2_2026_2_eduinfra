@@ -349,7 +349,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../diario/diario-de-bordo/" class="md-tabs__link">
+        <a href="../release-notes-4/" class="md-tabs__link">
           
   
   
@@ -627,6 +627,34 @@
     
   
     Modelo analítico
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dicionario-de-dados/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dicionário de dados
   
 
     
@@ -1870,6 +1898,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../release-notes-4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../diario/diario-de-bordo/" class="md-nav__link">
         
   
@@ -2217,14 +2273,14 @@
 <h1 id="fontes-equipe-e-entregas">Fontes, equipe e entregas<a class="headerlink" href="#fontes-equipe-e-entregas" title="Permanent link">&para;</a></h1>
 <p>O EduInfra AI investiga a relação entre infraestrutura escolar e desempenho
 educacional. A proposta é apoiar gestores e pesquisadores com dados
-estruturados e, futuramente, consultas em linguagem natural.</p>
+estruturados, um painel e consultas em linguagem natural.</p>
 <h2 id="fontes-de-dados">Fontes de dados<a class="headerlink" href="#fontes-de-dados" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
 <th>Fonte</th>
 <th>Papel</th>
-<th>Situação até a E2</th>
+<th>Situação na E4</th>
 </tr>
 </thead>
 <tbody>
@@ -2241,7 +2297,7 @@ estruturados e, futuramente, consultas em linguagem natural.</p>
 <tr>
 <td>INSE — INEP</td>
 <td>Contexto socioeconômico</td>
-<td>Integração prevista</td>
+<td>Medido no estrato da comparação e não integrado (<a href="../evidencias/issue-122/inse-no-estrato/">avaliação</a>)</td>
 </tr>
 <tr>
 <td>API do IBGE</td>
@@ -2251,12 +2307,12 @@ estruturados e, futuramente, consultas em linguagem natural.</p>
 <tr>
 <td>Dicionários do INEP</td>
 <td>Interpretação dos campos e metadados</td>
-<td>Uso previsto na camada semântica</td>
+<td>Uso previsto no RAG</td>
 </tr>
 <tr>
 <td>Vistorias</td>
 <td>Novas observações sobre as escolas</td>
-<td>Origem e CDC implementados; aplicativo previsto</td>
+<td>Origem, CDC e retorno da fila pelo <a href="../etl-reverso/">ETL reverso</a> implementados; aplicativo previsto</td>
 </tr>
 </tbody>
 </table>
@@ -2288,12 +2344,12 @@ eventos não exportam sua identificação; detalhes no <a href="../modelo-origem
 <tr>
 <td>E3</td>
 <td>Modelagem analítica, testes de dados e orquestração</td>
-<td>Em entrega; modelo dimensional, dbt, testes de dados, frescor e consulta otimizada implementados</td>
+<td>Implementada; ADR 0005 aceito</td>
 </tr>
 <tr>
 <td>E4</td>
 <td>Consumo, governança e plataforma integrada</td>
-<td>Prevista</td>
+<td>Implementada; ADR 0006 aceito (<a href="../release-notes-4/">Release Notes 4</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -2342,7 +2398,7 @@ O estado acima descreve a implementação, não a avaliação ou aprovação das
 <h2 id="registros-do-projeto">Registros do projeto<a class="headerlink" href="#registros-do-projeto" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../adr/">Decisões de arquitetura</a>: alternativas, medições e consequências.</li>
-<li><a href="../diario/diario-de-bordo/">Diário de bordo</a>: registro histórico das semanas 1 a 10.</li>
+<li><a href="../diario/diario-de-bordo/">Diário de bordo</a>: registro das semanas 1 a 16 e retrospectiva do ciclo de vida.</li>
 <li><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/AI-USAGE.md">Uso de IA</a>: registro mantido no repositório.</li>
 <li><a href="https://github.com/daviegito/bd2_2026_2_eduinfra">Código e licença GPL-3.0</a>.</li>
 </ul>

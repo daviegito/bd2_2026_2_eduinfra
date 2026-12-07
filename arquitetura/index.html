@@ -349,7 +349,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../diario/diario-de-bordo/" class="md-tabs__link">
+        <a href="../release-notes-4/" class="md-tabs__link">
           
   
   
@@ -623,10 +623,65 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#fluxo-implementado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fluxo implementado
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#componentes-e-responsabilidades" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Componentes e responsabilidades
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#consumo-e-assistentes-dois-caminhos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consumo e assistentes: dois caminhos
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orquestracao-e-retorno-a-operacao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orquestração e retorno à operação
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#o-que-permanece-previsto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O que permanece previsto
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#caminhos-implementados-na-e2-e-na-e3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Caminhos implementados na E2 e na E3
+        Garantias dos caminhos de ingestão e transformação
       
     </span>
   </a>
@@ -685,6 +740,34 @@
     
   
     Modelo analítico
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dicionario-de-dados/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dicionário de dados
   
 
     
@@ -1837,6 +1920,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../release-notes-4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../diario/diario-de-bordo/" class="md-nav__link">
         
   
@@ -2118,10 +2229,65 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#fluxo-implementado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fluxo implementado
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#componentes-e-responsabilidades" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Componentes e responsabilidades
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#consumo-e-assistentes-dois-caminhos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consumo e assistentes: dois caminhos
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orquestracao-e-retorno-a-operacao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orquestração e retorno à operação
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#o-que-permanece-previsto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O que permanece previsto
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#caminhos-implementados-na-e2-e-na-e3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Caminhos implementados na E2 e na E3
+        Garantias dos caminhos de ingestão e transformação
       
     </span>
   </a>
@@ -2149,47 +2315,44 @@
 
 
 <h1 id="arquitetura">Arquitetura<a class="headerlink" href="#arquitetura" title="Permanent link">&para;</a></h1>
-<p>A Bronze preserva os dados recebidos; a Silver contém dados validados e
-padronizados; e a Gold prepara os dados para consultas de negócio. O diagrama
-mostra a arquitetura geral proposta, incluindo integrações e componentes futuros.</p>
+<p>A plataforma integra o Censo Escolar e o ENEM de 2024 para analisar associações
+entre infraestrutura e desempenho. A arquitetura entregue na <strong>E4</strong> preserva a
+origem e os eventos, constrói a Gold e disponibiliza os resultados por painel,
+camada semântica, assistentes e ETL reverso.</p>
+<h2 id="fluxo-implementado">Fluxo implementado<a class="headerlink" href="#fluxo-implementado" title="Permanent link">&para;</a></h2>
 <div class="diagram-scroll">
 <pre class="mermaid"><code>flowchart LR
-    INEP["INEP&lt;br/&gt;ENEM, Censo, INSE&lt;br/&gt;e dicionários"]
-    IBGE["API do IBGE"]
-    BRONZE["Bronze&lt;br/&gt;Arquivos e respostas&lt;br/&gt;originais"]
-    LOTE["Ingestão em lote&lt;br/&gt;Validação e padronização"]
-    SILVER["Silver e destinos analíticos&lt;br/&gt;Dados tratados&lt;br/&gt;Parquet / Delta"]
-    OLTP[("Origem OLTP&lt;br/&gt;PostgreSQL&lt;br/&gt;insert-only")]
-    CDC["CDC&lt;br/&gt;Captura pelo WAL"]
-    DUCK["DuckDB&lt;br/&gt;Consulta e processamento"]
-    DBT["dbt&lt;br/&gt;Transformação em camadas"]
-    GOLD[("Gold&lt;br/&gt;PostgreSQL&lt;br/&gt;Dados para análise")]
-    EMB["Geração de&lt;br/&gt;embeddings"]
-    VET[("Banco vetorial&lt;br/&gt;pgvector")]
-    AGENTE["Assistente RAG&lt;br/&gt;ferramentas MCP"]
-    CACHE[("Cache&lt;br/&gt;Redis")]
-    USER["Gestor / pesquisador"]
-    INEP --&gt;|extração anual| BRONZE
-    IBGE -.-&gt;|enriquecimento previsto| BRONZE
-    BRONZE --&gt; LOTE
-    LOTE --&gt; SILVER
-    LOTE --&gt;|carga da origem| OLTP
-    OLTP --&gt; CDC
-    CDC --&gt; SILVER
-    SILVER --&gt; DUCK
-    SILVER --&gt; DBT
-    DBT --&gt;|transformação| GOLD
-    SILVER -.-&gt;|conteúdo selecionado| EMB
-    EMB -.-&gt; VET
-    GOLD -.-&gt; AGENTE
-    VET -.-&gt; AGENTE
-    CACHE &lt;-.-&gt; AGENTE
-    AGENTE -.-&gt; USER</code></pre>
+    INEP["INEP&lt;br/&gt;Censo e ENEM 2024"] --&gt; BRONZE["Bronze&lt;br/&gt;ZIP e CSV originais"]
+    BRONZE --&gt; LOTE["Ingestão em lote&lt;br/&gt;validação e manifesto"]
+    LOTE --&gt;|Censo| OLTP[("Origem PostgreSQL&lt;br/&gt;escolas e vistorias insert-only")]
+    LOTE --&gt; SILVER["Silver&lt;br/&gt;Parquet com zstd"]
+    OLTP --&gt; CDC["CDC pelo WAL&lt;br/&gt;consumidor contínuo"]
+    OLTP --&gt; JANELAS["Reconciliação de atrasados&lt;br/&gt;janelas mensais"]
+    LOTE --&gt;|linha de base do Censo| EVENTOS["Delta&lt;br/&gt;eventos_vistoria"]
+    CDC --&gt; EVENTOS
+    JANELAS --&gt; EVENTOS
+    SILVER --&gt; DBT["dbt&lt;br/&gt;modelagem e testes"]
+    EVENTOS --&gt; DBT
+    DBT --&gt; GOLD[("Gold PostgreSQL&lt;br/&gt;dimensões, fatos e tabelas de consumo")]
+    GOLD --&gt; SEM["Camada semântica&lt;br/&gt;funções PostgreSQL e catálogo YAML"]
+    GOLD --&gt; PAINEL["Painel HTML&lt;br/&gt;publicado no GitHub Pages"]
+    SEM --&gt; CLI["Analista e assistente CLI"]
+    SEM --&gt; REVERSO["ETL reverso&lt;br/&gt;prioridade de vistoria"]
+    REVERSO --&gt; FILA[("Origem PostgreSQL&lt;br/&gt;lotes e fila de prioridade")]
+    FILA --&gt; TECNICO["Técnico&lt;br/&gt;consulta da própria UF"]</code></pre>
 </div>
 <p><em>Deslize o diagrama horizontalmente para ver o fluxo completo.</em></p>
-<p>As setas pontilhadas indicam caminhos previstos. Das fontes do INEP, o Censo
-está integrado desde a E1 e o ENEM 2024 desde a E3 (<a href="../enem/">ENEM</a>). A Gold é construída pelo dbt
-(<a href="../transformacao/">transformação declarativa</a>).</p>
+<p>A Bronze preserva os arquivos recebidos; a Silver contém os dados validados e
+padronizados; a Gold organiza os dados para análise. A carga do Censo alimenta
+a origem e a Silver. O ENEM é agregado por escola na Silver e integrado na Gold,
+sem carregar resultados de participantes no banco transacional.</p>
+<p>Os eventos de vistoria têm uma fonte canônica: <code>warehouse/eventos_vistoria</code>,
+em Delta. Linha de base, CDC e janelas de atrasados convergem pela chave
+<code>(vistoria_id, item_codigo)</code>. A Gold lê essa fonte para os eventos e também
+os dados da Silver do Censo e do ENEM. Ver <a href="../adr/0008-fonte-canonica-de-eventos/">ADR 0008</a>.</p>
+<p>Os campos, as chaves e o significado de cada registro estão no
+<a href="../dicionario-de-dados/">dicionário de dados</a>.</p>
+<h2 id="componentes-e-responsabilidades">Componentes e responsabilidades<a class="headerlink" href="#componentes-e-responsabilidades" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -2201,68 +2364,119 @@ está integrado desde a E1 e o ENEM 2024 desde a E3 (<a href="../enem/">ENEM</a>
 <tbody>
 <tr>
 <td>Origem transacional</td>
-<td>Armazenar escolas e preservar o histórico das vistorias</td>
-<td>PostgreSQL 16; vistorias insert-only</td>
+<td>Cadastro e histórico de vistorias; novas observações acrescentam eventos</td>
+<td>PostgreSQL 16; <code>vistoria</code> e <code>vistoria_item</code> insert-only</td>
 </tr>
 <tr>
-<td>Bronze</td>
-<td>Preservar os arquivos recebidos para rastreabilidade e reprocessamento</td>
-<td>ZIP e CSV do Censo e do ENEM; demais fontes previstas</td>
+<td>Bronze e manifesto</td>
+<td>Preservar arquivos e identificar cargas concluídas por fonte, ano e hash</td>
+<td>ZIP/CSV; SHA-256 e <code>ingestao_execucao</code></td>
 </tr>
 <tr>
-<td>Ingestão em lote</td>
-<td>Validar, padronizar e controlar reexecuções por fonte e ano</td>
-<td>Python, SHA-256 e manifesto no PostgreSQL</td>
+<td>Silver</td>
+<td>Validar, padronizar e agregar o ENEM por escola</td>
+<td>Python; Parquet com zstd</td>
 </tr>
 <tr>
-<td>CDC</td>
-<td>Capturar inserções pelo log do banco e confirmar a leitura após gravar no destino</td>
-<td>WAL, slot lógico e consumidor Python</td>
-</tr>
-<tr>
-<td>Silver e destinos analíticos</td>
-<td>Armazenar dados tratados para análise</td>
-<td>Parquet com zstd e tabelas Delta</td>
+<td>Destinos analíticos</td>
+<td>Registrar eventos, telemetria e fila de erros; permitir reprocessamento</td>
+<td>Delta Lake em volume Docker</td>
 </tr>
 <tr>
 <td>Consulta e processamento</td>
-<td>Executar SQL sobre os dados analíticos</td>
-<td>DuckDB</td>
+<td>Ler arquivos analíticos e preparar dados para transformação/consumo</td>
+<td>DuckDB; não é o armazenamento do lake</td>
 </tr>
 <tr>
-<td>Gold</td>
-<td>Disponibilizar dados modelados e indicadores</td>
-<td>PostgreSQL, construída pelo dbt</td>
+<td>Transformação e Gold</td>
+<td>Modelar dimensões, fatos, histórico SCD Tipo 2 e tabelas de gestão</td>
+<td>dbt e PostgreSQL</td>
 </tr>
 <tr>
-<td>Banco vetorial — previsto</td>
-<td>Armazenar embeddings para busca por similaridade</td>
-<td>pgvector</td>
+<td>Camada semântica</td>
+<td>Publicar fórmulas, filtros, versões e regras de supressão das métricas</td>
+<td>YAML; funções no schema <code>metricas</code>; interface Python/CLI</td>
 </tr>
 <tr>
-<td>Cache — previsto</td>
-<td>Reutilizar resultados conforme regras de validade</td>
-<td>Redis</td>
+<td>Painel</td>
+<td>Gerar gráficos, conferências e respostas sobre um retrato da Gold</td>
+<td>Python/Plotly e JavaScript; HTML no GitHub Pages</td>
+</tr>
+<tr>
+<td>Assistente CLI</td>
+<td>Interpretar perguntas e consultar métricas permitidas</td>
+<td>Regras locais; Claude opcional; <code>semantica.consultar</code></td>
+</tr>
+<tr>
+<td>Assistente do painel</td>
+<td>Interpretar a pergunta e responder com tabelas embutidas no HTML</td>
+<td>Cloudflare Workers, Gemini e <code>EduInfra.responder</code></td>
+</tr>
+<tr>
+<td>ETL reverso</td>
+<td>Publicar a fila de prioridade na origem, com recibo e repetição idempotente</td>
+<td>Python; tabelas e views PostgreSQL</td>
+</tr>
+<tr>
+<td>Orquestração</td>
+<td>Encadear carga, transformação, métricas, auditoria e publicação da fila</td>
+<td>Dagster; agenda padrão às 3h, horário de Brasília</td>
 </tr>
 </tbody>
 </table>
-<p>Bronze e Silver são camadas de organização dos dados. Parquet é um formato de
-arquivo; Delta acrescenta um log de transações aos arquivos Parquet. DuckDB é
-um mecanismo de consulta e processamento, não o armazenamento do Data Lake.
-Na E2, os arquivos ficam em um volume local compartilhado pelos serviços Docker.</p>
-<p>O bloco analítico tem três destinos: a Silver do Censo em Parquet, a tabela
-analítica particionada derivada da Silver e a <strong>fonte canônica de eventos</strong> em
-Delta, <code>warehouse/eventos_vistoria</code>. Os eventos de vistoria têm uma fonte só
-(<a href="../adr/0008-fonte-canonica-de-eventos/">ADR 0008</a>). A linha de base, o CDC e as
-janelas de dado atrasado gravam nela, pela chave <code>(vistoria_id, item_codigo)</code>, e
-a transformação da Gold lê só ela. A tabela derivada da Silver é um retrato do
-Censo e não recebe o CDC.
-Os detalhes estão em <a href="../camada-analitica/">camada analítica</a>,
-<a href="../cdc-e-semantica-de-entrega/">CDC</a> e <a href="../adr/0004-ingestao/">ADR 0004</a>.</p>
-<p>Na arquitetura prevista, o assistente usará ferramentas MCP para consultar a
-Gold por SQL e buscar conteúdos semelhantes no pgvector. Geração de
-embeddings, cache e assistente ainda não estão implementados.</p>
-<h2 id="caminhos-implementados-na-e2-e-na-e3">Caminhos implementados na E2 e na E3<a class="headerlink" href="#caminhos-implementados-na-e2-e-na-e3" title="Permanent link">&para;</a></h2>
+<p>Origem, Gold e métricas compartilham o serviço PostgreSQL do Compose, com
+schemas e papéis de acesso distintos. As tabelas de fila ficam separadas das
+tabelas insert-only: publicar uma prioridade não altera o histórico das vistorias.
+O <a href="../controle-de-acesso/">controle de acesso</a> documenta os privilégios e a
+<a href="../lgpd/">análise LGPD</a> identifica os dados pessoais e os limites de tratamento.</p>
+<h2 id="consumo-e-assistentes-dois-caminhos">Consumo e assistentes: dois caminhos<a class="headerlink" href="#consumo-e-assistentes-dois-caminhos" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart TB
+    PERGUNTA["Pergunta na CLI"] --&gt; REGRAS["Regras locais&lt;br/&gt;Claude opcional para interpretação"]
+    REGRAS --&gt; VALIDAR["Conferir métrica ativa e filtros"]
+    VALIDAR --&gt; SEM["semantica.consultar&lt;br/&gt;funções PostgreSQL sobre a Gold"]
+    SEM --&gt; RESPOSTA["Resposta montada pelo código"]
+    VISITANTE["Pergunta no painel"] --&gt; WORKER["Proxy Cloudflare Workers&lt;br/&gt;chave guardada no servidor"]
+    WORKER --&gt; GEMINI["Gemini&lt;br/&gt;seleção de consulta e filtros"]
+    GEMINI --&gt; WORKER
+    WORKER --&gt; JS["EduInfra.responder&lt;br/&gt;validação no navegador"]
+    DADOS["Tabelas da Gold&lt;br/&gt;embutidas no HTML"] --&gt; JS
+    JS --&gt; TEXTO["Resposta com recorte,&lt;br/&gt;fonte e data da Gold"]</code></pre>
+<p>Na CLI, as regras funcionam sem uma API externa; o Claude é opcional para
+interpretar perguntas não cobertas por elas. O modelo não recebe os dados da
+Gold nem produz SQL livre. O código valida a interpretação e monta a resposta
+com o resultado da camada semântica.</p>
+<p>No Pages, o navegador não abre uma conexão ao PostgreSQL. O painel já contém
+as tabelas de consumo da Gold. O proxy envia ao Gemini a pergunta e o esquema
+das consultas permitidas, sem os números da Gold. O navegador valida a saída
+e calcula a resposta sobre os dados embutidos. O recurso depende de proxy e
+URL configurados; os gráficos continuam disponíveis sem ele.</p>
+<p><strong>O painel e seu assistente não consultam a camada semântica em tempo de uso.</strong>
+O catálogo orienta as definições e testes de consumo duplo conferem resultados
+com a Gold. Isso não representa uma migração integral do painel para as funções
+semânticas. Detalhes: <a href="../metricas/">métricas</a>, <a href="../assistente/">assistente</a> e
+<a href="../linhagem/">catálogo e linhagem</a>.</p>
+<h2 id="orquestracao-e-retorno-a-operacao">Orquestração e retorno à operação<a class="headerlink" href="#orquestracao-e-retorno-a-operacao" title="Permanent link">&para;</a></h2>
+<p>O CDC é um serviço contínuo. O pipeline do Dagster tem agenda diária padrão
+às 3h (<code>America/Sao_Paulo</code>), configurável. Após preparar as entradas e construir
+a Gold, publica as métricas, executa a auditoria e só então publica a fila de
+vistorias. A medição de frescor depende da construção da Gold.</p>
+<p>O ETL reverso consulta <code>prioridade_vistoria</code>, ativa na versão 1.0.0, e grava
+um lote com versão e impressão do resultado. Repetir o mesmo resultado vigente
+não cria um novo lote. Os técnicos consultam a fila da própria UF, e uma nova
+vistoria presencial retira a escola da lista de próximas visitas conforme a
+regra da view. Ver <a href="../etl-reverso/">ETL reverso</a> e <a href="../orquestracao/">orquestração</a>.</p>
+<p>A geração e a publicação do site são feitas pelo workflow de documentação;
+o HTML publicado é um retrato da Gold construída naquela execução, não uma
+consulta ao banco em tempo real.</p>
+<h2 id="o-que-permanece-previsto">O que permanece previsto<a class="headerlink" href="#o-que-permanece-previsto" title="Permanent link">&para;</a></h2>
+<p>INSE e IBGE não estão integrados como fontes da Gold. O INSE foi avaliado em
+bancada, com limites documentados no <a href="../modelo-analitico/">modelo analítico</a>.
+Assistente RAG com busca em documentos, embeddings, banco vetorial e cache Redis
+permanecem fora do fluxo entregue. O assistente atual consulta dados estruturados;
+a imagem PostgreSQL com pgvector não comprova uso de busca vetorial.</p>
+<p>As comparações são associações e não demonstram efeito causal. Os testes e a
+supressão de grupos pequenos não eliminam os limites de cobertura das fontes.</p>
+<h2 id="caminhos-implementados-na-e2-e-na-e3">Garantias dos caminhos de ingestão e transformação<a class="headerlink" href="#caminhos-implementados-na-e2-e-na-e3" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>

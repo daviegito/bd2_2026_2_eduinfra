@@ -1,0 +1,2820 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Infraestrutura escolar e desempenho no ENEM — Sistemas de Banco de Dados 2 (UnB/FCTE)">
+      
+      
+        <meta name="author" content="Squad EduInfra (UnB / FCTE, 2026.2)">
+      
+      
+        <link rel="canonical" href="https://daviegito.github.io/bd2_2026_2_eduinfra/release-notes-4/">
+      
+      
+        <link rel="prev" href="../adr/revisao-de-gatilhos/">
+      
+      
+        <link rel="next" href="../diario/diario-de-bordo/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Release Notes 4 - EduInfra AI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#release-notes-4-banco-de-dados-2" class="md-skip">
+          Ir para o conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href=".." title="EduInfra AI" class="md-header__button md-logo" aria-label="EduInfra AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EduInfra AI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Release Notes 4
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Mudar para modo escuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Mudar para modo escuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Mudar para modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Mudar para modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando a pesquisa
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/daviegito/bd2_2026_2_eduinfra" title="Ir ao repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    daviegito/bd2_2026_2_eduinfra
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Abas" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Início
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../painel.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Painel analítico
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../arquitetura/" class="md-tabs__link">
+          
+  
+  
+  Projeto
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../execucao/" class="md-tabs__link">
+          
+  
+  
+  Execução
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../caracterizacao/" class="md-tabs__link">
+          
+  
+  
+  Dados e ingestão
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../adr/" class="md-tabs__link">
+          
+  
+  
+  Decisões
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+  Processo
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../granularidades/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Granularidades
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../adr/0000-template/" class="md-tabs__link">
+          
+  
+  
+  ADRs e Evidências
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EduInfra AI" class="md-nav__button md-logo" aria-label="EduInfra AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    EduInfra AI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/daviegito/bd2_2026_2_eduinfra" title="Ir ao repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    daviegito/bd2_2026_2_eduinfra
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../painel.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Painel analítico
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projeto
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Projeto
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arquitetura/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitetura
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modelo-origem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modelo da origem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modelo-analitico/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modelo analítico
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dicionario-de-dados/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dicionário de dados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../metricas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Métricas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../assistente/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistente sobre o catálogo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../etl-reverso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ETL reverso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../lgpd/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LGPD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../linhagem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Catálogo e linhagem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dbt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Catálogo do dbt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../projeto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fontes, equipe e entregas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Execução
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Execução
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../execucao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Como executar e demonstrar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../transformacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transformação declarativa
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../orquestracao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orquestração
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../controle-de-acesso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controle de acesso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../estrutura-do-codigo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estrutura do código
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dados e ingestão
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Dados e ingestão
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../caracterizacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caracterização da carga
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../enem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ENEM e junção com o Censo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../serializacao-compressao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compressão
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cdc-e-semantica-de-entrega/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CDC e semântica de entrega
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../metricas-cdc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Métricas do CDC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../consulta-otimizada/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Consulta otimizada
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dado-atrasado/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dados atrasados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../camada-analitica/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Camada analítica
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../frescor-e-sla/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frescor e SLA da Gold
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisões
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Decisões
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice dos ADRs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0001-modelagem-insert-only-do-sistema-de-origem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0001 — Insert-only
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0002-cadeia-tls-incompleta-do-inep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0002 — TLS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0003-armazenamento/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0003 — Armazenamento
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0004-ingestao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0004 — Ingestão
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0005-ferramenta-de-transformacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0005 — Transformação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0006-consumo-etl-reverso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0006 — Consumo e ETL reverso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0007-telemetria-e-fila-de-erros-do-cdc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0007 — Telemetria e fila de erros
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0008-fonte-canonica-de-eventos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR 0008 — Fonte única de eventos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/revisao-de-gatilhos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revisão dos gatilhos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Processo
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Processo
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes 4
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes 4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-dominio-perguntas-e-valor-de-negocio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Domínio, perguntas e valor de negócio
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Domínio, perguntas e valor de negócio">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#dominio-de-aplicacao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Domínio de aplicação
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#perguntas-que-o-projeto-pretende-responder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Perguntas que o projeto pretende responder
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#valor-de-negocio-dos-dados-gerados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Valor de negócio dos dados gerados
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-fontes-de-dados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Fontes de dados
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-escolha-do-banco-de-dados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Escolha do banco de dados
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Escolha do banco de dados">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#principais-argumentos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Principais argumentos
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-pipeline-de-dados-versao-e4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Pipeline de dados — versão E4
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Pipeline de dados — versão E4">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#diagrama" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diagrama
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etapas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#garantias-demonstradas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Garantias demonstradas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#execucao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Execução
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#status-atual" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Status atual
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../diario/diario-de-bordo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diário de bordo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/AI-USAGE.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Uso de IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../granularidades/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Granularidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADRs e Evidências
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    ADRs e Evidências
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0000-template/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Template ADR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evidencias/adr-0005/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evidência ADR 0005
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evidencias/issue-60/retencao-wal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evidência Retenção WAL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evidencias/issue-122/inse-no-estrato/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evidência INSE no estrato
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-dominio-perguntas-e-valor-de-negocio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Domínio, perguntas e valor de negócio
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Domínio, perguntas e valor de negócio">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#dominio-de-aplicacao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Domínio de aplicação
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#perguntas-que-o-projeto-pretende-responder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Perguntas que o projeto pretende responder
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#valor-de-negocio-dos-dados-gerados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Valor de negócio dos dados gerados
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-fontes-de-dados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Fontes de dados
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-escolha-do-banco-de-dados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Escolha do banco de dados
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Escolha do banco de dados">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#principais-argumentos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Principais argumentos
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-pipeline-de-dados-versao-e4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Pipeline de dados — versão E4
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Pipeline de dados — versão E4">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#diagrama" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diagrama
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etapas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#garantias-demonstradas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Garantias demonstradas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#execucao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Execução
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#status-atual" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Status atual
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="release-notes-4-banco-de-dados-2">Release Notes 4 — Banco de Dados 2<a class="headerlink" href="#release-notes-4-banco-de-dados-2" title="Permanent link">&para;</a></h1>
+<p>Nome do grupo: EduInfra AI<br />
+Integrantes:</p>
+<ul>
+<li>Artur Mendonça Arruda — 231033737</li>
+<li>Davi Coelho — 231030421</li>
+<li>Gabriel Lopes de Amorim — 231012129</li>
+<li>Lucas Mendonça Arruda — 231035464</li>
+<li>Marcos Vinícius — 232014100</li>
+<li>Pedro Sanchez — 232014146</li>
+<li>Pedro Vargas — 231039178</li>
+</ul>
+<p>Data: 07/12/2026<br />
+Domínio: infraestrutura escolar e sua relação com o desempenho no ENEM.</p>
+<hr />
+<h2 id="1-dominio-perguntas-e-valor-de-negocio">1. Domínio, perguntas e valor de negócio<a class="headerlink" href="#1-dominio-perguntas-e-valor-de-negocio" title="Permanent link">&para;</a></h2>
+<h3 id="dominio-de-aplicacao">Domínio de aplicação<a class="headerlink" href="#dominio-de-aplicacao" title="Permanent link">&para;</a></h3>
+<p>O EduInfra AI busca facilitar a análise da relação entre infraestrutura escolar e desempenho no ENEM, tornando os dados acessíveis a gestores educacionais e pesquisadores. A plataforma integra o Censo Escolar, o ENEM e as vistorias de infraestrutura e responde perguntas em linguagem natural sobre esses dados.</p>
+<p>Na Entrega 4, o foco é o consumo e a governança da Gold construída na E3. Cada métrica passou a ter uma definição única e versionada, publicada no PostgreSQL e lida por todos os consumidores: o painel, a consulta do analista, o assistente em linguagem natural e o ETL reverso, que devolve ao sistema de vistorias a fila de escolas a visitar primeiro. A entrega também traz papéis de privilégio mínimo, a análise LGPD, o catálogo e a linhagem dos dados e o portfólio de ADRs aceito.</p>
+<h3 id="perguntas-que-o-projeto-pretende-responder">Perguntas que o projeto pretende responder<a class="headerlink" href="#perguntas-que-o-projeto-pretende-responder" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Escolas com itens de infraestrutura registrados como “inexistente” ou “inutilizável” apresentam média no ENEM menor do que escolas com infraestrutura completa, no mesmo município?</li>
+<li>Qual item de infraestrutura — biblioteca, laboratório, quadra etc. — apresenta maior associação com o desempenho médio no ENEM, considerando o Indicador de Nível Socioeconômico — INSE?</li>
+<li>O desempenho médio de uma escola muda após uma melhoria de infraestrutura registrada entre duas vistorias?</li>
+</ol>
+<p><strong>O que a plataforma responde nesta entrega.</strong> A diferença de nota entre escolas com e sem um item compara só escolas da mesma rede, UF e localização e mostra a margem de erro. Sem esse ajuste, a comparação misturava redes: na Gold nacional de 2024, as escolas com biblioteca tinham média 17,4 pontos maior; comparando escolas parecidas, a diferença cai para 11,2 pontos, com margem de 1,4 e 22.675 escolas comparáveis (90,2% do recorte). O painel mostra também o que as escolas da faixa alta de nota têm e as da faixa baixa não, por rede e área da prova. Os resultados são <strong>associações, não efeitos causais</strong>, e respondem em parte às perguntas:</p>
+<ul>
+<li>A pergunta 1 é respondida dentro da mesma rede, UF e localização, não dentro do mesmo município.</li>
+<li>A pergunta 2 compara os itens com o ajuste acima, mas <strong>sem controle de INSE</strong>. A <a href="../evidencias/issue-122/inse-no-estrato/">medição do INSE no estrato</a> mostrou que as diferenças diminuem com ele, mas o arquivo do INEP não traz as escolas privadas (26,8% das escolas com nota) e descreve os alunos do Saeb 2023, não os participantes do ENEM 2024. Por isso o INSE ficou fora do ajuste.</li>
+<li>A pergunta 3 continua sem resposta: cada escola tem uma única versão de perfil, vinda do Censo. O histórico só cresce conforme novas vistorias chegam.</li>
+</ul>
+<h3 id="valor-de-negocio-dos-dados-gerados">Valor de negócio dos dados gerados<a class="headerlink" href="#valor-de-negocio-dos-dados-gerados" title="Permanent link">&para;</a></h3>
+<p>Os dados apoiam gestores educacionais e pesquisadores na identificação de necessidades de infraestrutura e na priorização de investimentos.</p>
+<p>A contribuição da E4 é levar o dado a quem decide. O gestor consulta o painel ou pergunta ao assistente e recebe o número com o recorte, a definição e a versão da métrica. O técnico de vistorias recebe, no sistema que já usa, a fila das escolas públicas da sua UF em que a falta de laboratório de ciências coincide com o pior desempenho e que não recebem vistoria presencial há mais de um ano.</p>
+<h2 id="2-fontes-de-dados">2. Fontes de dados<a class="headerlink" href="#2-fontes-de-dados" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Link</th>
+<th>Formato</th>
+<th>Pergunta(s) que apoia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Microdados do Censo Escolar 2024</td>
+<td><a href="https://www.gov.br/inep/pt-br/acesso-a-informacao/dados-abertos/microdados/censo-escolar">INEP — Censo Escolar</a></td>
+<td>CSV em pacote ZIP; convertido em Parquet na Silver</td>
+<td>P1, P2 e P3 — infraestrutura e caracterização das escolas</td>
+</tr>
+<tr>
+<td>Microdados do ENEM 2024</td>
+<td><a href="https://www.gov.br/inep/pt-br/acesso-a-informacao/dados-abertos/microdados/enem">INEP — ENEM</a></td>
+<td>CSV em pacote ZIP (<code>RESULTADOS_2024.csv</code>); agregado por escola na Silver</td>
+<td>P1, P2 e P3 — desempenho educacional</td>
+</tr>
+<tr>
+<td>Sistema de vistorias — origem transacional</td>
+<td>Repositório do projeto, diretório <code>src/eduinfra/</code></td>
+<td>PostgreSQL 16; eventos na tabela Delta <code>eventos_vistoria</code>; recebe de volta a fila de vistorias</td>
+<td>P1, P2 e P3 — estado e histórico dos itens; destino do ETL reverso</td>
+</tr>
+<tr>
+<td>Catálogo de itens de infraestrutura</td>
+<td>Migrações Alembic do repositório</td>
+<td>Tabela relacional versionada</td>
+<td>Nomes e classificação dos itens</td>
+</tr>
+<tr>
+<td>Catálogo de métricas</td>
+<td>Diretório <code>metricas/</code> do repositório</td>
+<td>Um arquivo YAML por métrica, publicado como funções no schema <code>metricas</code></td>
+<td>P1 e P2 — definição única de cada número</td>
+</tr>
+<tr>
+<td>Indicador de Nível Socioeconômico — INSE</td>
+<td><a href="https://www.gov.br/inep/pt-br/acesso-a-informacao/dados-abertos/indicadores-educacionais/nivel-socioeconomico">INEP — Nível Socioeconômico</a></td>
+<td>Planilha por escola (edição 2023)</td>
+<td>P2 — controle socioeconômico; <strong>medido no estrato, não integrado à Gold</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Cobertura da junção ENEM × Censo (2024).</strong> O arquivo de resultados tem 29.400 escolas distintas, das quais 25.179 foram encontradas no Censo (85,6%). As 4.221 restantes têm código de escola mascarado pelo INEP por terem menos de dez participantes. Entre as escolas de código real, 100% foram encontradas. A medição está em <a href="../enem/">ENEM</a>.</p>
+<p><strong>Dados pessoais.</strong> O único dado pessoal direto é o da tabela <code>tecnico</code> da origem, que hoje só tem contas sintéticas. Censo e ENEM entram agregados por escola. O inventário, a base legal e a retenção estão na <a href="../lgpd/">análise LGPD</a>.</p>
+<h2 id="3-escolha-do-banco-de-dados">3. Escolha do banco de dados<a class="headerlink" href="#3-escolha-do-banco-de-dados" title="Permanent link">&para;</a></h2>
+<p>Banco da Gold e da camada semântica: PostgreSQL 16, com a imagem <code>pgvector/pgvector:pg16</code>. A origem transacional, também em PostgreSQL 16, recebe a fila do ETL reverso.</p>
+<p>Ferramentas da E4: funções PostgreSQL no schema <code>metricas</code> para a camada semântica, Dagster para a publicação das métricas e o ETL reverso, e, para o assistente, regras locais com o Claude opcional na CLI e o Gemini, por um proxy no Cloudflare Workers, no painel. Continuam da E3 o dbt, o Dagster e o data lake em DuckDB, Delta e Parquet.</p>
+<h3 id="principais-argumentos">Principais argumentos<a class="headerlink" href="#principais-argumentos" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Camada semântica em funções PostgreSQL, não em MetricFlow.</strong> A <a href="../evidencias/issue-83/">bancada</a> comparou as duas com 6.000 escolas sintéticas e cinco repetições. As quatro métricas e dois casos extras deram valores iguais, com tolerância de <code>1e-7</code>. As funções levaram de 6 a 37 ms por consulta, contra 6 a 145 ms do SQL compilado pelo MetricFlow; o CLI do MetricFlow levou mais 3,3 a 3,6 s para compilar cada consulta e acrescentaria cerca de 19,8 MiB à imagem. As funções reaproveitam o banco e as dependências que o projeto já tinha.</li>
+<li><strong>Uma definição para todos os consumidores.</strong> A interface recusa a leitura se o catálogo mudou sem nova publicação. Só os papéis de leitura executam as funções das métricas ativas, sem acesso às views-base.</li>
+<li><strong>ETL reverso que empurra a fila para a origem.</strong> Foram comparados um CSV agendado, a origem lendo a Gold e o passo que grava na origem. O CSV gravou em 8 ms e o passo escolhido em 122 ms, medianas de 7 rodadas com 5.000 escolas sintéticas. A escolha se apoia no resto: a gravação é tudo ou nada, a repetição sem mudança não grava, a escola visitada sai da fila na hora e a operação só conhece a própria tabela.</li>
+<li><strong>O modelo de linguagem só interpreta.</strong> Nos dois assistentes, o modelo escolhe uma métrica e os filtros, de listas fechadas. O número sai da camada semântica ou das tabelas da Gold, e uma resposta do modelo fora do esquema é descartada. Nenhum dado da Gold vai para o modelo.</li>
+<li><strong>Custos aceitos.</strong> As funções não oferecem composição livre de métricas, que o MetricFlow daria. O ETL reverso cria duas tabelas na origem fora do insert-only e exige que o técnico tenha acesso ao banco ou ao comando. O assistente do painel depende da cota gratuita do Gemini, dividida entre todos os visitantes.</li>
+<li><strong>Alternativas consideradas.</strong> MetricFlow, prototipado e medido; CSV agendado e leitura direta da Gold pela origem, para o ETL reverso; incluir o INSE no estrato da comparação, medido e descartado pelos motivos da seção 1.</li>
+</ul>
+<p>Documentação das decisões:</p>
+<ul>
+<li>ADR 0001 — esquema insert-only na origem (aceito).</li>
+<li>ADR 0003 — tabelas Delta sobre Parquet zstd nos destinos analíticos (aceito).</li>
+<li>ADR 0004 — ingestão em lote e CDC (aceito).</li>
+<li>ADR 0005 — dbt nas transformações da Gold (aceito).</li>
+<li><strong>ADR 0006 — camada semântica em funções PostgreSQL e ETL reverso que empurra a fila (aceito).</strong></li>
+<li>Registros complementares: ADR 0002 (TLS do INEP), ADR 0007 (telemetria e fila de erros do CDC) e ADR 0008 (fonte única de eventos), todos aceitos.</li>
+<li>A <a href="../adr/revisao-de-gatilhos/">revisão dos gatilhos</a> relê os 28 gatilhos dos sete ADRs contra o que foi medido.</li>
+<li>Documentos técnicos: <a href="../metricas/">Métricas</a>, <a href="../assistente/">Assistente</a>, <a href="../etl-reverso/">ETL reverso</a>, <a href="../controle-de-acesso/">Controle de acesso</a>, <a href="../lgpd/">LGPD</a>, <a href="../linhagem/">Catálogo e linhagem</a> e <a href="../estrutura-do-codigo/">Estrutura do código</a>.</li>
+</ul>
+<h2 id="4-pipeline-de-dados-versao-e4">4. Pipeline de dados — versão E4<a class="headerlink" href="#4-pipeline-de-dados-versao-e4" title="Permanent link">&para;</a></h2>
+<h3 id="diagrama">Diagrama<a class="headerlink" href="#diagrama" title="Permanent link">&para;</a></h3>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Censo Escolar ──► Silver (Parquet) ───────────────┐
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>                                                  │
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>ENEM 2024 ──► Silver (Parquet, agregado por escola)┤
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>                                                  ▼
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>PostgreSQL (vistorias) ──► CDC + janelas ──► eventos_vistoria (Delta, fonte canônica)
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>                                                  │
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>                                                  ▼
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>                       dbt: staging → intermediate → marts e marts/gestao (schema gold)
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>                                                  │
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>                                                  ▼
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>                       Publicação do catálogo de métricas (schema metricas)
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>                                                  │
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>        ┌──────────────────┬──────────────────────┼──────────────────────┐
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>        ▼                  ▼                      ▼                      ▼
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>  Painel (Pages)    Consulta do analista    Assistente (perguntar)   ETL reverso
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>  + assistente      (consultar-metrica,                               │
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>  do painel         SQL)                                              ▼
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>                                               fila de vistorias na origem (RLS por UF)
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>Dagster: agenda, ordem de dependência, retry e backfill sobre todo o fluxo
+</span></code></pre></div>
+<p>O painel lê as tabelas de consumo de <code>marts/gestao</code>, e um teste confere que elas dão os mesmos números da camada semântica.</p>
+<h3 id="etapas">Etapas<a class="headerlink" href="#etapas" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Etapa</th>
+<th>O que faz</th>
+<th>Ferramenta / script</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ingestão, CDC e transformação</td>
+<td>Igual à E3: Censo e ENEM na Silver, eventos na fonte canônica, Gold pelo dbt</td>
+<td><code>src/eduinfra/ingestao/</code>, <code>cdc/</code>, <code>transformacao/</code></td>
+</tr>
+<tr>
+<td>Tabelas de consumo</td>
+<td>Média por recorte, comparação com e sem item ajustada, perfil das faixas, situação dos itens e cobertura, prontas para o painel</td>
+<td><code>transformacao/models/marts/gestao</code></td>
+</tr>
+<tr>
+<td>Catálogo de métricas</td>
+<td>Seis métricas com fórmula, filtros, supressão, dono e histórico de versões</td>
+<td><code>metricas/</code></td>
+</tr>
+<tr>
+<td>Camada semântica</td>
+<td>Publica as métricas ativas como funções e as lê por Python, CLI e SQL</td>
+<td><code>src/eduinfra/semantica/</code>, <code>publicar-metricas</code>, <code>consultar-metrica</code></td>
+</tr>
+<tr>
+<td>Painel</td>
+<td>HTML estático com os números da Gold, a versão de cada métrica no rodapé e a lista das escolas das faixas em CSV</td>
+<td><code>src/eduinfra/consumo/painel.py</code></td>
+</tr>
+<tr>
+<td>Assistente na CLI</td>
+<td>Transforma a pergunta numa métrica e nos filtros, por regras ou pelo Claude, e responde com a camada semântica</td>
+<td><code>src/eduinfra/assistente/</code>, <code>perguntar</code></td>
+</tr>
+<tr>
+<td>Assistente no painel</td>
+<td>O Gemini escolhe a consulta e os filtros; a página calcula a resposta com as tabelas embutidas</td>
+<td><code>proxy-assistente/</code> (Cloudflare Worker)</td>
+</tr>
+<tr>
+<td>ETL reverso</td>
+<td>Grava a fila de <code>prioridade_vistoria</code> na origem e a mostra ao técnico da UF</td>
+<td><code>src/eduinfra/etl_reverso/</code>, <code>publicar-fila-vistoria</code>, <code>proximas-vistorias</code></td>
+</tr>
+<tr>
+<td>Controle de acesso</td>
+<td>Nove papéis de privilégio mínimo, RLS por UF e superusuário só na migração</td>
+<td><code>alembic/versions/0010_controle_de_acesso.py</code>, <code>src/eduinfra/seguranca/</code></td>
+</tr>
+<tr>
+<td>LGPD</td>
+<td>Anonimiza o técnico sem perder o histórico das vistorias</td>
+<td><code>anonimizar-tecnico</code></td>
+</tr>
+<tr>
+<td>Catálogo e linhagem</td>
+<td>Caminho de cada coluna da fonte ao consumidor, com o catálogo do dbt no site</td>
+<td><code>docs/linhagem.md</code>, exposures do dbt</td>
+</tr>
+<tr>
+<td>Orquestração</td>
+<td><code>publicar_metricas</code> depois do dbt e <code>publicar_fila_vistoria</code> depois dos testes da Gold</td>
+<td><code>src/eduinfra/orquestrador.py</code> (Dagster)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="garantias-demonstradas">Garantias demonstradas<a class="headerlink" href="#garantias-demonstradas" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Mesmo número no painel e na camada semântica.</strong> <code>tests/consumo/test_consumo_duplo.py</code> compara, no mesmo banco, até 40 recortes da média, 90 da diferença com e sem item (com a margem e a parte comparável), 10 do perfil das faixas, a cobertura e as versões do rodapé. O CI roda esse teste com a Gold nacional.</li>
+<li><strong>Painel conferido com os dados reais.</strong> A <a href="../evidencias/issue-100/conferencia-painel/">conferência</a> recalculou na Gold, por consultas independentes, os números do painel gerado no CI de 05/12/2026.</li>
+<li><strong>Interpretação conferida.</strong> O conjunto de teste do assistente tem 12 perguntas com métrica e filtros esperados, 9 que devem ser recusadas e 4 que pedem esclarecimento. O modelo foi testado contra a API com 14 perguntas que as regras não cobrem (<a href="../evidencias/issue-92/">evidências</a>). O assistente do painel é testado no CI com o Gemini de verdade.</li>
+<li><strong>Acesso mínimo.</strong> <code>demonstrar-acesso</code> mostra leitura permitida, escrita negada, recorte de linha por UF e coluna pessoal negada, 4 de 4 casos (<a href="../evidencias/controle-de-acesso/saida.txt">saída</a>). Nenhum papel de serviço é superusuário nem tem <code>BYPASSRLS</code>.</li>
+<li><strong>Anonimização.</strong> O técnico anonimizado perde nome e matrícula, e as vistorias dele continuam contáveis (<a href="../evidencias/lgpd/anonimizacao.txt">saída</a>).</li>
+<li><strong>ETL reverso idempotente e resistente a falha.</strong> Na <a href="../evidencias/etl-reverso/demonstracao.txt">demonstração</a>, com dados sintéticos, a segunda publicação não gravou nada; com o banco parado, as novas tentativas deixaram um lote só; o técnico do DF viu só as escolas do DF, e a escola visitada saiu da fila. Com a Gold nacional, o CI publica duas vezes, confere que a segunda não grava e lista a fila do DF no artefato <code>etl-reverso-gold-real</code>.</li>
+<li><strong>CI mais rápido sem perder a validação nacional.</strong> O cache das fontes levou o job do site de 974 s para 329 s, uma execução por cenário, sem tirar a construção nem os testes da Gold real (<a href="../evidencias/ci-cache-fontes/">medição</a>).</li>
+</ul>
+<h3 id="execucao">Execução<a class="headerlink" href="#execucao" title="Permanent link">&para;</a></h3>
+<p>Construção completa da Gold (Censo, ENEM, eventos, dbt e testes):</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cp<span class="w"> </span>.env.example<span class="w"> </span>.env
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>admin<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>migracao
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>--build
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--build<span class="w"> </span>--rm<span class="w"> </span>transformacao
+</span></code></pre></div>
+<p>Camada semântica, assistente e ETL reverso:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>publicar-metricas
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>consultar-metrica<span class="w"> </span>--metrica<span class="w"> </span>diferenca_media_com_sem_item<span class="w"> </span>--filtros<span class="w"> </span><span class="s1">'{"ano":2024,"item":"biblioteca"}'</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>perguntar<span class="w"> </span>--pergunta<span class="w"> </span><span class="s2">"Qual a diferença de nota entre escolas com e sem biblioteca em 2024?"</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>publicar-fila-vistoria
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-e<span class="w"> </span><span class="nv">DATABASE_URL</span><span class="o">=</span><span class="s2">"postgresql://eduinfra_tecnico_df:&lt;senha do .env&gt;@banco:5432/eduinfra"</span><span class="w"> </span>carga<span class="w"> </span>proximas-vistorias
+</span></code></pre></div>
+<p>Governança:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>demonstrar-acesso
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>admin<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>migracao<span class="w"> </span>anonimizar-tecnico<span class="w"> </span>--matricula<span class="w"> </span>T-0042
+</span></code></pre></div>
+<p>Painel:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>analitico<span class="w"> </span>run<span class="w"> </span>--no-deps<span class="w"> </span>--rm<span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/docs:/app/docs"</span><span class="w"> </span>painel
+</span></code></pre></div>
+<p>Painel publicado: <a href="https://daviegito.github.io/bd2_2026_2_eduinfra/painel.html">https://daviegito.github.io/bd2_2026_2_eduinfra/painel.html</a></p>
+<h3 id="status-atual">Status atual<a class="headerlink" href="#status-atual" title="Permanent link">&para;</a></h3>
+<p>A E4 entrega o catálogo de métricas versionado, a camada semântica em PostgreSQL, o painel conferido contra a camada semântica e contra a Gold nacional, o assistente em linguagem natural na CLI e no painel, o ETL reverso da fila de vistorias, o controle de acesso por papéis e UF, a análise LGPD com anonimização, o catálogo e a linhagem dos dados e o portfólio de ADRs aceito.</p>
+<p>Limitações e pendências desta entrega:</p>
+<ul>
+<li>Os resultados são associações, não efeitos causais. O INSE não controla as comparações, a comparação não é feita dentro do mesmo município e a pergunta sobre melhoria entre vistorias continua sem resposta.</li>
+<li>14,4% das escolas do ENEM, as de menos de dez participantes, não podem ser ligadas ao Censo por terem o código mascarado.</li>
+<li>A <a href="../adr/revisao-de-gatilhos/">revisão dos gatilhos</a> registra três gatilhos disparados e nove não medidos. Ficam com a Squad: decidir o destino da tabela <code>warehouse/vistoria_item</code>, que é gravada sem consumidor na Gold (ADR 0003); registrar no ADR 0004 que o atraso do slot passou de 100 MB durante a construção nacional da Gold; e reescrever o gatilho do aplicativo no ADR 0001.</li>
+<li>As medições da camada semântica e do ETL reverso usaram dados sintéticos (6.000 e 5.000 escolas). A concorrência e a carga nacional da camada semântica não foram medidas.</li>
+<li>O painel ainda lê as tabelas de consumo da Gold, e não a camada semântica. O teste de consumo duplo confere que os números são iguais, mas a fórmula existe nos dois lugares.</li>
+<li>A análise LGPD parte da premissa de que a secretaria estadual é a controladora. Essa premissa não foi confirmada por quem responde pelos dados.</li>
+<li>O assistente do painel usa o plano gratuito do Gemini: o Google pode usar as perguntas para melhorar os produtos dele, e a cota (500 pedidos por dia no modelo principal) é dividida entre todos os visitantes.</li>
+<li>Não há registro de uma execução completa disparada pela agenda do Dagster a partir de um clone limpo. Retry e backfill foram exercitados com amostra sintética.</li>
+<li>As medições são específicas dos experimentos registrados, não garantias gerais de desempenho.</li>
+</ul>
+<p>Esta é a última entrega da disciplina. A integração do INSE, do IBGE e da busca por similaridade (RAG) fica como trabalho futuro.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar ao topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.top", "navigation.sections", "content.code.copy", "search.highlight", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "Mais 1 nesta p\u00e1gina", "search.result.more.other": "Mais # nesta p\u00e1gina", "search.result.none": "Nenhum resultado encontrado", "search.result.one": "1 resultado encontrado", "search.result.other": "# resultados encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
