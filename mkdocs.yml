@@ -97,6 +97,7 @@ nav:
       - ADR 0008 — Fonte única de eventos: adr/0008-fonte-canonica-de-eventos.md
       - Revisão dos gatilhos: adr/revisao-de-gatilhos.md
   - Processo:
+      - Release Notes 4: release-notes-4.md
       - Diário de bordo: diario/diario-de-bordo.md
       - Uso de IA: https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/AI-USAGE.md
   - Granularidades: granularidades.md

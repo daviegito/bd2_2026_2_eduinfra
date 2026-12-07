@@ -7,28 +7,30 @@ Banco de Dados 2, UnB/FCTE, 2026/2.
 desempenho dos estudantes no ENEM?
 
 O projeto combina um histórico de vistorias escolares com uma camada analítica.
-O objetivo futuro é permitir que gestores e pesquisadores explorem esses dados
-por painéis e por um assistente em linguagem natural.
+Gestores e pesquisadores exploram esses dados pelo [painel](painel.html) e por um
+assistente em linguagem natural, e o sistema de vistorias recebe de volta a fila
+das escolas a visitar primeiro.
 
-## Estado atual — E3
+## Estado atual — E4
 
-| Implementado | Próximas entregas |
+| Implementado | Fica para depois da disciplina |
 | --- | --- |
 | Origem PostgreSQL com vistorias insert-only | Integração do INSE e do IBGE |
-| Carga do Censo com manifesto e reexecução idempotente | Painéis e assistente RAG |
-| Captura de novas vistorias pelo CDC | Busca vetorial e cache |
+| Carga do Censo com manifesto e reexecução idempotente | Assistente RAG e busca vetorial |
+| Captura de novas vistorias pelo CDC | Cache |
 | Parquet, tabelas Delta e consultas DuckDB | |
-| Tratamento de eventos atrasados e medições | |
 | Fonte única de eventos ([ADR 0008](adr/0008-fonte-canonica-de-eventos.md)) | |
 | ENEM 2024 na Silver e no fato de desempenho da Gold | |
 | Gold transformada pelo dbt, com testes de dados e frescor | |
+| [Catálogo de métricas](metricas.md) e camada semântica no PostgreSQL | |
+| [Painel](painel.html) e [assistente](assistente.md) em linguagem natural | |
+| [ETL reverso](etl-reverso.md) da fila de vistorias | |
+| [Controle de acesso](controle-de-acesso.md), [LGPD](lgpd.md) e [linhagem](linhagem.md) | |
 
-A ingestão usa lote anual para o Censo e CDC para as novas vistorias. Os eventos
-de vistoria têm uma fonte única, a tabela Delta `eventos_vistoria`, completada pelo
-CDC e pelas janelas de dado atrasado e lida pela Gold
-([ADR 0008](adr/0008-fonte-canonica-de-eventos.md)).
-O [ADR 0004](adr/0004-ingestao.md) registra as garantias e limitações e tem
-status **aceito**. O diário de bordo está atualizado até a semana 10.
+O que a E4 entregou, as decisões e o que ficou pendente estão nas
+[Release Notes 4](release-notes-4.md). Os ADRs 0001 a 0008 estão **aceitos**, e a
+[revisão dos gatilhos](adr/revisao-de-gatilhos.md) relê cada um contra o que foi
+medido. O diário de bordo vai até a Semana 16, com a retrospectiva do ciclo de vida.
 
 ## Explore a documentação
 
@@ -44,10 +46,11 @@ status **aceito**. O diário de bordo está atualizado até a semana 10.
     [Guia de execução](execucao.md) e [testes](testes.md):
     preparação do ambiente, comandos e verificações.
 
-- **Confira as evidências da E2**
+- **Confira as evidências**
 
     [CDC](cdc-e-semantica-de-entrega.md), [compressão](serializacao-compressao.md),
-    [dados atrasados](dado-atrasado.md) e [camada analítica](camada-analitica.md).
+    [dados atrasados](dado-atrasado.md), [camada analítica](camada-analitica.md),
+    [métricas](metricas.md) e [ETL reverso](etl-reverso.md).
 
 - **Acompanhe as decisões**
 
