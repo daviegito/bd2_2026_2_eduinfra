@@ -10,8 +10,8 @@ para quem pergunta pelo assistente, como vale para o painel.
 
 | Faz | Não faz |
 | --- | --- |
-| Responde as quatro métricas ativas: `media_enem_escolas`, `diferenca_media_com_sem_item`, `pct_escolas_por_situacao_do_item` e `cobertura_enem_censo` | Responder `prioridade_vistoria`, que ainda é rascunho e não está publicada |
-| Aceita os filtros do catálogo: ano, UF, município, rede, localização, área, item e situação | Agrupar ("por UF", "por município"), comparar anos ou responder mais de um recorte por pergunta |
+| Responde as cinco métricas ativas: `media_enem_escolas`, `diferenca_media_com_sem_item`, `pct_escolas_por_situacao_do_item`, `cobertura_enem_censo` e `perfil_alto_baixo_desempenho` | Responder `prioridade_vistoria`, que ainda é rascunho e não está publicada |
+| Aceita os filtros do catálogo: ano, UF, município, rede, localização, área, item e situação. O perfil alto x baixo aceita só ano, rede e área; com outro filtro, a pergunta é recusada | Agrupar ("por UF", "por município"), comparar anos ou responder mais de um recorte por pergunta |
 | Mostra na resposta o valor, o recorte aplicado, a definição, a versão da métrica e a regra de supressão | Inventar um ano: sem ano na pergunta, ele pergunta qual é |
 | Explica quando a média é suprimida (menos de 10 escolas) | Interpretar causa, controlar por INSE ou falar de uma escola específica |
 | Pergunta de volta quando a pergunta é ambígua (qual item, qual rede, estado ou município de mesmo nome) | Responder um recorte maior que o perguntado quando não entendeu parte da pergunta |
@@ -94,8 +94,8 @@ Interpretado por: regras.
 ## Conjunto de teste
 
 O arquivo [`tests/assistente/perguntas.yml`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/tests/assistente/perguntas.yml)
-tem as 10 perguntas de teste, que cobrem as quatro métricas ativas. Cada uma vem com a métrica e os
-filtros esperados. Ele traz também 8 perguntas que devem ser recusadas e 4 que devem gerar um pedido
+tem 12 perguntas de teste, que cobrem as cinco métricas ativas. Cada uma vem com a métrica e os
+filtros esperados. Ele traz também 9 perguntas que devem ser recusadas e 4 que devem gerar um pedido
 de esclarecimento.
 
 | # | Pergunta | Métrica | Filtros esperados |
@@ -110,6 +110,8 @@ de esclarecimento.
 | 8 | Qual o percentual de escolas por situação da biblioteca no DF em 2024? | `pct_escolas_por_situacao_do_item` | ano 2024, UF DF, item biblioteca |
 | 9 | Quantas escolas estaduais do município 5300108 têm internet em 2024? | `pct_escolas_por_situacao_do_item` | ano 2024, município 5300108, rede estadual, internet (destaca existente) |
 | 10 | Qual a cobertura da junção ENEM e Censo em 2024? | `cobertura_enem_censo` | ano 2024 |
+| 11 | O que diferencia as escolas de alto e baixo desempenho no ENEM 2024? | `perfil_alto_baixo_desempenho` | ano 2024 (todas as redes, média geral) |
+| 12 | Perfil das escolas estaduais de desempenho alto e baixo em matemática, 2024 | `perfil_alto_baixo_desempenho` | ano 2024, rede estadual, área matemática |
 
 A resposta esperada de cada pergunta é o valor que a camada semântica devolve para a métrica e os
 filtros esperados. O

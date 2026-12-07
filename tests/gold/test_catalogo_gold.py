@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from eduinfra import semantica
+
 RAIZ = Path(__file__).resolve().parents[2]
 MODELOS = RAIZ / "transformacao" / "models"
 MARTS = MODELOS / "marts"
@@ -142,10 +144,21 @@ def _tabelas(citadas: set[str]) -> tuple[set[str], set[tuple[str, str]]]:
     return refs, sources
 
 
+def _formulas_publicadas(com_enem: bool) -> list[str]:
+    """Fórmulas das métricas ativas publicadas no modo; sem o ENEM, a publicação mantém só uma delas."""
+    formulas = []
+    for definicao in sorted(METRICAS.glob("*.yml")):
+        metrica = yaml.safe_load(definicao.read_text(encoding="utf-8"))
+        if metrica.get("status") == "ativa" and (com_enem or metrica["nome"] in semantica.PUBLICADAS_SEM_ENEM):
+            formulas.append(metrica["formula"])
+    return formulas
+
+
 def _lidas_pela_camada_semantica(com_enem: bool) -> tuple[set[str], set[tuple[str, str]]]:
+    consultas = [(METRICAS / "sql" / arquivo).read_text(encoding="utf-8") for arquivo in SQL_DA_SEMANTICA[com_enem]]
+    # Uma fórmula também pode ler a Gold direto, como perfil_alto_baixo_desempenho.
     citadas = set()
-    for arquivo in SQL_DA_SEMANTICA[com_enem]:
-        consulta = (METRICAS / "sql" / arquivo).read_text(encoding="utf-8")
+    for consulta in consultas + _formulas_publicadas(com_enem):
         citadas |= set(re.findall(r"\b(?:gold|entrada_transformacao)\.\w+", consulta))
     return _tabelas(citadas)
 

@@ -10,7 +10,7 @@ from eduinfra import semantica
 
 def test_catalogo_publica_somente_metricas_ativas():
     definicoes = semantica.carregar_definicoes()
-    assert len(definicoes) == 4
+    assert len(definicoes) == 5
     assert "prioridade_vistoria" not in definicoes
 
 
@@ -48,6 +48,7 @@ def test_filtros_invalidos_nao_passam_silenciosamente(dsn, filtros):
     ("diferenca_media_com_sem_item", {"ano": 2024, "item": "biblioteca"}),
     ("pct_escolas_por_situacao_do_item", {"ano": 2024, "item": "biblioteca"}),
     ("cobertura_enem_censo", {"ano": 2024}),
+    ("perfil_alto_baixo_desempenho", {"ano": 2024, "rede": "estadual", "area": "media_mt"}),
 ])
 def test_interface_python_e_sql_entregam_mesmo_resultado(dsn, nome, filtros):
     import json
@@ -73,8 +74,21 @@ def test_item_obrigatorio(dsn):
 
 
 @pytest.mark.integracao
+def test_perfil_sem_rede_usa_a_linha_todas_e_suprime_faixa_pequena(dsn):
+    if psycopg.conninfo.conninfo_to_dict(dsn).get("dbname") != "eduinfra83":
+        pytest.skip("oráculo reservado à fixture sintética da #83")
+    dados = semantica.consultar(dsn, "perfil_alto_baixo_desempenho", {"ano": 2024})["dados"]
+    # A fixture tem biblioteca, internet e DF; DF tem 8 escolas na faixa baixa e não aparece.
+    assert [(l["caracteristica"], l["pct_alto"], l["pct_baixo"]) for l in dados] == [
+        ("biblioteca", 80.0, 40.0), ("internet", 94.9, 85.7)]
+    with pytest.raises(psycopg.Error, match="Filtro não aceito"):
+        semantica.consultar(dsn, "perfil_alto_baixo_desempenho", {"ano": 2024, "uf": "DF"})
+
+
+@pytest.mark.integracao
 def test_supressao_e_populacao_vazia(dsn):
     assert semantica.consultar(dsn, "media_enem_escolas", {"ano": 1900})["dados"] == []
+    assert semantica.consultar(dsn, "perfil_alto_baixo_desempenho", {"ano": 1900})["dados"] == []
     assert semantica.consultar(dsn, "pct_escolas_por_situacao_do_item", {"ano": 1900, "item": "biblioteca"})["dados"] == []
     cobertura = semantica.consultar(dsn, "cobertura_enem_censo", {"ano": 1900})["dados"][0]
     assert cobertura["escolas_enem"] == 0
@@ -221,14 +235,33 @@ def test_gold_sem_enem_preserva_metrica_de_infraestrutura(dsn):
         with psycopg.connect(dsn) as conexao:
             conexao.execute('alter table gold.fato_desempenho_escola_ano rename to desempenho_temporariamente_ausente')
             conexao.execute('alter table entrada_transformacao.enem_escola_ano rename to enem_temporariamente_ausente')
-        assert semantica.publicar(dsn) == ['pct_escolas_por_situacao_do_item']
+        # O catálogo tem cinco métricas ativas, inclusive o perfil; sem ENEM só sai o que não depende dele.
+        assert 'perfil_alto_baixo_desempenho' in semantica.carregar_definicoes()
+        assert semantica.publicar(dsn) == sorted(semantica.PUBLICADAS_SEM_ENEM) == ['pct_escolas_por_situacao_do_item']
         assert semantica.consultar(dsn, 'pct_escolas_por_situacao_do_item', {'ano':2024,'item':'biblioteca'})['dados']
-        with pytest.raises(RuntimeError, match='indisponível'):
-            semantica.consultar(dsn, 'media_enem_escolas', {'ano':2024})
+        for nome in ('media_enem_escolas', 'perfil_alto_baixo_desempenho'):
+            with pytest.raises(RuntimeError, match='indisponível'):
+                semantica.consultar(dsn, nome, {'ano':2024})
     finally:
         with psycopg.connect(dsn) as conexao:
             conexao.execute('alter table gold.desempenho_temporariamente_ausente rename to fato_desempenho_escola_ano')
             conexao.execute('alter table entrada_transformacao.enem_temporariamente_ausente rename to enem_escola_ano')
+        semantica.publicar(dsn)
+
+
+@pytest.mark.integracao
+def test_gold_sem_a_tabela_do_perfil_deixa_so_o_perfil_indisponivel(dsn):
+    try:
+        with psycopg.connect(dsn) as conexao:
+            conexao.execute('alter table gold.perfil_alto_baixo_desempenho rename to perfil_temporariamente_ausente')
+        publicadas = semantica.publicar(dsn)
+        assert 'perfil_alto_baixo_desempenho' not in publicadas
+        assert set(publicadas) == set(semantica.carregar_definicoes()) - {'perfil_alto_baixo_desempenho'}
+        with pytest.raises(RuntimeError, match='indisponível'):
+            semantica.consultar(dsn, 'perfil_alto_baixo_desempenho', {'ano': 2024})
+    finally:
+        with psycopg.connect(dsn) as conexao:
+            conexao.execute('alter table gold.perfil_temporariamente_ausente rename to perfil_alto_baixo_desempenho')
         semantica.publicar(dsn)
 
 

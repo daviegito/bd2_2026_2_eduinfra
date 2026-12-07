@@ -21,7 +21,8 @@ EXEMPLOS = (
     "- Qual a média do ENEM das escolas do DF em 2024?\n"
     "- Qual a diferença de nota entre escolas com e sem biblioteca em 2024?\n"
     "- Qual o percentual de escolas por situação da internet em SP em 2024?\n"
-    "- Qual a cobertura da junção ENEM e Censo em 2024?"
+    "- Qual a cobertura da junção ENEM e Censo em 2024?\n"
+    "- O que diferencia as escolas de alto e baixo desempenho no ENEM 2024?"
 )
 
 
@@ -154,12 +155,13 @@ def formatar(pedido: Pedido, resultado: dict, definicao: dict) -> str:
         "diferenca_media_com_sem_item": _corpo_diferenca,
         "pct_escolas_por_situacao_do_item": _corpo_percentual,
         "cobertura_enem_censo": _corpo_cobertura,
+        "perfil_alto_baixo_desempenho": _corpo_perfil,
     }[pedido.metrica](pedido, resultado["dados"])
     linhas = [corpo, "", f"Recorte: {descrever_recorte(pedido)}.",
               f"Métrica: {definicao['nome']} v{resultado['versao']} — {definicao['titulo']}. {definicao['descricao']}"]
     if int(definicao["supressao"]["minimo"]) > 0:
         linhas.append(f"Supressão: {definicao['supressao']['regra']}.")
-    if pedido.metrica in ("media_enem_escolas", "diferenca_media_com_sem_item"):
+    if pedido.metrica in ("media_enem_escolas", "diferenca_media_com_sem_item", "perfil_alto_baixo_desempenho"):
         linhas.append("Associação observada: não indica causa e não controla o nível socioeconômico (INSE).")
     linhas.append(f"Interpretado por: {pedido.origem}.")
     return "\n".join(linhas)
@@ -218,3 +220,25 @@ def _corpo_cobertura(pedido: Pedido, dados: list) -> str:
             f"({_inteiro(linha['encontradas'])} de {_inteiro(linha['escolas_enem'])}); "
             f"{_inteiro(linha['nao_encontradas'])} não encontradas e {_inteiro(linha['mascaradas'])} "
             "com código mascarado pelo INEP.")
+
+
+# O perfil tem dezenas de características (uma por UF); a resposta mostra as primeiras na ordem da métrica.
+CARACTERISTICAS_NA_RESPOSTA = 5
+
+
+def _corpo_perfil(pedido: Pedido, dados: list) -> str:
+    if not dados:
+        return ("Nenhuma característica tem 10 ou mais escolas informadas nas faixas alta e baixa deste recorte, "
+                "então o perfil é suprimido.")
+    rede = f"rede {pedido.filtros['rede']}" if "rede" in pedido.filtros else "todas as redes"
+    linhas = [f"Escolas da faixa alta (quinto superior da nota) e da faixa baixa (quinto inferior) no ENEM "
+              f"({_area(pedido)}), {rede}; as {min(len(dados), CARACTERISTICAS_NA_RESPOSTA)} primeiras de "
+              f"{len(dados)} características, na ordem da diferença ajustada (as sem ajuste vêm no fim):"]
+    for linha in dados[:CARACTERISTICAS_NA_RESPOSTA]:
+        texto = (f"- {linha['descricao']}: {_numero(linha['pct_alto'])}% na faixa alta e "
+                 f"{_numero(linha['pct_baixo'])}% na baixa")
+        if linha.get("diferenca_ajustada_pp") is not None:
+            texto += (f"; diferença ajustada de {_numero(linha['diferenca_ajustada_pp'])} pontos percentuais "
+                      f"(margem {_numero(linha['margem_ajustada_pp'])})")
+        linhas.append(texto + ".")
+    return "\n".join(linhas)

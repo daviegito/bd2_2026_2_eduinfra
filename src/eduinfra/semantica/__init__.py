@@ -11,6 +11,8 @@ from psycopg import sql
 
 CATALOGO = Path(__file__).resolve().parents[3] / "metricas"
 IDENTIFICADOR = re.compile(r"^[a-z][a-z0-9_]*$")
+# Sem o ENEM na Gold, só estas métricas são publicadas; as outras dependem do desempenho.
+PUBLICADAS_SEM_ENEM = frozenset({"pct_escolas_por_situacao_do_item"})
 
 
 def carregar_definicoes(pasta: Path = CATALOGO) -> dict[str, dict]:
@@ -108,6 +110,13 @@ def preparar_acesso(dsn: str) -> None:
         _conceder_interface(conexao, nomes, leitores)
 
 
+def _fontes_ausentes(conexao, definicao: dict) -> list[str]:
+    # Só as tabelas que a fórmula lê direto; as bases de metricas já se adaptam à ausência do ENEM.
+    tabelas = [f for f in definicao["fonte"] if f.split(".", 1)[0] in ("gold", "entrada_transformacao")
+               and re.search(rf"\b{re.escape(f)}\b", definicao["formula"])]
+    return [t for t in tabelas if conexao.execute("select to_regclass(%s)", (t,)).fetchone()[0] is None]
+
+
 def publicar(dsn: str, pasta: Path = CATALOGO) -> list[str]:
     definicoes = carregar_definicoes(pasta)
     if not definicoes:
@@ -118,7 +127,10 @@ def publicar(dsn: str, pasta: Path = CATALOGO) -> list[str]:
             "select to_regclass('metricas.definicoes')").fetchone()[0] else set()
         com_enem = _publicar_bases(conexao, pasta)
         if not com_enem:
-            definicoes = {n: d for n, d in definicoes.items() if n == 'pct_escolas_por_situacao_do_item'}
+            definicoes = {n: d for n, d in definicoes.items() if n in PUBLICADAS_SEM_ENEM}
+        # Uma Gold antiga ou um dbt build parcial pode não ter alguma fonte (ex.: o perfil da #94): a métrica
+        # fica indisponível em vez de publicada com uma função que só falharia na consulta.
+        definicoes = {n: d for n, d in definicoes.items() if not _fontes_ausentes(conexao, d)}
         if not definicoes:
             raise ValueError("Catálogo sem métricas disponíveis para as fontes da Gold")
         registros = []

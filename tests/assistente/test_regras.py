@@ -16,8 +16,8 @@ def interpretar_e_conferir(pergunta: str):
     return conferir(resultado, DEFINICOES) if isinstance(resultado, Pedido) else resultado
 
 
-def test_conjunto_tem_dez_perguntas_e_cobre_as_quatro_metricas_ativas():
-    assert len(CONJUNTO["responder"]) == 10
+def test_conjunto_tem_ao_menos_dez_perguntas_e_cobre_todas_as_metricas_ativas():
+    assert len(CONJUNTO["responder"]) >= 10
     assert {caso["metrica"] for caso in CONJUNTO["responder"]} == set(DEFINICOES)
 
 
@@ -51,6 +51,58 @@ def test_palavra_sem_papel_conhecido_impede_resposta_de_recorte_maior(pergunta, 
     resultado = regras.interpretar(pergunta)
     assert isinstance(resultado, NaoEntendida)
     assert sobra in resultado.termos
+
+
+@pytest.mark.parametrize("pergunta", [
+    "Perfil de desempenho por rede em 2024",
+    "Perfil de desempenho por área em 2024",
+    "O que diferencia escolas de alto e baixo desempenho por rede em 2024?",
+])
+def test_perfil_por_rede_ou_area_pede_esclarecimento_em_vez_de_responder_todas(pergunta):
+    resultado = regras.interpretar(pergunta)
+    assert isinstance(resultado, Esclarecimento)
+    assert "uma rede e uma área por pergunta" in resultado.pergunta
+
+
+def test_diferenca_por_rede_continua_respondendo_uma_linha_por_rede():
+    pedido = regras.interpretar("Diferença de nota entre escolas com e sem biblioteca por rede em 2024")
+    assert isinstance(pedido, Pedido) and pedido.metrica == "diferenca_media_com_sem_item"
+
+
+def test_alto_ou_baixo_sozinho_nao_vira_perfil():
+    assert isinstance(regras.interpretar("Média do ENEM das escolas de nota alta em 2024"), NaoEntendida)
+
+
+@pytest.mark.parametrize("pergunta", [
+    "Perfil de infraestrutura das escolas em 2024",
+    "Perfil das escolas em 2024",
+    "Média do ENEM das escolas de ensino superior e de nota baixa em 2024",
+])
+def test_perfil_sem_desempenho_alto_e_baixo_nao_vira_a_metrica_do_perfil(pergunta):
+    resultado = regras.interpretar(pergunta)
+    assert not (isinstance(resultado, Pedido) and resultado.metrica == "perfil_alto_baixo_desempenho")
+
+
+@pytest.mark.parametrize("pergunta", [
+    "Qual a cobertura das escolas de alto e baixo desempenho em 2024?",
+    "Qual a cobertura do perfil de desempenho em 2024?",
+])
+def test_perfil_junto_de_cobertura_nao_vira_cobertura(pergunta):
+    # A cobertura ganha a escolha da métrica, mas não aceita o recorte do perfil: as palavras sobram.
+    resultado = regras.interpretar(pergunta)
+    assert isinstance(resultado, NaoEntendida)
+    assert {"alto", "baixo"} <= set(resultado.termos) or "perfil" in resultado.termos
+
+
+@pytest.mark.parametrize("pergunta", [
+    "Perfil de desempenho das escolas em 2024",
+    "Perfil do rendimento das escolas estaduais em 2024",
+    "O que diferencia o quinto superior do quinto inferior no ENEM 2024?",
+    "O que diferencia o quintil superior do quintil inferior no ENEM 2024?",
+])
+def test_perfil_do_desempenho_vira_a_metrica_do_perfil(pergunta):
+    resultado = regras.interpretar(pergunta)
+    assert isinstance(resultado, Pedido) and resultado.metrica == "perfil_alto_baixo_desempenho"
 
 
 def test_situacao_depois_do_item_vence_o_com_de_antes():
