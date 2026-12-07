@@ -41,9 +41,18 @@ transformação. Os demais caminhos continuam em `dados_censo`, e PostgreSQL man
 seu próprio volume. O override é habilitado por `COMPOSE_FILE` apenas no job de CI.
 A etapa de testes monta os workflows como somente leitura para a regressão de permissões.
 
-A chave do cache inclui sistema operacional, anos, revisão manual e hash da
-configuração/download/Compose. Não há fallback para versões diferentes. Aumente
-`REVISAO_CACHE_FONTES` se o INEP republicar uma fonte do mesmo ano/URL.
+A chave do cache inclui sistema operacional, anos, revisão manual e o hash das
+URLs do Censo e do ENEM, lidas como a `Configuracao` lê: `URL_CENSO` e `URL_ENEM`
+do ambiente ou os padrões de `configuracao.py`. Não há fallback para versões
+diferentes. Aumente `REVISAO_CACHE_FONTES` se o INEP republicar uma fonte do mesmo
+ano/URL.
+
+Até 7 de dezembro de 2026, a chave usava o hash dos arquivos `configuracao.py`,
+`microdados.py` e `docker-compose.yml`. O PR #127 mudou o Compose sem mudar os
+ZIPs, a `main` não achou cache (o salvo no PR não vale para a `main`) e ficou
+dependendo do INEP, que estava fora do ar para o runner. O ZIP depende só da URL,
+e `tests/test_preparar_fontes_ci.py` confere que a chave muda com ela e não com o
+resto do código.
 Os CSVs são extraídos em cada runner novo; todo o processamento do código do PR
 continua sendo executado. ZIP e CSV ficam fora do Git e do contexto de build Docker.
 

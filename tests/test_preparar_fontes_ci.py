@@ -128,3 +128,34 @@ def test_runner_consegue_restaurar_cache_apos_criacao_do_bind_pelo_docker():
                                user=1001, group=1001, capture_output=True, text=True)
     assert resultado.returncode == 0, resultado.stderr
     assert all((pasta / p).read_bytes() == b"zip-restaurado" for p in caminhos)
+
+
+def test_chave_do_cache_depende_so_das_urls(tmp_path):
+    """A chave muda com a URL do INEP e não com o resto do código, como o Compose (#127 mudou a chave sem mudar o ZIP)."""
+    import os
+    import re
+    import subprocess
+    import yaml
+
+    raiz = Path(__file__).resolve().parents[1]
+    workflow = yaml.safe_load((raiz / ".github/workflows/docs.yml").read_text())
+    etapas = workflow["jobs"]["validar"]["steps"]
+    passo = next(etapa for etapa in etapas if etapa.get("id") == "chave-fontes")
+    restaurar = next(etapa for etapa in etapas if etapa.get("id") == "fontes-cache")
+    assert "steps.chave-fontes.outputs.urls" in restaurar["with"]["key"]
+    assert "hashFiles" not in restaurar["with"]["key"]
+
+    def chave(**ambiente):
+        saida = tmp_path / "saida"
+        saida.write_text("")
+        base = {k: v for k, v in os.environ.items() if k not in {"URL_CENSO", "URL_ENEM"}}
+        subprocess.run(["bash", "-e", "-c", passo["run"]], cwd=raiz, check=True, capture_output=True,
+                       env={**base, "GITHUB_OUTPUT": str(saida), **ambiente})
+        valor = re.fullmatch(r"urls=([0-9a-f]{16})\n", saida.read_text())
+        assert valor, saida.read_text()
+        return valor.group(1)
+
+    padrao = chave()
+    assert chave() == padrao
+    assert chave(URL_CENSO="https://download.inep.gov.br/outro.zip") != padrao
+    assert chave(URL_ENEM="https://download.inep.gov.br/outro.zip") != padrao

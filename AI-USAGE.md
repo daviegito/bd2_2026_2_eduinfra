@@ -1330,3 +1330,24 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   temporária com o catálogo dbt já publicado, sem alterar o painel local.
   Não foram executados novos benchmarks, serviços ou mudanças de banco nesta tarefa.
 - **Quem revisou:** revisão humana da redação pendente.
+
+### 2026-12-07 — Chave do cache das fontes e conferência do Worker publicado
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG.
+- **Pedido:** entender por que o workflow Documentação da `main` ficou preso baixando o Censo do INEP depois do
+  merge do PR #127 e por que o passo "Perguntar ao Worker publicado" falhou com o Worker respondendo certo; corrigir
+  os dois numa branch.
+- **O que foi aproveitado:** no `docs.yml`, a chave do cache dos ZIPs passa a usar o hash das URLs do Censo e do
+  ENEM, lidas como a `Configuracao` lê, em vez do hash de `configuracao.py`, `microdados.py` e
+  `docker-compose.yml`; o #127 mudou o Compose, a chave mudou e a `main` não achou cache. No `assistente.yml`, a
+  pergunta ao Worker publicado tenta até 4 vezes, 15 s entre elas, e grava cada resposta num arquivo; o
+  `--retry` do curl colava os corpos das tentativas e o `JSON.parse` falhava. O teste da chave em
+  `tests/test_preparar_fontes_ci.py`, a evidência do cache, a frase das cinco métricas de grupo e o histórico
+  do `docs/assistente.md`.
+- **Como foi verificado:** o teste novo roda o passo do workflow e confere que a chave é estável, muda com
+  `URL_CENSO` e com `URL_ENEM` e que a restauração não usa mais `hashFiles`; o passo do Worker rodou com
+  `bash -eo pipefail` contra um servidor local que respondeu 503, 502 e 200 (passou na 3ª tentativa), só 503
+  (falhou após 4) e sem servidor (falhou após 4); suíte sem banco. A primeira execução com a chave nova ainda
+  precisa baixar os ZIPs do INEP uma vez.
+- **Quem revisou:** revisão humana pendente.
