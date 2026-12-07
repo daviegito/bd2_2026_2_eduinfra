@@ -10,7 +10,7 @@ comprova o funcionamento completo da integração.
 | --- | --- | --- |
 | `testes.yml` | todo pull request e push na `main` | `uv run pytest -m "not integracao" -q -rs`, com Node 22; os dez testes do painel rodam sem skips |
 | `caminhos.yml` | todo pull request e push na `main` | `scripts/verificar_caminhos.py`, que acusa caminhos de código citados e inexistentes |
-| `docs.yml` | mudanças em documentação, painel, dbt, CLI e workflows | integração em Docker com PostgreSQL: migração, papéis, CDC, Gold/dbt, painel real, controle de acesso e contrato semântico |
+| `docs.yml` | mudanças em documentação, painel, dbt, CLI e workflows | integração em Docker com PostgreSQL: migração, papéis, CDC, Gold/dbt, tabelas de gestão com escolas de resultado conhecido (`tests/gold/test_gestao_dbt.py`), painel real, controle de acesso e contrato semântico |
 
 Os testes de integração continuam locais (ou no job de documentação, com banco
 descartável); o `testes.yml` não sobe PostgreSQL.

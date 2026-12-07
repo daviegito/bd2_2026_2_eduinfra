@@ -400,7 +400,7 @@ O comando `perguntar` transforma uma pergunta em português numa métrica ativa 
 [catálogo](docs/metricas.md), com os filtros dela, e responde com o valor da camada
 semântica, a definição e a versão da métrica. Ele não gera SQL e recusa o que o
 catálogo não responde: causa, INSE, rankings, agrupamentos e a prioridade de vistoria,
-que ainda é rascunho.
+que vai só para o ETL reverso.
 
 ```bash
 docker compose run --rm carga perguntar --pergunta "Qual a diferença de nota entre escolas com e sem biblioteca em 2024?"

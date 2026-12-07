@@ -5,10 +5,10 @@ import yaml
 
 from eduinfra.assistente import regras
 from eduinfra.assistente.interpretacao import Esclarecimento, NaoEntendida, Pedido, Recusa, conferir
-from eduinfra.semantica import carregar_definicoes
+from eduinfra.assistente import definicoes_do_assistente
 
 CONJUNTO = yaml.safe_load((Path(__file__).parent / "perguntas.yml").read_text(encoding="utf-8"))
-DEFINICOES = carregar_definicoes()
+DEFINICOES = definicoes_do_assistente()
 
 
 def interpretar_e_conferir(pergunta: str):
@@ -64,9 +64,14 @@ def test_perfil_por_rede_ou_area_pede_esclarecimento_em_vez_de_responder_todas(p
     assert "uma rede e uma área por pergunta" in resultado.pergunta
 
 
-def test_diferenca_por_rede_continua_respondendo_uma_linha_por_rede():
-    pedido = regras.interpretar("Diferença de nota entre escolas com e sem biblioteca por rede em 2024")
-    assert isinstance(pedido, Pedido) and pedido.metrica == "diferenca_media_com_sem_item"
+@pytest.mark.parametrize("pergunta", [
+    "Diferença de nota entre escolas com e sem biblioteca por rede em 2024",
+    "Diferença de nota entre escolas com e sem biblioteca por área em 2024",
+])
+def test_diferenca_por_rede_ou_area_pede_esclarecimento_em_vez_de_responder_todas(pergunta):
+    resultado = regras.interpretar(pergunta)
+    assert isinstance(resultado, Esclarecimento)
+    assert resultado.pergunta.startswith("A diferença responde uma rede e uma área por pergunta")
 
 
 def test_alto_ou_baixo_sozinho_nao_vira_perfil():

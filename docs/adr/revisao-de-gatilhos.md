@@ -16,14 +16,14 @@ gatilho. Nesses casos ele fica aberto, sem ser dado como respeitado.
 | [0003](0003-armazenamento.md) Delta e Parquet | Aceito | 6 | 1 | 2 |
 | [0004](0004-ingestao.md) Lote e CDC | Aceito | 3 | 1 | 1 |
 | [0005](0005-ferramenta-de-transformacao.md) dbt na Gold | Aceito | 3 | 0 | 1 |
-| [0006](0006-consumo-etl-reverso.md) Consumo e ETL reverso | Aceito | 5 | 0 | 3 |
+| [0006](0006-consumo-etl-reverso.md) Consumo e ETL reverso | Aceito | 5 | 1 | 3 |
 | [0007](0007-telemetria-e-fila-de-erros-do-cdc.md) Telemetria e fila do CDC | Aceito | 4 | 0 | 1 |
 | [0008](0008-fonte-canonica-de-eventos.md) Fonte única de eventos | Aceito | 4 | 0 | 1 |
 
 O [ADR 0002](0002-cadeia-tls-incompleta-do-inep.md), sobre a cadeia TLS do INEP, não
 tem seção de gatilhos e fica fora desta revisão.
 
-Dois gatilhos dispararam:
+Três gatilhos dispararam:
 
 - No ADR 0004, o atraso do slot passou de 100 MB durante a construção nacional da
   Gold, que roda todo dia às 3h. Fora da construção, em regime contínuo, não há
@@ -31,6 +31,9 @@ Dois gatilhos dispararam:
   consumidor próprio não foi reaberta.
 - No ADR 0003, a `warehouse/vistoria_item` continua sendo gravada sem consumidor na
   Gold. A decisão está com a Squad.
+- No ADR 0006, a regra de priorização mudou. A fila passou a usar a média encolhida em
+  2 de dezembro de 2026 e virou a 1.0.0 ativa em 7 de dezembro. A decisão de empurrar a
+  fila para a origem foi mantida.
 
 ## Portfólio avaliado
 
@@ -81,7 +84,7 @@ Esta tabela resume aquela revisão.
 | Consumidores exigirem API remota, autorização por linha ou disponibilidade durante rebuild | Não | A interface é local (PostgreSQL, Python e CLI); não há API remota nem autorização por linha, e as views consultam a Gold na leitura | Nada |
 | Medições com a Gold nacional violarem o SLA de consulta acordado pelo grupo | Não medido | A bancada usou 6.000 escolas sintéticas; carga nacional e SLA de consulta não foram medidos ([ADR 0006](0006-consumo-etl-reverso.md)) | Nada |
 | Duplicações voltarem a gerar divergência mesmo com testes e interface | Não medido | Testes comparam alternativas e a fixture, mas não há operação real que mostre reincidência de divergência | Nada |
-| Destino de ETL reverso ou regras de priorização mudarem | Não | O ETL reverso continua fora desta entrega e `prioridade_vistoria` segue como rascunho 0.1.0 ([ADR 0006](0006-consumo-etl-reverso.md)) | Nada |
+| Destino de ETL reverso ou regras de priorização mudarem | Sim | Em 07/12/2026 `prioridade_vistoria` passou de rascunho 0.3.0 para a 1.0.0 ativa, com média encolhida ([ETL reverso](../etl-reverso.md)) | A decisão de empurrar para a origem foi mantida. A mudança foi só na ordem da fila |
 
 ## Registros complementares
 
@@ -109,7 +112,6 @@ Esta tabela resume aquela revisão.
 - Registrar no ADR 0004 que o gatilho do slot disparou e por que o consumidor
   próprio foi mantido.
 - Reescrever o gatilho do aplicativo no ADR 0001.
-- Definir o destino do ETL reverso (#85).
 
 ## Histórico de Versões
 
@@ -119,3 +121,4 @@ Esta tabela resume aquela revisão.
 | 1.1 | Deixa claro que o gatilho do slot do ADR 0004 disparou durante a construção da Gold, não em regime contínuo | [Gabriel Lopes de Amorim](https://github.com/BrzGab) | [Davi Coelho](https://github.com/daviegito) | 28 de novembro de 2026 |
 | 1.2 | Inclui os gatilhos do ADR 0006 entregue pela PR #110 | Davi do Egito |  | 28 de novembro de 2026 |
 | 1.3 | ADRs 0003, 0005, 0006 e 0008 aceitos pela Squad | [Gabriel Lopes de Amorim](https://github.com/BrzGab) |  | 1 de dezembro de 2026 |
+| 1.4 | Gatilho do ADR 0006 disparado pela regra de prioridade 1.0.0 | [Lucas Mendonça Arruda](https://github.com/lucasarruda9) |  | 7 de dezembro de 2026 |

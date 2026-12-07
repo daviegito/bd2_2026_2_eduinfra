@@ -31,6 +31,7 @@ As tabelas ficam separadas das insert-only. Só o papel `eduinfra_orquestrador` 
 - **Repetição.** Se a impressão for igual à do lote vigente, nada é gravado.
 - **Destino fora do ar.** O comando tenta 5 vezes com espera crescente, e depois o Dagster repete o passo.
 - **Jobs ao mesmo tempo.** Uma trava no banco faz um esperar o outro.
+- **Regra nova.** Uma versão em `rascunho` só é publicada com `--permitir-rascunho`, e o lote sai marcado assim.
 
 ## Como rodar
 
@@ -39,17 +40,24 @@ Com a Gold construída, execute os comandos abaixo.
 ```bash
 docker compose --profile admin run --rm migracao
 docker compose run --rm carga publicar-metricas
-docker compose run --rm carga publicar-fila-vistoria --permitir-rascunho
+docker compose run --rm carga publicar-fila-vistoria
 docker compose run --rm -e DATABASE_URL=postgresql://eduinfra_tecnico_df:senha_local_tecnico_df@banco:5432/eduinfra carga proximas-vistorias
 ```
 
 A UF vem do papel conectado. O técnico só vê a fila da própria UF.
 
 Para ver o destino fora do ar, pare o banco com `docker compose stop banco`, publique com
-`docker compose run --rm --no-deps carga publicar-fila-vistoria --permitir-rascunho`, religue com
+`docker compose run --rm --no-deps carga publicar-fila-vistoria`, religue com
 `docker compose start banco` e publique de novo. A
-[saída registrada](evidencias/etl-reverso/demonstracao.txt) usa a Gold sintética dos testes. A Gold
-nacional ainda não foi usada.
+[saída de 01/12/2026](evidencias/etl-reverso/demonstracao.txt) mostra esse caso com a Gold
+sintética dos testes e a regra 0.2.0.
+
+## Com a Gold nacional
+
+A CI do site roda o ETL reverso depois de montar a Gold com o Censo e o ENEM reais. O passo
+publica duas vezes para conferir que a segunda não grava nada, lista a fila do técnico do DF e
+roda os testes de integração. A saída fica no artefato `etl-reverso-gold-real` do workflow
+Documentação.
 
 ## Histórico de Versões
 
@@ -57,3 +65,4 @@ nacional ainda não foi usada.
 | --- | --- | --- | --- | --- |
 | 1.0 | Fila de prioridade no sistema de vistorias | [Lucas Mendonça Arruda](https://github.com/lucasarruda9) |  | 1 de dezembro de 2026 |
 | 1.1 | Regra ordena pela média encolhida pelo número de alunos | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 2 de dezembro de 2026 |
+| 1.2 | Regra 1.0.0 ativa e execução com a Gold nacional na CI | [Lucas Mendonça Arruda](https://github.com/lucasarruda9) |  | 7 de dezembro de 2026 |
