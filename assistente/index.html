@@ -2280,11 +2280,11 @@ para quem pergunta pelo assistente, como vale para o painel.</p>
 </thead>
 <tbody>
 <tr>
-<td>Responde as quatro métricas ativas: <code>media_enem_escolas</code>, <code>diferenca_media_com_sem_item</code>, <code>pct_escolas_por_situacao_do_item</code> e <code>cobertura_enem_censo</code></td>
+<td>Responde as cinco métricas ativas: <code>media_enem_escolas</code>, <code>diferenca_media_com_sem_item</code>, <code>pct_escolas_por_situacao_do_item</code>, <code>cobertura_enem_censo</code> e <code>perfil_alto_baixo_desempenho</code></td>
 <td>Responder <code>prioridade_vistoria</code>, que ainda é rascunho e não está publicada</td>
 </tr>
 <tr>
-<td>Aceita os filtros do catálogo: ano, UF, município, rede, localização, área, item e situação</td>
+<td>Aceita os filtros do catálogo: ano, UF, município, rede, localização, área, item e situação. O perfil alto x baixo aceita só ano, rede e área; com outro filtro, a pergunta é recusada</td>
 <td>Agrupar ("por UF", "por município"), comparar anos ou responder mais de um recorte por pergunta</td>
 </tr>
 <tr>
@@ -2364,8 +2364,8 @@ de 10 escolas em um dos lados:</p>
 </span></code></pre></div>
 <h2 id="conjunto-de-teste">Conjunto de teste<a class="headerlink" href="#conjunto-de-teste" title="Permanent link">&para;</a></h2>
 <p>O arquivo <a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/tests/assistente/perguntas.yml"><code>tests/assistente/perguntas.yml</code></a>
-tem as 10 perguntas de teste, que cobrem as quatro métricas ativas. Cada uma vem com a métrica e os
-filtros esperados. Ele traz também 8 perguntas que devem ser recusadas e 4 que devem gerar um pedido
+tem 12 perguntas de teste, que cobrem as cinco métricas ativas. Cada uma vem com a métrica e os
+filtros esperados. Ele traz também 9 perguntas que devem ser recusadas e 4 que devem gerar um pedido
 de esclarecimento.</p>
 <table>
 <thead>
@@ -2436,6 +2436,18 @@ de esclarecimento.</p>
 <td>Qual a cobertura da junção ENEM e Censo em 2024?</td>
 <td><code>cobertura_enem_censo</code></td>
 <td>ano 2024</td>
+</tr>
+<tr>
+<td>11</td>
+<td>O que diferencia as escolas de alto e baixo desempenho no ENEM 2024?</td>
+<td><code>perfil_alto_baixo_desempenho</code></td>
+<td>ano 2024 (todas as redes, média geral)</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Perfil das escolas estaduais de desempenho alto e baixo em matemática, 2024</td>
+<td><code>perfil_alto_baixo_desempenho</code></td>
+<td>ano 2024, rede estadual, área matemática</td>
 </tr>
 </tbody>
 </table>

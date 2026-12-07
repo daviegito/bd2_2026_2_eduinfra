@@ -2348,6 +2348,12 @@ seguir essa definição.</p>
 <td>1.2.0</td>
 </tr>
 <tr>
+<td><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/perfil_alto_baixo_desempenho.yml"><code>perfil_alto_baixo_desempenho</code></a></td>
+<td>O que as escolas da faixa alta de nota têm e as da faixa baixa não</td>
+<td>rede x área x característica</td>
+<td>1.0.0</td>
+</tr>
+<tr>
 <td><a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/prioridade_vistoria.yml"><code>prioridade_vistoria</code></a></td>
 <td>Escolas públicas a vistoriar primeiro</td>
 <td>escola</td>
@@ -2361,6 +2367,8 @@ seguir essa definição.</p>
 <li>Grupos com menos de 10 escolas com nota não têm média exibida.</li>
 <li>"Sem o item" significa situação <code>inexistente</code>.</li>
 <li>Comparações de nota são feitas dentro da mesma rede de ensino.</li>
+<li>Faixa alta e faixa baixa são o quinto superior e o quinto inferior da nota (quintis, <code>faixas_de_desempenho: 5</code>
+  no <code>dbt_project.yml</code>), calculados dentro de cada rede e em cada área da prova.</li>
 </ul>
 <h2 id="formato-do-arquivo">Formato do arquivo<a class="headerlink" href="#formato-do-arquivo" title="Permanent link">&para;</a></h2>
 <table>
@@ -2497,6 +2505,10 @@ No SQL, a função homônima devolve somente o array de dados:</p>
 <td><code>cobertura_enem_censo</code></td>
 <td>somente <code>ano</code></td>
 </tr>
+<tr>
+<td><code>perfil_alto_baixo_desempenho</code></td>
+<td><code>ano</code>, <code>rede</code>, <code>area</code>; sem rede, devolve a linha <code>todas</code>. É nacional: não aceita UF nem município</td>
+</tr>
 </tbody>
 </table>
 <p><code>ano</code> é inteiro obrigatório entre 1 e 9999; não existe ano implícito.
@@ -2514,7 +2526,19 @@ linha por rede com <code>n_com</code>, <code>n_sem</code>, <code>media_com</code
 abaixo de dez escolas suprime toda a rede. Percentuais devolvem <code>situacao</code>,
 <code>n_escolas</code>, <code>percentual</code>, incluindo desconhecidos no denominador; arredondamento
 individual pode fazer a soma diferir de 100,0. Cobertura devolve <code>escolas_enem</code>,
-<code>encontradas</code>, <code>nao_encontradas</code>, <code>mascaradas</code>, <code>percentual</code>.</p>
+<code>encontradas</code>, <code>nao_encontradas</code>, <code>mascaradas</code>, <code>percentual</code>. Perfil devolve uma linha por
+característica, na ordem da diferença ajustada: <code>tipo</code>, <code>caracteristica</code>, <code>descricao</code>, <code>n_alto</code>,
+<code>n_alto_conhecido</code>, <code>pct_alto</code>, <code>n_baixo</code>, <code>n_baixo_conhecido</code>, <code>pct_baixo</code>, <code>diferenca_pp</code>, os percentuais e
+a diferença ajustados, a margem, <code>n_escolas_comparaveis</code>, <code>pct_escolas_comparaveis</code>, <code>diferenca_clara</code> e
+<code>ordem</code>, os mesmos campos que o painel lê; a característica com menos de dez escolas informadas em uma das faixas não
+aparece. É a única métrica que lê uma tabela pronta da Gold (<code>gold.perfil_alto_baixo_desempenho</code>), porque
+o cálculo das faixas e do ajuste já está no dbt; a métrica fixa o recorte, a supressão e a versão. O perfil
+é nacional, por rede: as faixas são calculadas dentro de cada rede, em todo o Brasil (a linha <code>todas</code> junta
+as faixas de cada rede), e a UF é uma das características, não um filtro. Por isso o painel não mostra as
+frases do perfil quando há um estado no filtro (#126). A supressão repete a regra da Gold (<code>minimo_escolas</code>)
+na definição, e <code>tests/test_metricas.py</code> confere que os dois mínimos são iguais. Se uma tabela que a fórmula
+lê direto não existir na Gold (Gold antiga ou <code>dbt build</code> parcial), a publicação deixa só essa métrica
+indisponível; as que leem pelas bases de <code>metricas</code> continuam publicadas.</p>
 <p>População vazia ou média suprimida devolve <code>[]</code>; cobertura vazia devolve contagens
 zero e percentual <code>null</code>. Notas nulas não entram na contagem de médias. O percentual
 de infraestrutura usa todas as escolas Censo do ano e o perfil SCD na data de
@@ -2560,7 +2584,7 @@ A <a href="../evidencias/issue-83/">comparação reproduzível</a> e o
 publicadas e a API informa indisponibilidade, em vez de simular dados ausentes.
 O perfil de infraestrutura usa o fechamento do ano (ou o instante atual, se anterior),
 a mesma referência temporal anual da Gold de infraestrutura. Ao reconstruir com ENEM,
-a republicação volta a expor as quatro métricas. Métricas desativadas/renomeadas têm
+a republicação volta a expor as cinco métricas. Métricas desativadas/renomeadas têm
 as funções da publicação anterior removidas na mesma transação.</p>
 <h3 id="validacao-do-contrato-no-ci">Validação do contrato no CI<a class="headerlink" href="#validacao-do-contrato-no-ci" title="Permanent link">&para;</a></h3>
 <p>O job <code>Validar contrato semântico e papéis</code> usa PostgreSQL descartável e a fixture
@@ -2597,9 +2621,12 @@ catálogo. <code>tests/consumo/test_consumo_duplo.py</code> compara, no mesmo ba
 <li><strong>diferença com e sem item</strong> (<code>diferenca_media_com_sem_item</code>): BR, DF e SP × os três primeiros itens do
   catálogo do painel (hoje <code>internet</code>, <code>almoxarifado</code> e <code>banheiro_pne</code>) × <code>media_geral</code> e <code>media_mt</code> × as
   quatro redes, 72 comparações. A rede <code>todas</code> não entra, porque a métrica compara dentro de cada rede;</li>
+<li><strong>perfil alto x baixo</strong> (<code>perfil_alto_baixo_desempenho</code>): a linha <code>todas</code> e as quatro redes × <code>media_geral</code>
+  e <code>media_mt</code>, 10 recortes. As características que cada lado mostra têm de ser as mesmas, com todos os
+  campos da métrica iguais (contagens, percentuais, ajuste, margem, escolas comparáveis e ordem); pelo menos 5 recortes precisam ter característica;</li>
 <li><strong>cobertura</strong> (<code>cobertura_enem_censo</code>): a linha inteira;</li>
 <li><strong>versões</strong> do rodapé com <code>metricas.definicoes</code>;</li>
-<li><strong>consumidor SQL</strong>: as quatro chamadas do arquivo (ano 2024, DF e item <code>biblioteca</code>) com o resultado
+<li><strong>consumidor SQL</strong>: as cinco chamadas do arquivo (ano 2024, DF e item <code>biblioteca</code>; no perfil, rede estadual) com o resultado
   da interface Python. Cada chamada tem de devolver linhas: vazio dos dois lados não conta. O teste
   falha se <code>ANO_ENEM</code> não for o ano escrito no arquivo.</li>
 </ul>
