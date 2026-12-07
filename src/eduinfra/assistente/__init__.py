@@ -232,8 +232,8 @@ def _corpo_perfil(pedido: Pedido, dados: list) -> str:
                 "então o perfil é suprimido.")
     rede = f"rede {pedido.filtros['rede']}" if "rede" in pedido.filtros else "todas as redes"
     linhas = [f"Escolas da faixa alta (quinto superior da nota) e da faixa baixa (quinto inferior) no ENEM "
-              f"({_area(pedido)}), {rede}; as {min(len(dados), CARACTERISTICAS_NA_RESPOSTA)} características "
-              f"que mais as diferenciam depois do ajuste, de {len(dados)}:"]
+              f"({_area(pedido)}), {rede}; as {min(len(dados), CARACTERISTICAS_NA_RESPOSTA)} primeiras de "
+              f"{len(dados)} características, na ordem da diferença ajustada (as sem ajuste vêm no fim):"]
     for linha in dados[:CARACTERISTICAS_NA_RESPOSTA]:
         texto = (f"- {linha['descricao']}: {_numero(linha['pct_alto'])}% na faixa alta e "
                  f"{_numero(linha['pct_baixo'])}% na baixa")

@@ -29,7 +29,7 @@ PALAVRAS_PERCENTUAL = {"percentual", "porcentagem", "proporcao", "quantas", "qua
 PALAVRAS_MEDIA = {"media", "medias", "nota", "notas", "desempenho", "pontuacao", "enem"}
 # Perfil das faixas: "alto" e "baixo" só valem juntos ("nota alta" sozinha continua sem papel), ou "perfil" junto
 # de desempenho/rendimento ("perfil de infraestrutura" não é esta métrica). "Superior" e "inferior" só contam
-# depois de "quinto" ou "faixa", para não pegar "ensino superior".
+# depois de "quinto", "quintil" ou "faixa", para não pegar "ensino superior".
 PALAVRAS_ALTO = {"alto", "alta", "altos", "altas"}
 PALAVRAS_BAIXO = {"baixo", "baixa", "baixos", "baixas"}
 PALAVRAS_PERFIL = {"perfil", "perfis", "faixa", "faixas", "quinto", "quintos", "quintil", "quintis", "diferencia",
@@ -113,6 +113,10 @@ def interpretar(texto: str) -> Pedido | Recusa | Esclarecimento | NaoEntendida:
     if metrica == "perfil_alto_baixo_desempenho":
         for i in palavras_do_perfil:
             frase.consumir(i)
+    if metrica == "perfil_alto_baixo_desempenho" and _agrupa_por_rede_ou_area(frase):
+        return Esclarecimento("O perfil responde uma rede e uma área por pergunta. Qual rede (federal, estadual, "
+                              "municipal ou privada) e qual área? Sem rede, a resposta junta todas as redes; "
+                              "sem área, usa a média geral.")
     if metrica is None:
         return NaoEntendida(frase.sobras())
     sobras = frase.sobras()
@@ -153,12 +157,19 @@ def _recusa_explicita(frase: _Frase) -> Recusa | None:
     return None
 
 
+def _agrupa_por_rede_ou_area(frase: _Frase) -> bool:
+    """"Por rede" e "por área" pedem um agrupamento. A diferença já devolve uma linha por rede, mas o perfil
+    devolve um recorte só: responder sem avisar daria a linha "todas" no lugar do que foi pedido."""
+    return any(token == "por" and frase.em(i + 1) in ("rede", "redes", "area", "areas", "prova", "provas", "disciplina")
+               for i, token in enumerate(frase.tokens))
+
+
 def _perfil(frase: _Frase) -> list[int] | None:
     """Pergunta sobre o que diferencia as escolas de desempenho alto e baixo: devolve as posições das palavras
     do perfil, sem consumi-las, ou None."""
     altos, baixos = set(PALAVRAS_ALTO), set(PALAVRAS_BAIXO)
     for i, token in enumerate(frase.tokens):
-        if token in ("superior", "inferior") and frase.em(i - 1) in ("quinto", "quintos", "faixa", "faixas"):
+        if token in ("superior", "inferior") and frase.em(i - 1) in ("quinto", "quintos", "quintil", "quintis", "faixa", "faixas"):
             (altos if token == "superior" else baixos).add(token)
     palavras = set(_tokens_livres(frase))
     perfil_do_desempenho = {"perfil", "perfis"} & palavras and {"desempenho", "rendimento"} & palavras

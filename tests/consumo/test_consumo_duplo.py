@@ -372,7 +372,7 @@ def test_consumidor_sql_so_chama_a_interface_publicada_de_cada_metrica_ativa():
     assert instrucoes and all(re.match(r"select\b", i, re.I) for i in instrucoes)
     assert not any(re.search(r"base_analise|base_cobertura|validar_filtros|gold\.", i) for i in instrucoes)
     chamadas = {nome for i in instrucoes for nome in re.findall(r"metricas\.(\w+)\(", i)}
-    # Só funções publicadas; as quatro métricas de hoje são o mínimo, mas uma métrica nova não obriga a editar o arquivo.
+    # Só funções publicadas; as cinco métricas de hoje são o mínimo, mas uma métrica nova não obriga a editar o arquivo.
     assert chamadas <= set(semantica.carregar_definicoes())
     assert METRICAS_DO_CONSUMIDOR <= chamadas
 

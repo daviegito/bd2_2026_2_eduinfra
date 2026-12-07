@@ -121,8 +121,12 @@ a diferença ajustados, a margem, `n_escolas_comparaveis`, `pct_escolas_comparav
 `ordem`, os mesmos campos que o painel lê; a característica com menos de dez escolas informadas em uma das faixas não
 aparece. É a única métrica que lê uma tabela pronta da Gold (`gold.perfil_alto_baixo_desempenho`), porque
 o cálculo das faixas e do ajuste já está no dbt; a métrica fixa o recorte, a supressão e a versão. O perfil
-é nacional, por rede: as faixas são calculadas no Brasil todo, e a UF é uma das características, não um
-filtro. Por isso o painel não mostra as frases do perfil quando há um estado no filtro (#126).
+é nacional, por rede: as faixas são calculadas dentro de cada rede, em todo o Brasil (a linha `todas` junta
+as faixas de cada rede), e a UF é uma das características, não um filtro. Por isso o painel não mostra as
+frases do perfil quando há um estado no filtro (#126). A supressão repete a regra da Gold (`minimo_escolas`)
+na definição, e `tests/test_metricas.py` confere que os dois mínimos são iguais. Se uma tabela que a fórmula
+lê direto não existir na Gold (Gold antiga ou `dbt build` parcial), a publicação deixa só essa métrica
+indisponível; as que leem pelas bases de `metricas` continuam publicadas.
 
 População vazia ou média suprimida devolve `[]`; cobertura vazia devolve contagens
 zero e percentual `null`. Notas nulas não entram na contagem de médias. O percentual

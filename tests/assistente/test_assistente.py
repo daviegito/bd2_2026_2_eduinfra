@@ -94,7 +94,7 @@ def test_valores_saem_formatados_em_portugues():
 def test_perfil_mostra_as_faixas_e_a_diferenca_ajustada():
     texto = perguntar("O que diferencia as escolas de alto e baixo desempenho no ENEM 2024?").texto
     assert "), todas as redes;" in texto
-    assert "as 2 características que mais as diferenciam depois do ajuste, de 2:" in texto
+    assert "as 2 primeiras de 2 características, na ordem da diferença ajustada (as sem ajuste vêm no fim):" in texto
     assert "- Biblioteca: 80,0% na faixa alta e 40,0% na baixa; diferença ajustada de 30,0 pontos percentuais (margem 8,0)." in texto
     assert "- Escola em SP: 30,5% na faixa alta e 12,0% na baixa." in texto
     assert "não indica causa" in texto

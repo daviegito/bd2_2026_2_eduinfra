@@ -250,6 +250,22 @@ def test_gold_sem_enem_preserva_metrica_de_infraestrutura(dsn):
 
 
 @pytest.mark.integracao
+def test_gold_sem_a_tabela_do_perfil_deixa_so_o_perfil_indisponivel(dsn):
+    try:
+        with psycopg.connect(dsn) as conexao:
+            conexao.execute('alter table gold.perfil_alto_baixo_desempenho rename to perfil_temporariamente_ausente')
+        publicadas = semantica.publicar(dsn)
+        assert 'perfil_alto_baixo_desempenho' not in publicadas
+        assert set(publicadas) == set(semantica.carregar_definicoes()) - {'perfil_alto_baixo_desempenho'}
+        with pytest.raises(RuntimeError, match='indisponível'):
+            semantica.consultar(dsn, 'perfil_alto_baixo_desempenho', {'ano': 2024})
+    finally:
+        with psycopg.connect(dsn) as conexao:
+            conexao.execute('alter table gold.perfil_temporariamente_ausente rename to perfil_alto_baixo_desempenho')
+        semantica.publicar(dsn)
+
+
+@pytest.mark.integracao
 def test_percentuais_tem_oraculo_independente(dsn):
     from collections import Counter
     situacoes = ['existente', 'inexistente', 'em_obra', 'inutilizavel', 'nao_informado']

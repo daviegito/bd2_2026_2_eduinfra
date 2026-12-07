@@ -53,6 +53,22 @@ def test_palavra_sem_papel_conhecido_impede_resposta_de_recorte_maior(pergunta, 
     assert sobra in resultado.termos
 
 
+@pytest.mark.parametrize("pergunta", [
+    "Perfil de desempenho por rede em 2024",
+    "Perfil de desempenho por área em 2024",
+    "O que diferencia escolas de alto e baixo desempenho por rede em 2024?",
+])
+def test_perfil_por_rede_ou_area_pede_esclarecimento_em_vez_de_responder_todas(pergunta):
+    resultado = regras.interpretar(pergunta)
+    assert isinstance(resultado, Esclarecimento)
+    assert "uma rede e uma área por pergunta" in resultado.pergunta
+
+
+def test_diferenca_por_rede_continua_respondendo_uma_linha_por_rede():
+    pedido = regras.interpretar("Diferença de nota entre escolas com e sem biblioteca por rede em 2024")
+    assert isinstance(pedido, Pedido) and pedido.metrica == "diferenca_media_com_sem_item"
+
+
 def test_alto_ou_baixo_sozinho_nao_vira_perfil():
     assert isinstance(regras.interpretar("Média do ENEM das escolas de nota alta em 2024"), NaoEntendida)
 
@@ -82,6 +98,7 @@ def test_perfil_junto_de_cobertura_nao_vira_cobertura(pergunta):
     "Perfil de desempenho das escolas em 2024",
     "Perfil do rendimento das escolas estaduais em 2024",
     "O que diferencia o quinto superior do quinto inferior no ENEM 2024?",
+    "O que diferencia o quintil superior do quintil inferior no ENEM 2024?",
 ])
 def test_perfil_do_desempenho_vira_a_metrica_do_perfil(pergunta):
     resultado = regras.interpretar(pergunta)

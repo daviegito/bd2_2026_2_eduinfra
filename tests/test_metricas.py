@@ -83,6 +83,13 @@ class TestDefinicoesDeMetricas(unittest.TestCase):
                         # Os marts ficam em subpastas (marts/gestao).
                         self.assertTrue(any(MODELOS_DA_GOLD.rglob(f"{tabela}.sql")), f"modelo dbt de {fonte} não existe")
 
+    def test_perfil_usa_o_mesmo_minimo_da_gold(self):
+        # A métrica refaz a supressão da Gold (n_*_conhecido >= minimo) em vez de ler `suprimido`, para a regra
+        # ficar na definição; este teste pega, sem banco, a divergência se o dbt mudar `minimo_escolas`.
+        projeto = yaml.safe_load((RAIZ / "transformacao" / "dbt_project.yml").read_text(encoding="utf-8"))
+        definicao = next(m for m in self.metricas.values() if m["nome"] == "perfil_alto_baixo_desempenho")
+        self.assertEqual(definicao["supressao"]["minimo"], projeto["vars"]["minimo_escolas"])
+
     def test_painel_usa_o_minimo_da_definicao(self):
         texto = (RAIZ / "src" / "eduinfra" / "consumo" / "painel.py").read_text(encoding="utf-8")
         minimo_no_painel = int(re.search(r"^MINIMO_ESCOLAS = (\d+)$", texto, re.M).group(1))
