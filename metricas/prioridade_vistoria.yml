@@ -1,8 +1,11 @@
 nome: prioridade_vistoria
 titulo: Prioridade de vistoria presencial
-versao: 0.2.0
+versao: 0.3.0
 status: rascunho
 historico:
+  - versao: 0.3.0
+    data: 2026-12-02
+    mudanca: ordena pela média encolhida pelo número de alunos (bayes empírico), para escola pequena não entrar na fila por acaso
   - versao: 0.2.0
     data: 2026-12-01
     mudanca: interface parametrizada por ano
@@ -18,8 +21,9 @@ formula: |
   -- cortes a confirmar: 20% de menor nota, laboratório de ciências, 365 dias
   with base as (
     select f.co_entidade, e.rede, m.sg_uf, f.media_geral,
-           percent_rank() over (partition by e.rede, m.sg_uf order by f.media_geral) as percentil,
-           count(*)       over (partition by e.rede, m.sg_uf)                        as n_grupo
+           f.n_participantes_com_todas_as_notas as alunos,
+           avg(f.media_geral) over grupo         as media_grupo,
+           count(*)           over grupo         as n_grupo
     from gold.fato_desempenho_escola_ano f
     join gold.dim_escola e using (co_entidade)
     join gold.dim_municipio m using (co_municipio)
@@ -28,14 +32,35 @@ formula: |
       and e.ano_censo_referencia = q.ano
       and e.rede in ('federal', 'estadual', 'municipal')
       and f.media_geral is not null
+      and f.n_participantes_com_todas_as_notas > 0
+    window grupo as (partition by e.rede, m.sg_uf)
+  ),
+  comparaveis as (
+    select * from base where n_grupo >= {{ minimo }}
+  ),
+  variancias as (
+    select greatest(regr_intercept(power(media_geral - media_grupo, 2), 1.0 / alunos), 0) as entre_escolas,
+           greatest(regr_slope(power(media_geral - media_grupo, 2), 1.0 / alunos), 0)     as por_aluno
+    from comparaveis
+  ),
+  encolhidas as (
+    select c.*,
+           c.media_grupo
+             + coalesce(nullif(v.entre_escolas, 0) / (v.entre_escolas + v.por_aluno / c.alunos), 1)
+             * (c.media_geral - c.media_grupo) as media_encolhida
+    from comparaveis c
+    cross join variancias v
+  ),
+  ranqueadas as (
+    select *, percent_rank() over (partition by rede, sg_uf order by media_encolhida) as percentil
+    from encolhidas
   )
   select b.co_entidade, b.sg_uf, b.rede, b.media_geral, b.percentil,
-         row_number() over (partition by b.sg_uf order by b.media_geral, b.co_entidade) as posicao_na_uf
-  from base b
+         row_number() over (partition by b.sg_uf order by b.media_encolhida, b.co_entidade) as posicao_na_uf
+  from ranqueadas b
   join gold.dim_escola_infraestrutura d
     on d.co_entidade = b.co_entidade and d.is_current
-  where b.n_grupo >= {{ minimo }}
-    and b.percentil < 0.2
+  where b.percentil < 0.2
     and coalesce(d.itens ->> 'lab_ciencias', 'nao_informado') <> 'existente'
     and not exists (
       select 1
