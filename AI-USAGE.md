@@ -1330,3 +1330,27 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   temporária com o catálogo dbt já publicado, sem alterar o painel local.
   Não foram executados novos benchmarks, serviços ou mudanças de banco nesta tarefa.
 - **Quem revisou:** revisão humana da redação pendente.
+
+### 2026-12-07 — Fechamento da E4: README, Release Notes 4 e site (#93)
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG.
+- **Pedido:** resolver a issue #93 numa branch nova: README com o estado da E4, comandos, estrutura, ADRs e
+  documentação do processo; Release Notes 4 no modelo das anteriores; registro neste arquivo; conferência num
+  clone limpo.
+- **Onde:** `README.md`, `docs/release-notes-4.md`, `docs/index.md`, `docs/projeto.md`, `mkdocs.yml` e este
+  registro.
+- **O que foi aproveitado:** a seção "Estado atual: Entrega 4"; os passos da camada de consumo em "Como subir";
+  os comandos da E4 na tabela da CLI (`auditar-gold`, `publicar-metricas`, `consultar-metrica`,
+  `publicar-fila-vistoria`, `proximas-vistorias` e `anonimizar-tecnico`); as seções "Camada semântica e ETL
+  reverso" e "Governança"; as evidências da E4 em "Validar a entrega"; a estrutura com `semantica/`,
+  `assistente/`, `etl_reverso/`, `metricas/` e a migração 0011; as tabelas de ADRs iguais às de
+  `docs/adr/README.md`; as Release Notes 4, com os números tirados do ADR 0006, da bancada da #83, da
+  avaliação do INSE, do `docs/assistente.md` e do diário; a página inicial e a de entregas do site com a E4.
+- **Como foi verificado:** comandos conferidos com o `--help` da CLI e com os registros dos pacotes; números
+  conferidos com os documentos e evidências citados; tabelas de ADRs conferidas com os arquivos de
+  `docs/adr/`; `scripts/verificar_caminhos.py`; num clone limpo da `main` com estas mudanças, o
+  `mkdocs build --strict` falhou só pela falta do `painel.html` e do `docs/dbt/index.html` gerados e passou
+  sem avisos com os dois arquivos publicados na `gh-pages`. O `docker compose up --build` não foi executado:
+  o ambiente usado não tem Docker. A tag `e4` e a release no GitHub ficam com o responsável.
+- **Quem revisou:** revisão humana pendente.

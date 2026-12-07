@@ -5,18 +5,23 @@ EduInfra na disciplina Sistemas de Banco de Dados 2 (UnB/FCTE, 2026/2).
 
 **O que o sistema faz:** mantém uma origem transacional de vistorias e um
 pipeline analítico com ingestão do Censo e do ENEM, captura contínua de novas
-vistorias, transformação da Gold pelo dbt e painel de análise. O Dagster
-coordena o pipeline em lote, os testes de dados e a verificação de frescor.
+vistorias, transformação da Gold pelo dbt e uma camada de consumo. Nela ficam o
+catálogo de métricas versionado, a camada semântica no PostgreSQL, o painel, o
+assistente em linguagem natural e o ETL reverso, que devolve ao sistema de
+vistorias a fila de escolas a visitar primeiro. O Dagster coordena o pipeline em
+lote, os testes de dados, a publicação das métricas, o ETL reverso e a
+verificação de frescor.
 
 **Problema que resolve:** reunir os dados públicos de infraestrutura e
 desempenho por escola, com histórico, rastreabilidade e verificação de
-qualidade, para apoiar a análise de gestores e pesquisadores. Um assistente
-responde perguntas em linguagem natural pelo catálogo de métricas; a busca por
-similaridade (RAG) continua prevista.
+qualidade, para apoiar a análise de gestores e pesquisadores e a escolha das
+próximas vistorias. O assistente responde perguntas em linguagem natural pelo
+catálogo de métricas; a busca por similaridade (RAG) continua prevista.
 
 **Pergunta de gestão:** como a infraestrutura de uma escola se relaciona com
 o desempenho dos seus alunos no ENEM? As comparações do painel são
-associações observadas, sem interpretação causal ou controle de INSE.
+associações observadas, ajustadas por rede, UF e localização, sem interpretação
+causal nem controle de INSE.
 
 ## Arquitetura
 
@@ -61,13 +66,21 @@ flowchart LR
     AGENTE -.-> USER
 ```
 
-Na E3, Censo e ENEM 2024 alimentam a análise por escola. A linha de base,
+Censo e ENEM 2024 alimentam a análise por escola. A linha de base,
 o CDC e as janelas mensais completam a fonte Delta canônica
 `warehouse/eventos_vistoria`, pela chave `(vistoria_id, item_codigo)`. O dbt
 consome um retrato dessa fonte e das Silver para construir a Gold no
-PostgreSQL. O painel lê os fatos e dimensões da Gold.
+PostgreSQL.
 
-INSE, IBGE, embeddings, busca vetorial, Redis e assistente RAG são componentes
+Na E4, a Gold ganhou consumidores. As definições de `metricas/` são publicadas
+como funções no schema `metricas`, que a consulta do analista, o comando
+`perguntar` e o ETL reverso leem. O painel lê as tabelas de consumo da Gold, e um
+teste confere que ele dá os mesmos números da camada semântica. O ETL reverso
+grava a fila de vistorias na origem, onde cada técnico vê só a própria UF. O
+caminho de cada coluna, da fonte pública ao consumidor, está em
+[Catálogo e linhagem](docs/linhagem.md).
+
+INSE, IBGE, embeddings, busca vetorial, Redis e assistente RAG continuam
 previstos. O diagrama geral inclui essas partes futuras, enquanto o
 [grafo do Dagster](docs/orquestracao.md) detalha as dependências executáveis
 já implementadas.
@@ -83,19 +96,65 @@ já implementadas.
 | Transformação | Construir modelos em staging, intermediate e marts e executar testes de dados | dbt com PostgreSQL | Versionar SQL, dependências, documentação e contratos da Gold |
 | Gold — camada de serviço | Disponibilizar fatos e dimensões para análise | PostgreSQL | Atender consultas estruturadas do painel |
 | Orquestração | Coordenar dependências, agenda, retry, testes e frescor | Dagster | Registrar e acompanhar as execuções do pipeline |
+| Catálogo e camada semântica | Definir cada métrica uma vez e servi-la a todos os consumidores | YAML versionado em `metricas/` e funções PostgreSQL no schema `metricas` | Uma só fórmula por métrica, com versão, supressão e papéis de leitura ([ADR 0006](docs/adr/0006-consumo-etl-reverso.md)) |
 | Painel | Explorar infraestrutura e desempenho por escola | HTML estático e Plotly | Disponibilizar a análise localmente e no GitHub Pages |
+| Assistente | Responder perguntas em português pelo catálogo | Regras, com Claude opcional na CLI; Gemini por um proxy no Cloudflare Workers no painel | O modelo só escolhe a métrica e os filtros; o número vem da Gold |
+| ETL reverso | Levar a fila de vistorias de volta à origem | Passo do Dagster que grava tabelas na origem | A fila chega a quem decide a visita, com escrita idempotente e recorte por UF |
 | Banco vetorial — previsto | Armazenar embeddings de conteúdos selecionados | pgvector | Permitir buscas por similaridade usando distância entre vetores |
 | Cache — previsto | Reutilizar respostas e resultados válidos | Redis | Reduzir processamento repetido e tempo de resposta |
 
 Bronze e Silver representam camadas de organização dos dados. Parquet é um formato de arquivo, e Delta acrescenta um log de transações aos arquivos Parquet. O DuckDB atua como mecanismo de consulta e processamento; ele não define, sozinho, um Data Lake.
 
-Na arquitetura prevista, o assistente acessará os dados por ferramentas MCP. Perguntas numéricas, como “qual é a média do ENEM no DF entre escolas com e sem quadra?”, serão atendidas por consultas SQL aos dados modelados na Gold. Perguntas sobre similaridade, como “quais escolas têm perfil parecido com a escola X?”, poderão utilizar o pgvector.
+Perguntas numéricas, como “qual é a diferença de nota no DF entre escolas com e sem quadra?”, já são respondidas pelo assistente da E4, que escolhe uma métrica do catálogo e lê o valor na camada semântica, sem gerar SQL. Na arquitetura prevista, o assistente acessará os dados também por ferramentas MCP, e perguntas sobre similaridade, como “quais escolas têm perfil parecido com a escola X?”, poderão utilizar o pgvector.
 
 O Redis poderá reutilizar resultados conforme as regras de validade e atualização do cache.
 
-## Estado atual: Entrega 3
+## Estado atual: Entrega 4
 
-A E3 acrescenta a transformação, os testes e a orquestração da camada analítica:
+A E4 fecha a plataforma com o consumo, a governança e o retorno à operação:
+
+- **catálogo de métricas** em [`metricas/`](docs/metricas.md): seis métricas
+  versionadas, com fórmula, filtros, supressão e dono. Cinco descrevem grupos de
+  escolas e uma, `prioridade_vistoria`, lista as escolas da fila de vistorias;
+- **camada semântica** no schema `metricas` do PostgreSQL, publicada depois do
+  dbt e lida por `consultar-metrica`, pela interface Python e por SQL. A escolha
+  contra o MetricFlow, com a bancada, está no
+  [ADR 0006](docs/adr/0006-consumo-etl-reverso.md);
+- **consumo duplo:** um teste compara, no mesmo banco, os números do painel com
+  os da camada semântica ([Métricas](docs/metricas.md));
+- **comparação ajustada:** a diferença entre escolas com e sem um item compara só
+  escolas da mesma rede, UF e localização, com margem de erro. A
+  [avaliação do INSE](docs/evidencias/issue-122/inse-no-estrato.md) mostrou por
+  que ele não entrou no ajuste;
+- **painel** conferido contra a Gold nacional
+  ([conferência](docs/evidencias/issue-100/conferencia-painel.md)), com o perfil
+  das escolas de maior e de menor desempenho e a lista dessas escolas em CSV;
+- **assistente** em linguagem natural: o comando `perguntar` na CLI e o bloco
+  "Pergunte ao assistente" no topo do painel. Os dois só escolhem uma métrica e os
+  filtros; o número sai da Gold ([Assistente](docs/assistente.md));
+- **ETL reverso:** a fila de vistorias vai da Gold para a origem uma vez por dia,
+  numa transação e sem regravar o que não mudou, e cada técnico vê só a própria
+  UF ([ETL reverso](docs/etl-reverso.md));
+- **controle de acesso:** nove papéis de privilégio mínimo, recorte por UF (RLS) e
+  superusuário só no serviço `migracao`
+  ([Controle de acesso](docs/controle-de-acesso.md));
+- **LGPD:** inventário dado a dado, base legal, retenção e o comando
+  `anonimizar-tecnico` ([LGPD](docs/lgpd.md));
+- **catálogo e linhagem** da fonte pública ao consumidor, com o catálogo do dbt
+  publicado no site ([Catálogo e linhagem](docs/linhagem.md));
+- **código em pacotes** pelo caminho do dado
+  ([Estrutura do código](docs/estrutura-do-codigo.md)) e CI com cache das fontes,
+  que baixou o job do site de 974 s para 329 s numa execução por cenário
+  ([medição](docs/evidencias/ci-cache-fontes/README.md));
+- **portfólio de ADRs aceito** e [revisão dos gatilhos](docs/adr/revisao-de-gatilhos.md):
+  28 gatilhos em sete ADRs, três disparados;
+- **diário de bordo** completo até a Semana 16, com a
+  [retrospectiva do ciclo de vida](docs/diario/diario-de-bordo.md).
+
+O que ficou pendente e os limites desta entrega estão nas
+[Release Notes 4](docs/release-notes-4.md#status-atual).
+
+Da E3, permanecem a transformação, os testes e a orquestração da camada analítica:
 
 - **ENEM 2024 na Silver**, agregado por escola, com manifesto por fonte e ano
   e [cobertura da junção com o Censo](docs/enem.md) medida;
@@ -251,6 +310,33 @@ processamento dos dados nacionais; o tempo de 3 a 4 minutos medido na E1
 não representa esse fluxo completo. A agenda posterior depende de manter o
 serviço do Dagster em execução.
 
+Com a Gold construída, a camada de consumo da E4 sobe assim. Na agenda do
+Dagster, a publicação das métricas e o ETL reverso já rodam depois do dbt; os
+comandos abaixo fazem o mesmo à mão.
+
+```bash
+docker compose run --rm carga publicar-metricas      # publica o catálogo no schema metricas
+docker compose run --rm carga consultar-metrica --metrica media_enem_escolas --filtros '{"ano":2024,"uf":"DF"}'
+docker compose run --rm carga perguntar --pergunta "Qual a média de matemática das escolas estaduais de SP em 2024?"
+docker compose run --rm carga publicar-fila-vistoria # ETL reverso: grava a fila na origem
+set -a && source .env && set +a
+docker compose run --rm \
+  -e DATABASE_URL="postgresql://eduinfra_tecnico_df:${EDUINFRA_SENHA_TECNICO_DF}@banco:5432/${POSTGRES_DB}" \
+  carga proximas-vistorias                           # a fila como o técnico do DF a vê
+```
+
+O painel e o site de documentação, com o catálogo do dbt:
+
+```bash
+docker compose --profile analitico run --no-deps --rm -v "$PWD/docs:/app/docs" painel
+docker compose run --rm --no-deps --entrypoint sh -v "$PWD/docs:/app/docs" transformacao \
+  -c 'mkdir -p /app/docs/dbt && cp /dados/dbt/static_index.html /app/docs/dbt/index.html'
+uv run mkdocs build --strict                         # ou uv run mkdocs serve
+```
+
+O `mkdocs build --strict` exige o `docs/painel.html` e o `docs/dbt/index.html`
+gerados acima; nenhum dos dois é versionado.
+
 Se as portas estiverem ocupadas, ajuste `PORTA_POSTGRES` e `PORTA_DAGSTER`
 no `.env`.
 
@@ -307,7 +393,13 @@ A imagem expõe a CLI `eduinfra`. Com o banco no ar:
 | `docker compose run --rm carga medir-frescor` | mede o frescor da Gold e registra em `monitoramento.frescor_gold`; sai com código 1 fora do SLA de 25 h (`--sla-horas` muda o limite); ver [frescor e SLA](docs/frescor-e-sla.md) |
 | `docker compose run --rm carga demonstrar-frescor` | insere uma vistoria fora da Gold e mostra a violação do SLA |
 | `docker compose run --rm carga gerar_amostra --escolas 200` | popula a origem com uma amostra sintética de escolas e vistorias, para testes em banco descartável |
+| `docker compose run --no-deps --rm carga auditar-gold` | confere a Gold construída com a origem e com o domínio dos dados; sai com código 1 se alguma verificação reprovar ([Testes](docs/testes.md)) |
+| `docker compose run --rm carga publicar-metricas` | publica as métricas ativas de `metricas/` como funções no schema `metricas`, como `eduinfra_dbt` ([Métricas](docs/metricas.md)) |
+| `docker compose run --rm carga consultar-metrica --metrica <nome> --filtros '<json>'` | lê uma métrica pela camada semântica, como `eduinfra_analise`, e imprime JSON com versão, filtros e dados |
 | `docker compose run --rm carga perguntar --pergunta "..."` | responde uma pergunta em linguagem natural por uma métrica do catálogo, ou recusa o que estiver fora dele; `--json` imprime o resultado estruturado ([assistente](docs/assistente.md)) |
+| `docker compose run --rm carga publicar-fila-vistoria` | ETL reverso: grava na origem a fila de `prioridade_vistoria`; não grava se nada mudou; `--permitir-rascunho` publica uma regra em rascunho ([ETL reverso](docs/etl-reverso.md)) |
+| `docker compose run --rm carga proximas-vistorias` | lista a fila vigente da UF do papel conectado, por exemplo `eduinfra_tecnico_df`; `--limite` corta a lista |
+| `docker compose --profile admin run --rm migracao anonimizar-tecnico --matricula T-0042` | anonimiza o nome e a matrícula de um técnico na origem, sem apagar as vistorias dele ([LGPD](docs/lgpd.md)) |
 | `docker compose run --rm carga tudo` | ingerir, publicar-analitico, caracterizar e publicar-analitica em sequência, sem migrar; é o padrão do compose |
 
 No Compose, a opção `--saida` grava dentro do contêiner. Para o arquivo
@@ -389,10 +481,14 @@ geral, com os itens que cada uma declarou, e baixa essa lista em CSV. A faixa co
 de dez escolas no recorte não é listada.
 
 Grupos com menos de dez escolas com nota não têm média publicada, e essa regra está
-no `dbt_project.yml`, valendo para todo consumidor. As comparações são associações:
-o painel não controla o nível socioeconômico, que não está disponível neste contrato.
-O CI constrói a Gold real, testa o gerador, confere o HTML no site e publica o mesmo
-artefato validado.
+no `dbt_project.yml`, valendo para todo consumidor. A diferença entre escolas com e
+sem um item compara só escolas da mesma rede, UF e localização e mostra a margem de
+erro. As comparações são associações: o painel não controla o nível socioeconômico,
+e a [avaliação do INSE](docs/evidencias/issue-122/inse-no-estrato.md) explica por que
+ele não entrou no ajuste. O rodapé lista a versão de cada métrica do catálogo, e um
+teste confere que o painel dá os mesmos números da camada semântica. O CI constrói
+a Gold real, testa o gerador, confere o HTML no site e publica o mesmo artefato
+validado.
 
 ## Assistente sobre o catálogo de métricas (E4, issue #92)
 
@@ -409,8 +505,35 @@ docker compose run --rm carga perguntar --pergunta "Qual a diferença de nota en
 Por padrão, a pergunta é interpretada por regras, sem rede e sem custo. Com
 `ANTHROPIC_API_KEY` no `.env`, as perguntas que as regras não cobrem vão para o Claude.
 Ele escolhe só a métrica e os filtros, de listas fechadas, e o número continua vindo
-da consulta. Escopo, limites e o conjunto de 10 perguntas de teste estão em
+da consulta. Escopo, limites e o conjunto de 12 perguntas de teste estão em
 [Assistente](docs/assistente.md).
+
+## Camada semântica e ETL reverso (E4)
+
+Cada métrica de [`metricas/`](docs/metricas.md) é um arquivo YAML com fórmula, grão,
+filtros, supressão, dono e histórico de versões. `publicar-metricas` publica as ativas
+como funções no schema `metricas`, numa transação, e só os papéis de leitura recebem
+execução. A interface Python, a CLI (`consultar-metrica`), a consulta SQL do analista,
+o assistente e o ETL reverso leem por elas; a interface recusa a leitura se o catálogo
+mudou sem nova publicação. A comparação com o MetricFlow, que levou a essa escolha,
+está no [ADR 0006](docs/adr/0006-consumo-etl-reverso.md).
+
+O [ETL reverso](docs/etl-reverso.md) lê `prioridade_vistoria` e grava a fila na origem,
+em `lote_priorizacao_vistoria` e `fila_priorizacao_vistoria`, uma vez por dia depois dos
+testes da Gold. A regra pega escolas públicas entre as 20% de menor média da rede e da
+UF, sem laboratório de ciências e sem vistoria presencial no último ano, com a média
+encolhida pelo número de alunos. Repetir a publicação sem mudança não grava nada, uma
+falha não deixa lote pela metade e a escola visitada sai da fila na hora. O técnico lê
+a view `fila_priorizacao_uf`, que mostra só a UF do papel conectado.
+
+## Governança (E4)
+
+| Tema | O que foi feito | Documento |
+| --- | --- | --- |
+| Controle de acesso | Nove papéis de privilégio mínimo (migração `0010`), RLS por UF na fila de vistorias, coluna pessoal de `tecnico` fora do papel de análise e superusuário só no serviço `migracao`; `demonstrar-acesso` mostra os quatro casos | [Controle de acesso](docs/controle-de-acesso.md) |
+| LGPD | Inventário dado a dado, base legal com a premissa de controlador, retenção, descarte e o comando `anonimizar-tecnico` | [LGPD](docs/lgpd.md) |
+| Catálogo e linhagem | Caminho de cada coluna da fonte pública ao consumidor, com o catálogo do dbt e os exposures do painel e da camada semântica | [Catálogo e linhagem](docs/linhagem.md) |
+| Versão das métricas | Versionamento semântico de cada métrica, com o histórico no próprio arquivo e o teste de campos obrigatórios | [Métricas](docs/metricas.md#versionamento) |
 
 ## O que a carga produz
 
@@ -652,7 +775,7 @@ Para repetir as demonstrações, com o ambiente no ar:
 Os registros de retry e backfill estão em
 [docs/evidencias/orquestracao/](docs/evidencias/orquestracao/).
 
-## Validar a E3
+## Validar a entrega
 
 Com a Gold completa construída, execute a auditoria de dados:
 
@@ -679,6 +802,14 @@ mesmo retrato de origem usado em sua construção.
 | Limite de WAL durante a construção | [Retenção do CDC](docs/evidencias/issue-60/retencao-wal.md) |
 | Retry e backfill exercitados | [Orquestração](docs/orquestracao.md#execucoes-registradas) |
 | Recuperação seletiva e repetição idempotente | [Recuperação da fila CDC](docs/evidencias/issue-58/reprocessamento.md) |
+| Bancada MetricFlow × funções PostgreSQL, com valores iguais | [Bancada da camada semântica](docs/evidencias/issue-83/README.md) |
+| Painel conferido com a Gold nacional | [Conferência do painel](docs/evidencias/issue-100/conferencia-painel.md) |
+| Assistente com Censo e ENEM reais | [Validação do assistente](docs/evidencias/issue-92/README.md) |
+| Papéis, recorte de linha e de coluna | [Saída do `demonstrar-acesso`](docs/evidencias/controle-de-acesso/saida.txt) |
+| Anonimização do técnico | [Saída da anonimização](docs/evidencias/lgpd/anonimizacao.txt) |
+| ETL reverso: repetição, destino fora do ar e fila por UF | [Demonstração do ETL reverso](docs/evidencias/etl-reverso/demonstracao.txt); com a Gold nacional, artefato `etl-reverso-gold-real` do workflow Documentação |
+| Tempo do CI com e sem cache das fontes | [Cache das fontes no CI](docs/evidencias/ci-cache-fontes/README.md) |
+| INSE no estrato da comparação ajustada | [INSE no estrato](docs/evidencias/issue-122/inse-no-estrato.md) |
 
 ## Estrutura do repositório
 
@@ -687,30 +818,34 @@ dependência entre os pacotes e a tabela dos caminhos antigos estão em
 [docs/estrutura-do-codigo.md](docs/estrutura-do-codigo.md).
 
 ```
-alembic/versions/     migrações do esquema, em ordem (0001 a 0010)
+alembic/versions/     migrações do esquema, em ordem (0001 a 0011)
 src/eduinfra/
   cli.py              comandos da CLI eduinfra; cada pacote registra os seus em comandos.py
   orquestrador.py     pipeline em lote, agenda, retry e backfill no Dagster
   nucleo/             configuração por variável de ambiente e gravação da saída em arquivo
-  origem/             OLTP: carga a partir da Silver, vistorias sintéticas e amostra
+  origem/             OLTP: carga a partir da Silver, vistorias sintéticas, amostra e anonimização do técnico
   ingestao/           download do INEP, TLS (ADR 0002) e ingestão em lote do Censo e do ENEM
   lake/               Silver do Censo e do ENEM em Parquet e tabela Delta da camada analítica
   cdc/                slot lógico, pgoutput, fonte canônica de eventos, janelas, fila de erros e auditoria
-  gold/               preparo das fontes do dbt e SLA de frescor (os modelos ficam em transformacao/)
+  gold/               preparo das fontes do dbt, auditoria e SLA de frescor (os modelos ficam em transformacao/)
+  semantica/          publicação do catálogo no schema metricas e leitura das métricas
+  assistente/         comando perguntar: regras, modelo opcional e conferência da interpretação
+  etl_reverso/        fila de vistorias gravada na origem e lida pelo técnico
   seguranca/          papéis, RLS por UF e demonstração de privilégios mínimos
-  consumo/            painel HTML gerado a partir da Gold
+  consumo/            painel HTML gerado a partir da Gold, com o assistente do topo
   experimentos/       medições, comparações e demonstrações dos ADRs; fora do pipeline agendado
+metricas/             catálogo de métricas: um YAML por métrica, SQL das bases e consumidor do analista
 transformacao/        projeto dbt da Gold: staging, intermediate, marts (estrela) e marts/gestao (consumo)
+  scripts/            executar.py (fluxo completo), comparar.py (dbt x SQL) e preparar_fontes_ci.py (fontes do CI)
 proxy-assistente/     Cloudflare Worker que guarda a chave do Gemini e interpreta as perguntas do painel
-  scripts/            executar.py (fluxo completo) e comparar.py (dbt x SQL)
 tests/                mesmos pacotes de src/, com testes unitários e de integração (ver docs/testes.md)
 scripts/              verificar_caminhos.py: falha se um documento citar caminho inexistente
-docs/                 guias, decisões e evidências da E1 à E4
+docs/                 guias, decisões, evidências e Release Notes da E1 à E4
 docs/adr/             registros de decisão de arquitetura
 docs/diario/          diário de bordo semanal
 docs/evidencias/      medições, logs e scripts citados nos documentos
 mkdocs.yml            site de documentação publicado no GitHub Pages
-.github/workflows/    CI: constrói a Gold, gera o painel, confere os caminhos e publica o site
+.github/workflows/    CI: testes, Gold real, métricas, ETL reverso, painel, site e proxy do assistente
 docker-compose.yml    PostgreSQL, carga, CDC, transformação dbt e Dagster
 Dockerfile            imagem da carga, com uv
 .env.example          variáveis de ambiente; copie para .env
@@ -721,9 +856,10 @@ AI-USAGE.md           registro de uso de IA
 
 | Documento | Onde | Estado |
 | --- | --- | --- |
-| Decisões de arquitetura | [docs/adr/](docs/adr/README.md) | ADRs 0001, 0002, 0004 e 0007 aceitos; 0005 e 0008 propostos; 0003 e 0006 a escrever |
-| Diário de bordo semanal | [docs/diario/diario-de-bordo.md](docs/diario/diario-de-bordo.md) | Semanas 1 a 13, atualizado a cada Semana |
-| Registro de uso de IA | [AI-USAGE.md](AI-USAGE.md) | E1, E2 e E3, atualizado a cada uso |
+| Decisões de arquitetura | [docs/adr/](docs/adr/README.md) | ADRs 0001 a 0008 aceitos; [revisão dos gatilhos](docs/adr/revisao-de-gatilhos.md) da E4 |
+| Diário de bordo semanal | [docs/diario/diario-de-bordo.md](docs/diario/diario-de-bordo.md) | Semanas 1 a 16 e retrospectiva do ciclo de vida |
+| Registro de uso de IA | [AI-USAGE.md](AI-USAGE.md) | E1 a E4, atualizado a cada uso |
+| Release Notes | [releases no GitHub](https://github.com/daviegito/bd2_2026_2_eduinfra/releases) e [docs/release-notes-4.md](docs/release-notes-4.md) | E1 a E4 |
 
 ## Fontes de dados
 
@@ -734,12 +870,15 @@ AI-USAGE.md           registro de uso de IA
 | Indicador de Nível Socioeconômico (INSE) | INEP | controle socioeconômico das comparações |
 | API do IBGE | IBGE | contexto regional do município da escola |
 | Dicionários de variáveis | INEP | metadados da camada semântica e do RAG |
-| Histórico de interação (prompts) | o próprio assistente | uso da plataforma |
+| Histórico de interação (prompts) | o próprio assistente | uso da plataforma; não é guardado, cada pergunta é independente |
 | Sistema de vistorias | aplicativo da secretaria | origem transacional (OLTP) |
 
-Na E3, Censo e ENEM 2024 estão integrados. INSE e IBGE permanecem previstos,
-portanto as comparações atuais não controlam o nível socioeconômico. O histórico
-de interação será produzido quando o assistente estiver implementado.
+Censo e ENEM 2024 estão integrados. INSE e IBGE não estão, portanto as
+comparações não controlam o nível socioeconômico. Na E4, o INSE 2023 foi
+[medido no estrato da comparação ajustada](docs/evidencias/issue-122/inse-no-estrato.md)
+e ficou de fora: o arquivo não traz as escolas privadas e descreve os alunos do
+Saeb, não os participantes do ENEM 2024. O assistente responde sem guardar as
+perguntas.
 
 O código `CO_ESCOLA` do ENEM 2024 permite a junção com o Censo no grão escola.
 Na medição registrada, 25.179 das 29.400 escolas da entrada foram encontradas
@@ -747,9 +886,10 @@ no Censo (85,6%). As 4.221 restantes têm código mascarado pelo INEP por terem
 menos de dez participantes. Isso corresponde a 100% de junção entre os códigos
 reais. Critérios de notas, participantes e cobertura em [ENEM](docs/enem.md).
 
-Os microdados do INEP são anonimizados na origem. Na E1, o único dado pessoal é o
-do técnico que registra a vistoria, na tabela `tecnico`, e ele não sai da origem
-sem pseudonimização.
+Os microdados do INEP são anonimizados na origem. O único dado pessoal do sistema
+é o do técnico que registra a vistoria, na tabela `tecnico`. Ele não sai da origem
+sem pseudonimização e pode ser anonimizado por `anonimizar-tecnico`
+([LGPD](docs/lgpd.md)).
 
 ## Decisões de arquitetura
 
@@ -760,18 +900,22 @@ Portfólio avaliado, com os 5 ADRs obrigatórios da disciplina:
 | ADR | Decisão | Entrega | Status |
 | --- | --- | --- | --- |
 | [0001](docs/adr/0001-modelagem-insert-only-do-sistema-de-origem.md) | Esquema insert-only com carimbo de tempo do evento na origem | E1 | Aceito |
-| 0003 | Armazenamento analítico em formato aberto ([issue #4](https://github.com/daviegito/bd2_2026_2_eduinfra/issues/4)) | Tema livre | A escrever |
+| [0003](docs/adr/0003-armazenamento.md) | Usar tabelas Delta sobre Parquet zstd nos destinos analíticos e manter a Silver anual em Parquet puro | Tema livre | Aceito |
 | [0004](docs/adr/0004-ingestao.md) | Combinar lote idempotente do Censo com CDC pelo slot lógico do PostgreSQL | E2 | Aceito |
-| [0005](docs/adr/0005-ferramenta-de-transformacao.md) | Usar dbt para as transformações da Gold | E3 | Proposto |
-| 0006 | Consumo (painel e camada semântica) e ETL reverso ([issue #7](https://github.com/daviegito/bd2_2026_2_eduinfra/issues/7)) | E4 | A escrever |
+| [0005](docs/adr/0005-ferramenta-de-transformacao.md) | Usar o dbt para as transformações da Gold | E3 | Aceito |
+| [0006](docs/adr/0006-consumo-etl-reverso.md) | Consumo (painel e camada semântica) e ETL reverso | E4 | Aceito |
 
 Registros complementares, fora do portfólio avaliado:
 
 | ADR | Decisão | Status |
 | --- | --- | --- |
 | [0002](docs/adr/0002-cadeia-tls-incompleta-do-inep.md) | Completar a cadeia TLS do INEP por AIA em vez de relaxar a verificação | Aceito |
-| [0007](docs/adr/0007-telemetria-e-fila-de-erros-do-cdc.md) | Telemetria transacional, fila de erros e tratamento das ocorrências do CDC | Aceito |
-| [0008](docs/adr/0008-fonte-canonica-de-eventos.md) | Fonte Delta única de eventos para linha de base, CDC e janelas | Proposto |
+| [0007](docs/adr/0007-telemetria-e-fila-de-erros-do-cdc.md) | Registrar telemetria por transação no consumidor do CDC e isolar linhas ruins numa fila de erros | Aceito |
+| [0008](docs/adr/0008-fonte-canonica-de-eventos.md) | Adotar a tabela Delta `eventos_vistoria` como fonte única de eventos, completada pelo CDC e pelas janelas | Aceito |
+
+A [revisão dos gatilhos](docs/adr/revisao-de-gatilhos.md) relê, no fim da E4, o gatilho
+de cada ADR contra o que foi medido. Três dispararam (ADRs 0003, 0004 e 0006), e as
+decisões que ficam com a Squad estão listadas lá.
 
 ## Entregas
 
@@ -780,7 +924,7 @@ Registros complementares, fora do portfólio avaliado:
 | E1 | Fonte transacional modelada e populada | 28/09/2026 | [e1](https://github.com/daviegito/bd2_2026_2_eduinfra/releases/tag/e1) |
 | E2 | Ingestão em lote e captura de mudanças | 19/10/2026 | [e2](https://github.com/daviegito/bd2_2026_2_eduinfra/releases/tag/e2) |
 | E3 | Camada analítica transformada, testada e orquestrada | 03/11/2026 | [e3](https://github.com/daviegito/bd2_2026_2_eduinfra/releases/tag/e3) |
-| E4 | Plataforma completa, governada e defendida | 24/11/2026 | — |
+| E4 | Plataforma completa, governada e defendida | 24/11/2026 | [e4](https://github.com/daviegito/bd2_2026_2_eduinfra/releases/tag/e4) |
 
 Datas do [cronograma da disciplina](https://unb-bd2.github.io/PlanoEnsino/cronograma/).
 As releases de [todas as entregas](https://github.com/daviegito/bd2_2026_2_eduinfra/releases)
