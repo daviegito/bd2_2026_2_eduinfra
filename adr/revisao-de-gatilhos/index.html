@@ -2189,6 +2189,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../evidencias/issue-122/inse-no-estrato/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evidência INSE no estrato
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2437,7 +2465,7 @@ gatilho. Nesses casos ele fica aberto, sem ser dado como respeitado.</p>
 <td><a href="../0006-consumo-etl-reverso/">0006</a> Consumo e ETL reverso</td>
 <td>Aceito</td>
 <td style="text-align: right;">5</td>
-<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
 <td style="text-align: right;">3</td>
 </tr>
 <tr>
@@ -2458,7 +2486,7 @@ gatilho. Nesses casos ele fica aberto, sem ser dado como respeitado.</p>
 </table>
 <p>O <a href="../0002-cadeia-tls-incompleta-do-inep/">ADR 0002</a>, sobre a cadeia TLS do INEP, não
 tem seção de gatilhos e fica fora desta revisão.</p>
-<p>Dois gatilhos dispararam:</p>
+<p>Três gatilhos dispararam:</p>
 <ul>
 <li>No ADR 0004, o atraso do slot passou de 100 MB durante a construção nacional da
   Gold, que roda todo dia às 3h. Fora da construção, em regime contínuo, não há
@@ -2466,6 +2494,9 @@ tem seção de gatilhos e fica fora desta revisão.</p>
   consumidor próprio não foi reaberta.</li>
 <li>No ADR 0003, a <code>warehouse/vistoria_item</code> continua sendo gravada sem consumidor na
   Gold. A decisão está com a Squad.</li>
+<li>No ADR 0006, a regra de priorização mudou. A fila passou a usar a média encolhida em
+  2 de dezembro de 2026 e virou a 1.0.0 ativa em 7 de dezembro. A decisão de empurrar a
+  fila para a origem foi mantida.</li>
 </ul>
 <h2 id="portfolio-avaliado">Portfólio avaliado<a class="headerlink" href="#portfolio-avaliado" title="Permanent link">&para;</a></h2>
 <h3 id="0001-esquema-insert-only-na-origem">0001 — Esquema insert-only na origem<a class="headerlink" href="#0001-esquema-insert-only-na-origem" title="Permanent link">&para;</a></h3>
@@ -2650,9 +2681,9 @@ Esta tabela resume aquela revisão.</p>
 </tr>
 <tr>
 <td>Destino de ETL reverso ou regras de priorização mudarem</td>
-<td>Não</td>
-<td>O ETL reverso continua fora desta entrega e <code>prioridade_vistoria</code> segue como rascunho 0.1.0 (<a href="../0006-consumo-etl-reverso/">ADR 0006</a>)</td>
-<td>Nada</td>
+<td>Sim</td>
+<td>Em 07/12/2026 <code>prioridade_vistoria</code> passou de rascunho 0.3.0 para a 1.0.0 ativa, com média encolhida (<a href="../../etl-reverso/">ETL reverso</a>)</td>
+<td>A decisão de empurrar para a origem foi mantida. A mudança foi só na ordem da fila</td>
 </tr>
 </tbody>
 </table>
@@ -2737,7 +2768,6 @@ Esta tabela resume aquela revisão.</p>
 <li>Registrar no ADR 0004 que o gatilho do slot disparou e por que o consumidor
   próprio foi mantido.</li>
 <li>Reescrever o gatilho do aplicativo no ADR 0001.</li>
-<li>Definir o destino do ETL reverso (#85).</li>
 </ul>
 <h2 id="historico-de-versoes">Histórico de Versões<a class="headerlink" href="#historico-de-versoes" title="Permanent link">&para;</a></h2>
 <table>
@@ -2778,6 +2808,13 @@ Esta tabela resume aquela revisão.</p>
 <td><a href="https://github.com/BrzGab">Gabriel Lopes de Amorim</a></td>
 <td></td>
 <td>1 de dezembro de 2026</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>Gatilho do ADR 0006 disparado pela regra de prioridade 1.0.0</td>
+<td><a href="https://github.com/lucasarruda9">Lucas Mendonça Arruda</a></td>
+<td></td>
+<td>7 de dezembro de 2026</td>
 </tr>
 </tbody>
 </table>

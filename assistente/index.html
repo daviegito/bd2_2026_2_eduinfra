@@ -2128,6 +2128,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evidencias/issue-122/inse-no-estrato/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evidência INSE no estrato
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2280,8 +2308,8 @@ para quem pergunta pelo assistente, como vale para o painel.</p>
 </thead>
 <tbody>
 <tr>
-<td>Responde as cinco métricas ativas: <code>media_enem_escolas</code>, <code>diferenca_media_com_sem_item</code>, <code>pct_escolas_por_situacao_do_item</code>, <code>cobertura_enem_censo</code> e <code>perfil_alto_baixo_desempenho</code></td>
-<td>Responder <code>prioridade_vistoria</code>, que ainda é rascunho e não está publicada</td>
+<td>Responde as cinco métricas de grupo: <code>media_enem_escolas</code>, <code>diferenca_media_com_sem_item</code>, <code>pct_escolas_por_situacao_do_item</code>, <code>cobertura_enem_censo</code> e <code>perfil_alto_baixo_desempenho</code></td>
+<td>Responder <code>prioridade_vistoria</code>, que lista escolas e vai só para o <a href="../etl-reverso/">ETL reverso</a></td>
 </tr>
 <tr>
 <td>Aceita os filtros do catálogo: ano, UF, município, rede, localização, área, item e situação. O perfil alto x baixo aceita só ano, rede e área; com outro filtro, a pergunta é recusada</td>
@@ -2349,18 +2377,18 @@ objeto que <code>--json</code> imprime: <code>tipo</code>, <code>texto</code>, <
 <p>O comando usa o papel de análise (<code>DATABASE_URL_ANALISE</code>), o mesmo do <code>consultar-metrica</code>. O código de
 saída é 0 para resposta, 3 para recusa, 4 para pedido de esclarecimento e 1 para erro da camada
 semântica ou da API.</p>
-<p>Exemplo de resposta, na Gold nacional (Censo e ENEM 2024). A rede federal não aparece porque tem menos
-de 10 escolas em um dos lados:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Diferença de média no ENEM (média geral das cinco notas) entre escolas com e sem biblioteca, por rede:
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>- estadual: com 500,7 (12.151 escolas), sem 495,5 (5.555 escolas); diferença de 5,3 pontos.
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>- municipal: com 528,3 (66 escolas), sem 514,4 (40 escolas); diferença de 14,0 pontos.
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>- privada: com 603,5 (5.294 escolas), sem 595,7 (1.447 escolas); diferença de 7,8 pontos.
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>Recorte: ano 2024, Brasil, item biblioteca.
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>Métrica: diferenca_media_com_sem_item v1.2.0 — Diferença de nota entre escolas com e sem um item. Diferença de média no ENEM entre escolas com e sem um item, por rede.
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>Supressão: rede com menos de 10 escolas em algum dos lados não aparece.
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>Associação observada: não indica causa e não controla o nível socioeconômico (INSE).
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>Interpretado por: regras.
+<p>Exemplo de resposta, na Gold nacional (Censo e ENEM 2024). A primeira linha compara só escolas da
+mesma rede, estado e localização, a mesma conta e o mesmo número do painel. A segunda descreve o recorte
+sem ajuste, que mistura redes e por isso não sustenta conclusão
+(<a href="../modelo-analitico/#comparacao-entre-escolas-parecidas">paradoxo de Simpson</a>):</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Comparando escolas da mesma rede, estado e localização, as que têm biblioteca têm média 11,2 pontos maior (média geral das cinco notas) que as que não têm, com margem de erro de 1,4 pontos (22.675 escolas, 90,2% do recorte).
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>Sem o ajuste, misturando redes, estados e localizações: com 533,6 (18.104 escolas), sem 516,2 (7.047 escolas), diferença de 17,4 pontos.
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>Recorte: ano 2024, Brasil, item biblioteca.
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>Métrica: diferenca_media_com_sem_item v2.0.0 — Diferença de nota entre escolas com e sem um item. Diferença de média no ENEM entre escolas com e sem um item, comparando só escolas da mesma rede, UF e localização.
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>Supressão: a diferença sem ajuste some quando um dos lados tem menos de 10 escolas; a ajustada usa só grupos de mesma rede, UF e localização com 10 ou mais escolas de cada lado e some quando esses grupos reúnem menos de 50% das escolas do recorte.
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>Associação observada: não indica causa e não controla o nível socioeconômico (INSE).
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>Interpretado por: regras.
 </span></code></pre></div>
 <h2 id="conjunto-de-teste">Conjunto de teste<a class="headerlink" href="#conjunto-de-teste" title="Permanent link">&para;</a></h2>
 <p>O arquivo <a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/tests/assistente/perguntas.yml"><code>tests/assistente/perguntas.yml</code></a>
@@ -2516,6 +2544,11 @@ métrica e os filtros esperados. As 8 recusas e os 4 pedidos de esclarecimento t
 </tr>
 </tbody>
 </table>
+<p>As linhas 6 e 7 são da versão 1.2.0 da métrica, que comparava por rede sem separar estado e
+localização. Em 6 de dezembro de 2026, com a versão 2.0.0 (#122), a pergunta 6 responde 11,2 pontos a
+favor de quem tem biblioteca, com margem de 1,4 e 22.675 escolas comparáveis (90,2% do recorte), o
+mesmo valor do painel. A pergunta 7 continua suprimida: em SP só 6 escolas com nota em matemática
+declararam não ter internet, então nenhum grupo tem 10 escolas de cada lado.</p>
 <p>Na primeira versão do conjunto, a pergunta 9 pedia escolas municipais de Brasília e voltava vazia,
 porque o DF não tem rede municipal. A resposta estava certa, mas o teste não mostrava nada; ela passou
 a pedir a rede estadual.</p>
@@ -2551,6 +2584,13 @@ a pedir a rede estadual.</p>
 <td><a href="https://github.com/MarcosViniciusG">Marcos Vinícius</a></td>
 <td></td>
 <td>1 de dezembro de 2026</td>
+</tr>
+<tr>
+<td>1.1</td>
+<td>Resposta da diferença com o valor ajustado e a margem, igual ao painel (#122)</td>
+<td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
+<td></td>
+<td>6 de dezembro de 2026</td>
 </tr>
 </tbody>
 </table>

@@ -796,6 +796,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#com-a-gold-nacional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Com a Gold nacional
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#historico-de-versoes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2089,6 +2100,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evidencias/issue-122/inse-no-estrato/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evidência INSE no estrato
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2149,6 +2188,17 @@
     <span class="md-ellipsis">
       
         Como rodar
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#com-a-gold-nacional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Com a Gold nacional
       
     </span>
   </a>
@@ -2254,20 +2304,26 @@ da Gold de volta ao sistema de vistorias.</p>
 <li><strong>Repetição.</strong> Se a impressão for igual à do lote vigente, nada é gravado.</li>
 <li><strong>Destino fora do ar.</strong> O comando tenta 5 vezes com espera crescente, e depois o Dagster repete o passo.</li>
 <li><strong>Jobs ao mesmo tempo.</strong> Uma trava no banco faz um esperar o outro.</li>
+<li><strong>Regra nova.</strong> Uma versão em <code>rascunho</code> só é publicada com <code>--permitir-rascunho</code>, e o lote sai marcado assim.</li>
 </ul>
 <h2 id="como-rodar">Como rodar<a class="headerlink" href="#como-rodar" title="Permanent link">&para;</a></h2>
 <p>Com a Gold construída, execute os comandos abaixo.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>admin<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>migracao
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>publicar-metricas
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>publicar-fila-vistoria<span class="w"> </span>--permitir-rascunho
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>carga<span class="w"> </span>publicar-fila-vistoria
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-e<span class="w"> </span><span class="nv">DATABASE_URL</span><span class="o">=</span>postgresql://eduinfra_tecnico_df:senha_local_tecnico_df@banco:5432/eduinfra<span class="w"> </span>carga<span class="w"> </span>proximas-vistorias
 </span></code></pre></div>
 <p>A UF vem do papel conectado. O técnico só vê a fila da própria UF.</p>
 <p>Para ver o destino fora do ar, pare o banco com <code>docker compose stop banco</code>, publique com
-<code>docker compose run --rm --no-deps carga publicar-fila-vistoria --permitir-rascunho</code>, religue com
+<code>docker compose run --rm --no-deps carga publicar-fila-vistoria</code>, religue com
 <code>docker compose start banco</code> e publique de novo. A
-<a href="../evidencias/etl-reverso/demonstracao.txt">saída registrada</a> usa a Gold sintética dos testes. A Gold
-nacional ainda não foi usada.</p>
+<a href="../evidencias/etl-reverso/demonstracao.txt">saída de 01/12/2026</a> mostra esse caso com a Gold
+sintética dos testes e a regra 0.2.0.</p>
+<h2 id="com-a-gold-nacional">Com a Gold nacional<a class="headerlink" href="#com-a-gold-nacional" title="Permanent link">&para;</a></h2>
+<p>A CI do site roda o ETL reverso depois de montar a Gold com o Censo e o ENEM reais. O passo
+publica duas vezes para conferir que a segunda não grava nada, lista a fila do técnico do DF e
+roda os testes de integração. A saída fica no artefato <code>etl-reverso-gold-real</code> do workflow
+Documentação.</p>
 <h2 id="historico-de-versoes">Histórico de Versões<a class="headerlink" href="#historico-de-versoes" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2293,6 +2349,13 @@ nacional ainda não foi usada.</p>
 <td><a href="https://github.com/ArtyMend07">Artur Mendonça Arruda</a></td>
 <td></td>
 <td>2 de dezembro de 2026</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>Regra 1.0.0 ativa e execução com a Gold nacional na CI</td>
+<td><a href="https://github.com/lucasarruda9">Lucas Mendonça Arruda</a></td>
+<td></td>
+<td>7 de dezembro de 2026</td>
 </tr>
 </tbody>
 </table>

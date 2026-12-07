@@ -2133,6 +2133,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../evidencias/issue-122/inse-no-estrato/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evidência INSE no estrato
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2446,10 +2474,8 @@ interface e carregar apenas recortes necessários ao uso; filtros client-side qu
 recalculam números devem usar o mesmo contrato e ser comparados por testes (#94).
 Esta entrega não declara aquela migração concluída. Até lá, a duplicação conhecida
 está documentada e pode divergir se o consumidor ignorar o catálogo.</p>
-<p>Para ETL reverso, a seleção de prioridade só poderá ser publicada quando o grupo
-confirmar os cortes de <code>prioridade_vistoria</code>, ainda <code>rascunho</code> 0.1.0. A #85 consumirá
-a definição aprovada pela mesma interface e cuidará da escrita idempotente no destino.
-Uma exportação com regra em rascunho não deve ser apresentada como decisão operacional.</p>
+<p>Para ETL reverso, a seleção de prioridade só é publicada com a regra ativa. A versão 1.0.0
+de <code>prioridade_vistoria</code> ordena pela média com encolhimento bayesiano empírico, com escrita idempotente no destino.</p>
 <h2 id="decisao-do-etl-reverso-entre-empurrar-puxar-e-csv-agendado">Decisão do ETL reverso entre empurrar, puxar e CSV agendado<a class="headerlink" href="#decisao-do-etl-reverso-entre-empurrar-puxar-e-csv-agendado" title="Permanent link">&para;</a></h2>
 <p><strong>O ETL empurra.</strong> Um passo diário do Dagster grava a fila numa tabela do sistema de vistorias,
 como descrito em <a href="../../etl-reverso/">ETL reverso</a>.</p>
@@ -2563,6 +2589,12 @@ Sem réplica ou snapshot materializado, este ADR não promete disponibilidade co
 <td>1.3</td>
 <td>01/12/2026</td>
 <td>Decisão do ETL reverso, com medição</td>
+<td>lucasarruda9</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>07/12/2026</td>
+<td>Regra de prioridade 1.0.0 ativa, com média encolhida</td>
 <td>lucasarruda9</td>
 </tr>
 </tbody>
