@@ -1,86 +1,138 @@
 # Arquitetura
 
-A Bronze preserva os dados recebidos; a Silver contém dados validados e
-padronizados; e a Gold prepara os dados para consultas de negócio. O diagrama
-mostra a arquitetura geral proposta, incluindo integrações e componentes futuros.
+A plataforma integra o Censo Escolar e o ENEM de 2024 para analisar associações
+entre infraestrutura e desempenho. A arquitetura entregue na **E4** preserva a
+origem e os eventos, constrói a Gold e disponibiliza os resultados por painel,
+camada semântica, assistentes e ETL reverso.
+
+## Fluxo implementado
 
 <div class="diagram-scroll" markdown="1">
 
 ```mermaid
 flowchart LR
-    INEP["INEP<br/>ENEM, Censo, INSE<br/>e dicionários"]
-    IBGE["API do IBGE"]
-    BRONZE["Bronze<br/>Arquivos e respostas<br/>originais"]
-    LOTE["Ingestão em lote<br/>Validação e padronização"]
-    SILVER["Silver e destinos analíticos<br/>Dados tratados<br/>Parquet / Delta"]
-    OLTP[("Origem OLTP<br/>PostgreSQL<br/>insert-only")]
-    CDC["CDC<br/>Captura pelo WAL"]
-    DUCK["DuckDB<br/>Consulta e processamento"]
-    DBT["dbt<br/>Transformação em camadas"]
-    GOLD[("Gold<br/>PostgreSQL<br/>Dados para análise")]
-    EMB["Geração de<br/>embeddings"]
-    VET[("Banco vetorial<br/>pgvector")]
-    AGENTE["Assistente RAG<br/>ferramentas MCP"]
-    CACHE[("Cache<br/>Redis")]
-    USER["Gestor / pesquisador"]
-    INEP -->|extração anual| BRONZE
-    IBGE -.->|enriquecimento previsto| BRONZE
-    BRONZE --> LOTE
-    LOTE --> SILVER
-    LOTE -->|carga da origem| OLTP
-    OLTP --> CDC
-    CDC --> SILVER
-    SILVER --> DUCK
-    SILVER --> DBT
-    DBT -->|transformação| GOLD
-    SILVER -.->|conteúdo selecionado| EMB
-    EMB -.-> VET
-    GOLD -.-> AGENTE
-    VET -.-> AGENTE
-    CACHE <-.-> AGENTE
-    AGENTE -.-> USER
+    INEP["INEP<br/>Censo e ENEM 2024"] --> BRONZE["Bronze<br/>ZIP e CSV originais"]
+    BRONZE --> LOTE["Ingestão em lote<br/>validação e manifesto"]
+    LOTE -->|Censo| OLTP[("Origem PostgreSQL<br/>escolas e vistorias insert-only")]
+    LOTE --> SILVER["Silver<br/>Parquet com zstd"]
+    OLTP --> CDC["CDC pelo WAL<br/>consumidor contínuo"]
+    OLTP --> JANELAS["Reconciliação de atrasados<br/>janelas mensais"]
+    LOTE -->|linha de base do Censo| EVENTOS["Delta<br/>eventos_vistoria"]
+    CDC --> EVENTOS
+    JANELAS --> EVENTOS
+    SILVER --> DBT["dbt<br/>modelagem e testes"]
+    EVENTOS --> DBT
+    DBT --> GOLD[("Gold PostgreSQL<br/>dimensões, fatos e tabelas de consumo")]
+    GOLD --> SEM["Camada semântica<br/>funções PostgreSQL e catálogo YAML"]
+    GOLD --> PAINEL["Painel HTML<br/>publicado no GitHub Pages"]
+    SEM --> CLI["Analista e assistente CLI"]
+    SEM --> REVERSO["ETL reverso<br/>prioridade de vistoria"]
+    REVERSO --> FILA[("Origem PostgreSQL<br/>lotes e fila de prioridade")]
+    FILA --> TECNICO["Técnico<br/>consulta da própria UF"]
 ```
 
 </div>
 
 *Deslize o diagrama horizontalmente para ver o fluxo completo.*
 
-As setas pontilhadas indicam caminhos previstos. Das fontes do INEP, o Censo
-está integrado desde a E1 e o ENEM 2024 desde a E3 ([ENEM](enem.md)). A Gold é construída pelo dbt
-([transformação declarativa](transformacao.md)).
+A Bronze preserva os arquivos recebidos; a Silver contém os dados validados e
+padronizados; a Gold organiza os dados para análise. A carga do Censo alimenta
+a origem e a Silver. O ENEM é agregado por escola na Silver e integrado na Gold,
+sem carregar resultados de participantes no banco transacional.
+
+Os eventos de vistoria têm uma fonte canônica: `warehouse/eventos_vistoria`,
+em Delta. Linha de base, CDC e janelas de atrasados convergem pela chave
+`(vistoria_id, item_codigo)`. A Gold lê essa fonte para os eventos e também
+os dados da Silver do Censo e do ENEM. Ver [ADR 0008](adr/0008-fonte-canonica-de-eventos.md).
+
+Os campos, as chaves e o significado de cada registro estão no
+[dicionário de dados](dicionario-de-dados.md).
+
+## Componentes e responsabilidades
 
 | Componente | Responsabilidade | Tecnologia ou formato |
 | --- | --- | --- |
-| Origem transacional | Armazenar escolas e preservar o histórico das vistorias | PostgreSQL 16; vistorias insert-only |
-| Bronze | Preservar os arquivos recebidos para rastreabilidade e reprocessamento | ZIP e CSV do Censo e do ENEM; demais fontes previstas |
-| Ingestão em lote | Validar, padronizar e controlar reexecuções por fonte e ano | Python, SHA-256 e manifesto no PostgreSQL |
-| CDC | Capturar inserções pelo log do banco e confirmar a leitura após gravar no destino | WAL, slot lógico e consumidor Python |
-| Silver e destinos analíticos | Armazenar dados tratados para análise | Parquet com zstd e tabelas Delta |
-| Consulta e processamento | Executar SQL sobre os dados analíticos | DuckDB |
-| Gold | Disponibilizar dados modelados e indicadores | PostgreSQL, construída pelo dbt |
-| Banco vetorial — previsto | Armazenar embeddings para busca por similaridade | pgvector |
-| Cache — previsto | Reutilizar resultados conforme regras de validade | Redis |
+| Origem transacional | Cadastro e histórico de vistorias; novas observações acrescentam eventos | PostgreSQL 16; `vistoria` e `vistoria_item` insert-only |
+| Bronze e manifesto | Preservar arquivos e identificar cargas concluídas por fonte, ano e hash | ZIP/CSV; SHA-256 e `ingestao_execucao` |
+| Silver | Validar, padronizar e agregar o ENEM por escola | Python; Parquet com zstd |
+| Destinos analíticos | Registrar eventos, telemetria e fila de erros; permitir reprocessamento | Delta Lake em volume Docker |
+| Consulta e processamento | Ler arquivos analíticos e preparar dados para transformação/consumo | DuckDB; não é o armazenamento do lake |
+| Transformação e Gold | Modelar dimensões, fatos, histórico SCD Tipo 2 e tabelas de gestão | dbt e PostgreSQL |
+| Camada semântica | Publicar fórmulas, filtros, versões e regras de supressão das métricas | YAML; funções no schema `metricas`; interface Python/CLI |
+| Painel | Gerar gráficos, conferências e respostas sobre um retrato da Gold | Python/Plotly e JavaScript; HTML no GitHub Pages |
+| Assistente CLI | Interpretar perguntas e consultar métricas permitidas | Regras locais; Claude opcional; `semantica.consultar` |
+| Assistente do painel | Interpretar a pergunta e responder com tabelas embutidas no HTML | Cloudflare Workers, Gemini e `EduInfra.responder` |
+| ETL reverso | Publicar a fila de prioridade na origem, com recibo e repetição idempotente | Python; tabelas e views PostgreSQL |
+| Orquestração | Encadear carga, transformação, métricas, auditoria e publicação da fila | Dagster; agenda padrão às 3h, horário de Brasília |
 
-Bronze e Silver são camadas de organização dos dados. Parquet é um formato de
-arquivo; Delta acrescenta um log de transações aos arquivos Parquet. DuckDB é
-um mecanismo de consulta e processamento, não o armazenamento do Data Lake.
-Na E2, os arquivos ficam em um volume local compartilhado pelos serviços Docker.
+Origem, Gold e métricas compartilham o serviço PostgreSQL do Compose, com
+schemas e papéis de acesso distintos. As tabelas de fila ficam separadas das
+tabelas insert-only: publicar uma prioridade não altera o histórico das vistorias.
+O [controle de acesso](controle-de-acesso.md) documenta os privilégios e a
+[análise LGPD](lgpd.md) identifica os dados pessoais e os limites de tratamento.
 
-O bloco analítico tem três destinos: a Silver do Censo em Parquet, a tabela
-analítica particionada derivada da Silver e a **fonte canônica de eventos** em
-Delta, `warehouse/eventos_vistoria`. Os eventos de vistoria têm uma fonte só
-([ADR 0008](adr/0008-fonte-canonica-de-eventos.md)). A linha de base, o CDC e as
-janelas de dado atrasado gravam nela, pela chave `(vistoria_id, item_codigo)`, e
-a transformação da Gold lê só ela. A tabela derivada da Silver é um retrato do
-Censo e não recebe o CDC.
-Os detalhes estão em [camada analítica](camada-analitica.md),
-[CDC](cdc-e-semantica-de-entrega.md) e [ADR 0004](adr/0004-ingestao.md).
+## Consumo e assistentes: dois caminhos
 
-Na arquitetura prevista, o assistente usará ferramentas MCP para consultar a
-Gold por SQL e buscar conteúdos semelhantes no pgvector. Geração de
-embeddings, cache e assistente ainda não estão implementados.
+```mermaid
+flowchart TB
+    PERGUNTA["Pergunta na CLI"] --> REGRAS["Regras locais<br/>Claude opcional para interpretação"]
+    REGRAS --> VALIDAR["Conferir métrica ativa e filtros"]
+    VALIDAR --> SEM["semantica.consultar<br/>funções PostgreSQL sobre a Gold"]
+    SEM --> RESPOSTA["Resposta montada pelo código"]
+    VISITANTE["Pergunta no painel"] --> WORKER["Proxy Cloudflare Workers<br/>chave guardada no servidor"]
+    WORKER --> GEMINI["Gemini<br/>seleção de consulta e filtros"]
+    GEMINI --> WORKER
+    WORKER --> JS["EduInfra.responder<br/>validação no navegador"]
+    DADOS["Tabelas da Gold<br/>embutidas no HTML"] --> JS
+    JS --> TEXTO["Resposta com recorte,<br/>fonte e data da Gold"]
+```
 
-## Caminhos implementados na E2 e na E3
+Na CLI, as regras funcionam sem uma API externa; o Claude é opcional para
+interpretar perguntas não cobertas por elas. O modelo não recebe os dados da
+Gold nem produz SQL livre. O código valida a interpretação e monta a resposta
+com o resultado da camada semântica.
+
+No Pages, o navegador não abre uma conexão ao PostgreSQL. O painel já contém
+as tabelas de consumo da Gold. O proxy envia ao Gemini a pergunta e o esquema
+das consultas permitidas, sem os números da Gold. O navegador valida a saída
+e calcula a resposta sobre os dados embutidos. O recurso depende de proxy e
+URL configurados; os gráficos continuam disponíveis sem ele.
+
+**O painel e seu assistente não consultam a camada semântica em tempo de uso.**
+O catálogo orienta as definições e testes de consumo duplo conferem resultados
+com a Gold. Isso não representa uma migração integral do painel para as funções
+semânticas. Detalhes: [métricas](metricas.md), [assistente](assistente.md) e
+[catálogo e linhagem](linhagem.md).
+
+## Orquestração e retorno à operação
+
+O CDC é um serviço contínuo. O pipeline do Dagster tem agenda diária padrão
+às 3h (`America/Sao_Paulo`), configurável. Após preparar as entradas e construir
+a Gold, publica as métricas, executa a auditoria e só então publica a fila de
+vistorias. A medição de frescor depende da construção da Gold.
+
+O ETL reverso consulta `prioridade_vistoria`, ativa na versão 1.0.0, e grava
+um lote com versão e impressão do resultado. Repetir o mesmo resultado vigente
+não cria um novo lote. Os técnicos consultam a fila da própria UF, e uma nova
+vistoria presencial retira a escola da lista de próximas visitas conforme a
+regra da view. Ver [ETL reverso](etl-reverso.md) e [orquestração](orquestracao.md).
+
+A geração e a publicação do site são feitas pelo workflow de documentação;
+o HTML publicado é um retrato da Gold construída naquela execução, não uma
+consulta ao banco em tempo real.
+
+## O que permanece previsto
+
+INSE e IBGE não estão integrados como fontes da Gold. O INSE foi avaliado em
+bancada, com limites documentados no [modelo analítico](modelo-analitico.md).
+Assistente RAG com busca em documentos, embeddings, banco vetorial e cache Redis
+permanecem fora do fluxo entregue. O assistente atual consulta dados estruturados;
+a imagem PostgreSQL com pgvector não comprova uso de busca vetorial.
+
+As comparações são associações e não demonstram efeito causal. Os testes e a
+supressão de grupos pequenos não eliminam os limites de cobertura das fontes.
+
+## Garantias dos caminhos de ingestão e transformação { #caminhos-implementados-na-e2-e-na-e3 }
 
 | Caminho | Entrada | Destino | Garantia e limite |
 | --- | --- | --- | --- |
