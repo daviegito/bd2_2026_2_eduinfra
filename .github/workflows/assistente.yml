@@ -66,13 +66,26 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       # Pergunta ao Worker publicado, como o painel faz: confere a URL, a origem, a chave e os limites juntos.
+      # Logo depois do deploy, o segredo leva alguns segundos para chegar (503 "não está configurado") e o Gemini
+      # pode estar sobrecarregado; por isso até 4 tentativas, 15 s entre elas. Cada tentativa grava num arquivo
+      # próprio: o --retry do curl escrevia o corpo de todas no stdout, e o JSON.parse recebia as respostas coladas.
       - name: Perguntar ao Worker publicado
         if: vars.URL_ASSISTENTE != ''
         env:
           URL_ASSISTENTE: ${{ vars.URL_ASSISTENTE }}
         run: |
-          resposta=$(curl -sS --retry 3 --retry-delay 5 "$URL_ASSISTENTE" \
-            -H "Origin: https://daviegito.github.io" -H "Content-Type: application/json" \
-            -d '{"pergunta":"Qual a diferença de nota entre escolas com e sem biblioteca?","ano":2024}')
-          echo "$resposta"
-          echo "$resposta" | node -e "const c = JSON.parse(require('fs').readFileSync(0, 'utf8')); if (!c.saida || c.saida.consulta !== 'diferenca_com_sem_item') process.exit(1);"
+          resposta="$RUNNER_TEMP/resposta.json"
+          for tentativa in 1 2 3 4; do
+            rm -f "$resposta"
+            status=$(curl -sS -o "$resposta" -w '%{http_code}' "$URL_ASSISTENTE" \
+              -H "Origin: https://daviegito.github.io" -H "Content-Type: application/json" \
+              -d '{"pergunta":"Qual a diferença de nota entre escolas com e sem biblioteca?","ano":2024}') || true
+            echo "Tentativa $tentativa: HTTP ${status:-000} $(cat "$resposta" 2>/dev/null)"
+            [ "$status" = 200 ] && break
+            [ "$tentativa" -lt 4 ] && sleep 15
+          done
+          if [ "$status" != 200 ]; then
+            echo "::error::O Worker publicado não respondeu 200 em 4 tentativas."
+            exit 1
+          fi
+          node -e "const c = JSON.parse(require('fs').readFileSync(0, 'utf8')); if (!c.saida || c.saida.consulta !== 'diferenca_com_sem_item') { console.error('Saída inesperada do Worker.'); process.exit(1); }" < "$resposta"

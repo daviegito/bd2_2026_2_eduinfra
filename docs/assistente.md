@@ -182,7 +182,7 @@ tem dois jobs:
 | Job | Quando roda | O que faz |
 | --- | --- | --- |
 | Conferir o proxy e o contrato do Gemini | em todo pull request e push que muda `proxy-assistente/` | confere a sintaxe, monta o Worker com `wrangler deploy --dry-run` (lê o `wrangler.toml` e os limites, sem conta) e roda `proxy-assistente/scripts/testar-gemini.mjs` contra o Gemini de verdade. Sem `GEMINI_API_KEY`, como em PR de fork, o teste com o Gemini é pulado com um aviso |
-| Publicar o proxy do assistente | depois do primeiro, na `main` ou à mão (`workflow_dispatch`) | publica o Worker, envia a `GEMINI_API_KEY` como segredo e faz uma pergunta ao Worker publicado em `URL_ASSISTENTE` |
+| Publicar o proxy do assistente | depois do primeiro, na `main` ou à mão (`workflow_dispatch`) | publica o Worker, envia a `GEMINI_API_KEY` como segredo e faz uma pergunta ao Worker publicado em `URL_ASSISTENTE`, com até 4 tentativas a 15 s uma da outra, porque o segredo leva alguns segundos para chegar depois do deploy |
 
 O workflow da documentação gera o painel com `URL_ASSISTENTE`; sem ela, o bloco do assistente sai
 desligado e o resto do painel não muda.
@@ -220,7 +220,7 @@ uv run mkdocs serve                            # painel em http://127.0.0.1:8000
 ## Conjunto de teste
 
 O arquivo [`tests/assistente/perguntas.yml`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/tests/assistente/perguntas.yml)
-tem 12 perguntas de teste, que cobrem as cinco métricas ativas. Cada uma vem com a métrica e os
+tem 12 perguntas de teste, que cobrem as cinco métricas de grupo. Cada uma vem com a métrica e os
 filtros esperados. Ele traz também 9 perguntas que devem ser recusadas e 4 que devem gerar um pedido
 de esclarecimento.
 
@@ -309,3 +309,4 @@ a pedir a rede estadual.
 | 1.1 | Resposta da diferença com o valor ajustado e a margem, igual ao painel (#122) | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 6 de dezembro de 2026 |
 | 1.2 | Assistente no topo do painel com o Gemini, por um proxy no Cloudflare Workers que guarda a chave; as respostas saem das tabelas embutidas | [Marcos Vinícius](https://github.com/MarcosViniciusG) |  | 6 de dezembro de 2026 |
 | 1.3 | Filtros aceitos por consulta, as cinco situações do item, limite do corpo no proxy, teste com o Gemini de verdade e job de PR no `assistente.yml` (revisão do PR #127) | [Marcos Vinícius](https://github.com/MarcosViniciusG) |  | 7 de dezembro de 2026 |
+| 1.4 | Conferência do Worker publicado com até 4 tentativas, cada uma num arquivo próprio; o conjunto de teste cobre as cinco métricas de grupo | [Marcos Vinícius](https://github.com/MarcosViniciusG) |  | 7 de dezembro de 2026 |

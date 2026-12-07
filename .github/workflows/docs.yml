@@ -190,6 +190,16 @@ jobs:
       - name: Conferir o preparo das fontes antes da carga nacional
         run: |
           docker compose run --no-deps --rm -v "$PWD/.github/workflows:/app/.github/workflows:ro" --entrypoint uv carga run --locked --group dev --group transformacao pytest tests/test_preparar_fontes_ci.py tests/gold/test_catalogo_gold.py -q
+      # O ZIP depende só da URL do INEP (e de o INEP republicar, coberto por REVISAO_CACHE_FONTES). A chave usa o
+      # hash das URLs, não dos arquivos de código, para uma mudança no Compose ou no download não invalidar o cache.
+      # Segue a Configuracao: URL_CENSO e URL_ENEM do ambiente, se definidas, senão os padrões de configuracao.py, que
+      # só importa a biblioteca padrão e é lido direto, sem instalar o projeto.
+      - name: Calcular a chave do cache das fontes
+        id: chave-fontes
+        run: |
+          urls=$(python -c 'import os, sys; sys.path.insert(0, "src/eduinfra/nucleo"); import configuracao as c; print(os.environ.get("URL_CENSO", c.URL_PADRAO_CENSO)); print(os.environ.get("URL_ENEM", c.URL_PADRAO_ENEM))')
+          echo "$urls"
+          echo "urls=$(printf '%s' "$urls" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - name: Restaurar os ZIPs públicos do INEP
         id: fontes-cache
         uses: actions/cache/restore@v4
@@ -198,7 +208,7 @@ jobs:
           path: |
             .cache/fontes-inep/censo_escolar_${{ env.ANO_CENSO }}.zip
             .cache/fontes-inep/enem/microdados_enem_${{ env.ANO_ENEM }}.zip
-          key: ${{ runner.os }}-inep-zip-${{ env.REVISAO_CACHE_FONTES }}-${{ env.ANO_CENSO }}-${{ env.ANO_ENEM }}-${{ hashFiles('src/eduinfra/nucleo/configuracao.py', 'src/eduinfra/ingestao/microdados.py', 'docker-compose.yml') }}
+          key: ${{ runner.os }}-inep-zip-${{ env.REVISAO_CACHE_FONTES }}-${{ env.ANO_CENSO }}-${{ env.ANO_ENEM }}-${{ steps.chave-fontes.outputs.urls }}
       - name: Preparar e medir as fontes sem iniciar o banco
         run: |
           docker compose run --no-deps --rm --entrypoint uv carga run --no-sync python transformacao/scripts/preparar_fontes_ci.py --saida /dados/bruto/tempos-ci.json
