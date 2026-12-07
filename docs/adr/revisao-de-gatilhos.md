@@ -112,7 +112,6 @@ Esta tabela resume aquela revisão.
 - Registrar no ADR 0004 que o gatilho do slot disparou e por que o consumidor
   próprio foi mantido.
 - Reescrever o gatilho do aplicativo no ADR 0001.
-- Definir o destino do ETL reverso (#85).
 
 ## Histórico de Versões
 
