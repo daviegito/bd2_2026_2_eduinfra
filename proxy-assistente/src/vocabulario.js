@@ -38,6 +38,6 @@ export const ITENS = {
     banheiro_pne: 'Banheiro adaptado para PNE',
 };
 
-export const SITUACOES = ['existente', 'inexistente', 'nao_informado'];
+export const SITUACOES = ['existente', 'inexistente', 'em_obra', 'inutilizavel', 'nao_informado'];
 
 export const CONSULTAS = ['media', 'diferenca_com_sem_item', 'situacao_do_item', 'cobertura', 'perfil_das_faixas', 'ranking_de_estados'];

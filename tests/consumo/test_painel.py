@@ -400,7 +400,47 @@ def test_assistente_lista_os_itens_que_separam_as_faixas_so_no_brasil(dados_do_p
 def test_assistente_ordena_estados_pelo_percentual_com_o_item(dados_do_painel):
     texto = responder_js(dados_do_painel, consulta="ranking_de_estados", medida="pct_com_item", item="biblioteca")["texto"]
     assert "1. DF: 100,0% (10 escolas)" in texto
-    assert "NI" not in texto.split("Recorte:")[0]
+    # A linha de UF "NI" (não informada) da Gold não entra no ranking: só as UFs da lista.
+    assert not re.search(r"^\d+\. NI:", texto, re.M) and "2. " not in texto
+    assert "Recorte: ano 2024, todos os estados, todas as redes, item biblioteca." in texto
+
+
+@pytest.mark.parametrize(("saida", "filtros"), [
+    ({"consulta": "media", "item": "biblioteca"}, "item de infraestrutura"),
+    ({"consulta": "cobertura", "uf": "DF"}, "estado"),
+    ({"consulta": "cobertura", "rede": "estadual", "area": "media_mt"}, "rede e área do ENEM"),
+    ({"consulta": "situacao_do_item", "item": "biblioteca", "area": "media_mt"}, "área do ENEM"),
+    ({"consulta": "ranking_de_estados", "uf": "DF"}, "estado"),
+    ({"consulta": "ranking_de_estados", "medida": "media", "item": "biblioteca"}, "item de infraestrutura"),
+    ({"consulta": "ranking_de_estados", "medida": "pct_com_item", "item": "biblioteca", "area": "media_mt"}, "área do ENEM"),
+    ({"consulta": "diferenca_com_sem_item", "item": "biblioteca", "ordem": "maior"}, "ordem"),
+])
+def test_assistente_recusa_filtro_que_a_consulta_nao_aplica(dados_do_painel, saida, filtros):
+    resposta = responder_js(dados_do_painel, **saida)
+    assert resposta["tipo"] == "recusa"
+    assert resposta["texto"].startswith(f"O painel não cruza esta consulta com {filtros};")
+    assert "Recorte:" not in resposta["texto"]
+
+
+def test_assistente_aceita_valores_neutros_em_qualquer_consulta(dados_do_painel):
+    # Brasil, todas as redes e média geral querem dizer "a pergunta não cita" e não contam como filtro.
+    resposta = responder_js(dados_do_painel, consulta="cobertura", uf="BR", rede="todas", area="media_geral")
+    assert resposta["tipo"] == "resposta"
+
+
+def test_assistente_nomeia_todas_as_situacoes_da_gold(ambiente):
+    conexao, destino = ambiente
+    conexao.execute("""insert into pg.gold.infra_por_uf values
+        (2024, 'BR', 'todas', 'biblioteca', 'em_obra', 2, 1.0), (2024, 'BR', 'todas', 'biblioteca', 'inutilizavel', 1, 0.5),
+        (2024, 'BR', 'todas', 'biblioteca', 'desativado_temporariamente', 1, 0.5)""")
+    assert cli.main(["gerar-painel"]) == 0
+    dados = exportado(destino)[1]
+    texto = responder_js(dados, consulta="situacao_do_item", item="biblioteca", situacao="em_obra")["texto"]
+    assert texto.startswith("1,0% das escolas (2) têm biblioteca em obra.")
+    linhas = [linha for linha in texto.splitlines() if linha.startswith("- ")]
+    assert linhas == ["- têm o item: 71,4% (15 escolas)", "- não têm o item: 28,6% (6 escolas)",
+                      "- têm o item em obra: 1,0% (2 escolas)", "- têm o item inutilizável: 0,5% (1 escolas)",
+                      "- em outra situação (desativado temporariamente): 0,5% (1 escolas)"]
 
 
 def test_assistente_responde_a_cobertura(dados_do_painel):
@@ -462,3 +502,105 @@ def test_script_do_assistente_so_chama_o_proxy_e_nao_tem_chave():
     assert "EduInfra.responder(dados, corpo.saida" in script
     for proibido in ("innerHTML", "localStorage", "sessionStorage", "document.cookie", "x-api-key", "x-goog-api-key", "anthropic", "generativelanguage"):
         assert proibido not in script
+
+
+# Roda o script do assistente da página com um DOM mínimo e um fetch simulado; cada cenário envia o formulário uma vez.
+PAGINA_DO_ASSISTENTE = """
+const entrada = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const elementos = {};
+const el = id => elementos[id] ||= {id, value: '', textContent: '', hidden: id.includes('indisponivel') || id === 'resposta-assistente',
+    disabled: true, dataset: {}, ouvintes: {}, addEventListener(tipo, f) { this.ouvintes[tipo] = f; }, focus() {},
+    querySelectorAll() { return [el('pergunta'), el('enviar-pergunta')]; }};
+globalThis.document = {getElementById: el};
+const dados = entrada.dados;
+const chamadas = [];
+let cenario = null;
+globalThis.fetch = async (url, opcoes) => {
+    chamadas.push({url, metodo: opcoes.method, headers: opcoes.headers, corpo: JSON.parse(opcoes.body)});
+    if (cenario.lancar) { const erro = new Error('falha'); erro.name = cenario.lancar; throw erro; }
+    return new Response(typeof cenario.corpo === 'string' ? cenario.corpo : JSON.stringify(cenario.corpo), {status: cenario.status});
+};
+const estado = () => ({tipo: el('resposta-assistente').dataset.tipo || null, texto: el('texto-assistente').textContent,
+    visivel: !el('resposta-assistente').hidden, habilitado: !el('pergunta').disabled && !el('enviar-pergunta').disabled,
+    indisponivel: !el('assistente-indisponivel').hidden});
+""" + painel.ASSISTENTE + """
+(async () => {
+    const inicio = estado();
+    const resultados = [];
+    for (const c of entrada.cenarios) {
+        cenario = c;
+        const antes = chamadas.length;
+        el('pergunta').value = c.pergunta;
+        await el('form-pergunta').ouvintes.submit({preventDefault() {}});
+        resultados.push(Object.assign(estado(), {chamadas: chamadas.slice(antes)}));
+    }
+    console.log(JSON.stringify({inicio, resultados, ouvinte: Boolean(el('form-pergunta').ouvintes.submit)}));
+})();
+"""
+
+SAIDA_BIBLIOTECA = {**SAIDA_VAZIA, "consulta": "diferenca_com_sem_item", "item": "biblioteca"}
+
+
+def pagina_do_assistente(dados, cenarios, url="https://eduinfra-assistente.exemplo.workers.dev/perguntar"):
+    return rodar_node(PAGINA_DO_ASSISTENTE, {"dados": {**dados, "assistente_url": url}, "cenarios": cenarios})
+
+
+def test_pagina_sem_url_desliga_o_assistente_e_nao_chama_nada(dados_do_painel):
+    resultado = pagina_do_assistente(dados_do_painel, [], url=None)
+    assert resultado["inicio"]["indisponivel"] and not resultado["inicio"]["habilitado"]
+    assert not resultado["ouvinte"]
+
+
+def test_pagina_manda_so_pergunta_e_ano_e_responde_com_os_dados_embutidos(dados_do_painel):
+    resultado = pagina_do_assistente(dados_do_painel, [
+        {"pergunta": "  Diferença com e sem biblioteca?  ", "status": 200,
+         "corpo": {"saida": SAIDA_BIBLIOTECA, "modelo": "gemini-3.8-flash"}}])
+    assert resultado["inicio"]["habilitado"] and not resultado["inicio"]["indisponivel"]
+    [final] = resultado["resultados"]
+    [chamada] = final["chamadas"]
+    assert chamada["url"] == "https://eduinfra-assistente.exemplo.workers.dev/perguntar" and chamada["metodo"] == "POST"
+    assert chamada["corpo"] == {"pergunta": "Diferença com e sem biblioteca?", "ano": 2024}
+    assert chamada["headers"] == {"content-type": "application/json"}
+    assert final["tipo"] == "resposta" and final["visivel"] and final["habilitado"]
+    # Os números vêm de EduInfra.responder, com os dados da página.
+    assert "com biblioteca: 552,5 pontos (12 escolas)" in final["texto"]
+    assert "Interpretado por: modelo gemini-3.8-flash." in final["texto"]
+
+
+def test_pagina_corta_a_pergunta_longa_e_ignora_pergunta_vazia(dados_do_painel):
+    resultado = pagina_do_assistente(dados_do_painel, [
+        {"pergunta": "   ", "status": 200, "corpo": {}},
+        {"pergunta": "a" * 500, "status": 200, "corpo": {"saida": SAIDA_BIBLIOTECA, "modelo": "m"}}])
+    vazia, longa = resultado["resultados"]
+    assert vazia["chamadas"] == [] and not vazia["visivel"]
+    assert len(longa["chamadas"][0]["corpo"]["pergunta"]) == 400
+
+
+@pytest.mark.parametrize(("cenario", "texto"), [
+    ({"status": 429, "corpo": {"erro": "Muitas perguntas seguidas; espere um minuto e tente de novo."}},
+     "Muitas perguntas seguidas; espere um minuto e tente de novo."),
+    ({"status": 503, "corpo": {"erro": "A chave do Gemini no servidor do assistente foi recusada; avise quem mantém o painel."}},
+     "A chave do Gemini no servidor do assistente foi recusada; avise quem mantém o painel."),
+    ({"status": 401, "corpo": "<html>não autorizado</html>"}, "O assistente respondeu 401."),
+    ({"lancar": "TypeError"}, "Sem conexão com o assistente."),
+    ({"lancar": "AbortError"}, "O assistente não respondeu a tempo; tente de novo."),
+])
+def test_pagina_mostra_o_erro_e_libera_o_formulario(dados_do_painel, cenario, texto):
+    [final] = pagina_do_assistente(dados_do_painel, [{"pergunta": "Qual a média?", **cenario}])["resultados"]
+    assert final["tipo"] == "erro" and final["texto"] == texto
+    assert final["visivel"] and final["habilitado"]
+
+
+def test_pagina_com_saida_vazia_do_modelo_recusa_sem_numero(dados_do_painel):
+    [final] = pagina_do_assistente(dados_do_painel, [{"pergunta": "Qual a média?", "status": 200,
+                                                      "corpo": {"saida": None, "modelo": "m"}}])["resultados"]
+    assert final["tipo"] == "recusa" and final["texto"].startswith("Não consegui ligar a pergunta")
+
+
+def test_resposta_do_assistente_fica_numa_regiao_anunciada_desde_o_inicio(ambiente):
+    _, destino = ambiente
+    assert cli.main(["gerar-painel"]) == 0
+    html = destino.read_text(encoding="utf-8")
+    # Uma região aria-live que nasce escondida pode não anunciar a primeira resposta; o invólucro fica sempre presente.
+    assert re.search(r'<div id="anuncio-assistente" aria-live="polite"><div class="resposta-assistente" id="resposta-assistente" hidden>', html)
+    assert 'type=password' not in html

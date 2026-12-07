@@ -249,7 +249,24 @@ const EduInfra = (() => {
     // Assistente: o modelo só escolhe a consulta e os filtros, de listas fechadas; os números saem destes dados.
     const CONSULTAS = ['media', 'diferenca_com_sem_item', 'situacao_do_item', 'cobertura', 'perfil_das_faixas', 'ranking_de_estados'];
     const REDES_DO_FILTRO = ['federal', 'estadual', 'municipal', 'privada'];
-    const SITUACOES = {existente: 'têm o item', inexistente: 'não têm o item', nao_informado: 'não informaram'};
+    // As cinco situações do esquema da Gold, na ordem da resposta. Uma situação nova aparece com o código, sem quebrar.
+    const SITUACOES = {existente: 'têm o item', inexistente: 'não têm o item', em_obra: 'têm o item em obra',
+        inutilizavel: 'têm o item inutilizável', nao_informado: 'não informaram'};
+    const rotuloDaSituacao = codigo => SITUACOES[codigo] || `em outra situação (${String(codigo).replace(/_/g, ' ')})`;
+    // Filtros que cada consulta aplica. Um filtro citado fora desta lista faria a resposta anunciar um recorte que não usou.
+    const FILTROS_DA_CONSULTA = {
+        media: ['uf', 'rede', 'area'],
+        diferenca_com_sem_item: ['item', 'uf', 'rede', 'area'],
+        situacao_do_item: ['item', 'uf', 'rede', 'situacao'],
+        cobertura: [],
+        // uf entra para a consulta recusar com a explicação de que o perfil é só nacional.
+        perfil_das_faixas: ['uf', 'rede', 'area', 'item'],
+        ranking_de_estados: ['medida', 'ordem', 'rede', 'area', 'item'],
+    };
+    const NOMES_DOS_FILTROS = {uf: 'estado', rede: 'rede', area: 'área do ENEM', item: 'item de infraestrutura',
+        situacao: 'situação do item', medida: 'medida', ordem: 'ordem'};
+    // Valores que querem dizer "a pergunta não cita o filtro".
+    const NEUTROS = {uf: 'BR', rede: 'todas', area: 'media_geral'};
     const LIMITE_DO_RANKING = 5;
     const ASSOCIACAO = 'Associação observada: não indica causa e não controla o nível socioeconômico (INSE).';
     const EXEMPLOS = 'Exemplos do que o assistente responde:\n'
@@ -260,7 +277,7 @@ const EduInfra = (() => {
         + '- Quais estados têm a maior média no ENEM na rede privada?';
     const sinal = valor => `${valor > 0 ? '+' : ''}${decimal.format(valor)}`;
     const dataBr = iso => String(iso).slice(0, 10).split('-').reverse().join('/');
-    const doRecorte = (f, comArea = true) => [`ano ${f.ano}`, f.uf === 'BR' ? 'Brasil' : `UF ${f.uf}`, redes[f.rede]]
+    const doRecorte = (f, {comArea = true, local = null} = {}) => [`ano ${f.ano}`, local || (f.uf === 'BR' ? 'Brasil' : `UF ${f.uf}`), redes[f.rede]]
         .concat(f.item ? [`item ${f.nomeItem}`] : []).concat(comArea ? [f.nomeArea] : []).join(', ');
     const esclarecerItem = {tipo: 'esclarecimento', texto: 'Qual item de infraestrutura? Por exemplo: biblioteca, acesso à internet ou laboratório de ciências.'};
     const corpos = {
@@ -290,19 +307,20 @@ const EduInfra = (() => {
         situacao_do_item(dados, f) {
             if (!f.item) return esclarecerItem;
             const ordem = Object.keys(SITUACOES);
+            const posicao = situacao => ordem.includes(situacao) ? ordem.indexOf(situacao) : ordem.length;
             const linhas = dados.infra.filter(i => i.uf === f.uf && i.rede === f.rede && i.item_codigo === f.item)
-                .sort((a, b) => ordem.indexOf(a.situacao) - ordem.indexOf(b.situacao));
-            if (!linhas.length) return {texto: 'Nenhuma escola do Censo neste recorte.', recorte: doRecorte(f, false), fonte: 'gold.infra_por_uf'};
+                .sort((a, b) => posicao(a.situacao) - posicao(b.situacao));
+            if (!linhas.length) return {texto: 'Nenhuma escola do Censo neste recorte.', recorte: doRecorte(f, {comArea: false}), fonte: 'gold.infra_por_uf'};
             const total = linhas.reduce((soma, l) => soma + l.n_escolas, 0);
             const texto = [];
             if (f.situacao) {
                 const destaque = linhas.find(l => l.situacao === f.situacao);
-                texto.push(destaque ? `${decimal.format(destaque.pct_das_escolas)}% das escolas (${inteiro.format(destaque.n_escolas)}) ${SITUACOES[f.situacao].replace('o item', f.nomeItem)}.`
-                    : `Nenhuma escola do recorte está nessa situação (${SITUACOES[f.situacao].replace('o item', f.nomeItem)}).`);
+                texto.push(destaque ? `${decimal.format(destaque.pct_das_escolas)}% das escolas (${inteiro.format(destaque.n_escolas)}) ${rotuloDaSituacao(f.situacao).replace('o item', f.nomeItem)}.`
+                    : `Nenhuma escola do recorte está nessa situação (${rotuloDaSituacao(f.situacao).replace('o item', f.nomeItem)}).`);
             }
             texto.push(`Escolas do Censo por situação de ${f.nomeItem} (${inteiro.format(total)} escolas):`);
-            linhas.forEach(l => texto.push(`- ${SITUACOES[l.situacao] || l.situacao}: ${decimal.format(l.pct_das_escolas)}% (${inteiro.format(l.n_escolas)} escolas)`));
-            return {texto: texto.join('\n'), recorte: doRecorte(f, false), fonte: 'gold.infra_por_uf',
+            linhas.forEach(l => texto.push(`- ${rotuloDaSituacao(l.situacao)}: ${decimal.format(l.pct_das_escolas)}% (${inteiro.format(l.n_escolas)} escolas)`));
+            return {texto: texto.join('\n'), recorte: doRecorte(f, {comArea: false}), fonte: 'gold.infra_por_uf',
                 ressalva: `Inclui as escolas sem ENEM, com o perfil de infraestrutura de ${dataBr(dados.referencia)}.`};
         },
         cobertura(dados, f) {
@@ -348,7 +366,7 @@ const EduInfra = (() => {
                 : [`Estados com ${maior ? 'maior' : 'menor'} ${rotulo}, ${naRede[f.rede]}:`]
                     .concat(valores.slice(0, LIMITE_DO_RANKING).map((v, i) => `${i + 1}. ${v.uf}: ${v.texto}`))
                     .concat(suprimidos ? [`${suprimidos} ${suprimidos === 1 ? 'estado ficou' : 'estados ficaram'} de fora por ter menos de ${dados.minimo} escolas com nota.`] : []).join('\n');
-            return {texto, recorte: doRecorte(Object.assign({}, f, {uf: 'BR'}), comArea).replace('Brasil', 'estados'), fonte,
+            return {texto, recorte: doRecorte(f, {comArea, local: 'todos os estados'}), fonte,
                 ressalva: medida === 'media' ? 'A média de cada estado mistura escolas de perfis diferentes; não é uma comparação entre escolas parecidas.' : ''};
         },
     };
@@ -358,18 +376,28 @@ const EduInfra = (() => {
         // A mensagem é a única saída livre do modelo; com algum número, ela é trocada para nenhum valor vir dele.
         return texto && !/\d/.test(texto) ? texto : MENSAGEM_PADRAO[saida.decisao];
     }
+    function filtrosDa(saida) {
+        if (saida.consulta !== 'ranking_de_estados') return FILTROS_DA_CONSULTA[saida.consulta];
+        // A média por estado não separa por item, e o percentual com o item não tem área do ENEM.
+        const medida = saida.medida || (saida.item ? 'pct_com_item' : 'media');
+        return FILTROS_DA_CONSULTA.ranking_de_estados.filter(campo => campo !== (medida === 'media' ? 'item' : 'area'));
+    }
     function responder(dados, saida, origem) {
         const naoEntendida = {tipo: 'recusa', texto: `Não consegui ligar a pergunta a uma consulta do painel.\n\n${EXEMPLOS}`};
         if (!saida || typeof saida !== 'object') return naoEntendida;
         if (saida.decisao === 'recusar') return {tipo: 'recusa', texto: `${mensagemDoModelo(saida)}\n\n${EXEMPLOS}`};
         if (saida.decisao === 'esclarecer') return {tipo: 'esclarecimento', texto: mensagemDoModelo(saida)};
-        const aceito = (valor, lista) => valor === null || valor === undefined || lista.includes(valor);
+        const aceito = (campo, lista) => [null, undefined, NEUTROS[campo]].includes(saida[campo]) || lista.includes(saida[campo]);
         const listas = {uf: dados.ufs, rede: REDES_DO_FILTRO, area: dados.areas.map(a => a[0]), item: dados.itens.map(i => i[0]),
             situacao: Object.keys(SITUACOES), medida: ['media', 'pct_com_item'], ordem: ['maior', 'menor']};
         if (saida.decisao !== 'responder' || !CONSULTAS.includes(saida.consulta)
-            || Object.keys(listas).some(campo => !aceito(saida[campo], listas[campo]))) return naoEntendida;
+            || Object.keys(listas).some(campo => !aceito(campo, listas[campo]))) return naoEntendida;
         if (saida.ano !== null && saida.ano !== undefined && saida.ano !== dados.ano)
             return {tipo: 'recusa', texto: `O painel tem só os dados de ${dados.ano}.`};
+        const citado = campo => saida[campo] !== null && saida[campo] !== undefined && saida[campo] !== NEUTROS[campo];
+        const sobrando = Object.keys(listas).filter(campo => citado(campo) && !filtrosDa(saida).includes(campo));
+        if (sobrando.length) return {tipo: 'recusa', texto: `O painel não cruza esta consulta com ${sobrando.map(c => NOMES_DOS_FILTROS[c]).join(' e ')}; `
+            + `responder sem esse filtro seria responder outra pergunta.\n\n${EXEMPLOS}`};
         const f = {ano: dados.ano, uf: saida.uf || 'BR', rede: saida.rede || 'todas', area: saida.area || 'media_geral',
             item: saida.item || null, situacao: saida.situacao || null, medida: saida.medida || null, ordem: saida.ordem || null};
         f.nomeArea = nomeDaArea(dados, f.area);
@@ -398,7 +426,7 @@ h1{font-size:clamp(28px,3.2vw,44px);line-height:1.15;margin:32px 0 8px;font-weig
 label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}select{width:100%;min-height:40px;padding:6px 8px;border:1px solid #c6d0c3;border-radius:6px;font:inherit;font-size:14px;background:#fff;color:var(--tinta)}
 select:focus-visible{outline:3px solid #c47c39;outline-offset:2px}
 [hidden]{display:none!important}
-input[type=text],input[type=password]{width:100%;min-height:40px;padding:6px 10px;border:1px solid #c6d0c3;border-radius:6px;font:inherit;font-size:14px;background:#fff;color:var(--tinta)}
+input[type=text]{width:100%;min-height:40px;padding:6px 10px;border:1px solid #c6d0c3;border-radius:6px;font:inherit;font-size:14px;background:#fff;color:var(--tinta)}
 input:disabled{background:#eef1ec;color:var(--muted)}input:focus-visible{outline:3px solid #c47c39;outline-offset:2px}
 .assistente{margin-top:24px;background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:20px 24px}.assistente .subtitulo{margin-bottom:12px}
 .linha-form{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;margin-top:12px}.linha-form .legenda{grid-column:1/-1;margin:0}
@@ -625,7 +653,7 @@ HTML = r"""<!DOCTYPE html>
 <button type="submit" id="enviar-pergunta" disabled>Perguntar</button>
 <p class="legenda">A pergunta vai para a API Gemini do Google, no plano gratuito, em que o Google pode usar o conteúdo para melhorar os produtos dele. Não escreva dados pessoais.</p>
 </form>
-<div class="resposta-assistente" id="resposta-assistente" aria-live="polite" hidden><p class="rotulo-tipo" id="tipo-assistente"></p><pre id="texto-assistente"></pre></div>
+<div id="anuncio-assistente" aria-live="polite"><div class="resposta-assistente" id="resposta-assistente" hidden><p class="rotulo-tipo" id="tipo-assistente"></p><pre id="texto-assistente"></pre></div></div>
 </section>
 <h1>O que as escolas de melhor desempenho no ENEM têm que as outras não têm?</h1>
 <p class="subtitulo">Resposta calculada na camada Gold do projeto, com as escolas do ENEM __ANO__ encontradas no Censo Escolar. As frases abaixo mudam com os filtros.</p>

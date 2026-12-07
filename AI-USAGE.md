@@ -1239,3 +1239,22 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   com a métrica na bancada; supressão conferida com 9 e 10 escolas; CI do PR, incluindo o consumo duplo com
   a Gold real.
 - **Quem revisou:** daviegito e PedroDev-sketch, no PR #128.
+
+### 2026-12-07 — Revisão do PR #127: filtros por consulta, teste com o Gemini e merge da main
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG.
+- **Pedido:** resolver os conflitos com a `main` e aplicar o que fizesse sentido da revisão de daviegito no
+  PR #127.
+- **O que foi aproveitado:** o conflito do `AI-USAGE.md` resolvido com as duas entradas; em `EduInfra.responder`,
+  os filtros aceitos por consulta, com recusa quando o modelo cita um filtro que a consulta não aplica, as
+  cinco situações do item e o recorte do ranking sem `replace`; no Worker, o limite de 4 KB do corpo antes do
+  parse e as instruções alinhadas aos filtros; `proxy-assistente/scripts/testar-gemini.mjs`, o teste com o
+  Gemini de verdade; o job de PR do `assistente.yml` com `wrangler deploy --dry-run`, o teste com o Gemini
+  quando há chave e a pergunta ao Worker depois do deploy; os testes do script da página com DOM mínimo; a
+  região `aria-live` sempre presente; a remoção do CSS de senha; a pasta `proxy-assistente/` em
+  `docs/estrutura-do-codigo.md`.
+- **Como foi verificado:** suíte sem banco; `wrangler deploy --dry-run` local com o Wrangler 4.171.1, que
+  reconheceu os dois limites; a tag `cloudflare/wrangler-action@v4` conferida no GitHub. A chamada real ao
+  Gemini ficou para o job de PR e para o responsável, que tem a chave.
+- **Quem revisou:** revisão humana pendente.

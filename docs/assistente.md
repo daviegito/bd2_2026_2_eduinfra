@@ -118,14 +118,18 @@ flowchart LR
    recorte, a tabela de origem e a data da Gold. A frase de recusa ou de esclarecimento do modelo é
    descartada se tiver algum algarismo.
 
-| Consulta | Responde | Tabela da Gold |
-| --- | --- | --- |
-| `media` | Média das escolas no ENEM por UF, rede e área | `desempenho_por_recorte` |
-| `diferenca_com_sem_item` | Média com e sem um item, diferença sem ajuste e entre escolas parecidas, com margem | `comparacao_com_sem_item` |
-| `situacao_do_item` | Escolas do Censo que têm, não têm ou não informaram um item, por UF e rede | `infra_por_uf` |
-| `cobertura` | Escolas do ENEM encontradas no Censo | `cobertura_enem` |
-| `perfil_das_faixas` | O que diferencia as escolas de maior e de menor desempenho, no Brasil, por rede e área | `perfil_alto_baixo_desempenho` |
-| `ranking_de_estados` | Os cinco estados com maior ou menor média, ou percentual de escolas com um item | `desempenho_por_recorte`, `infra_por_uf` |
+| Consulta | Responde | Filtros | Tabela da Gold |
+| --- | --- | --- | --- |
+| `media` | Média das escolas no ENEM | UF, rede, área | `desempenho_por_recorte` |
+| `diferenca_com_sem_item` | Média com e sem um item, diferença sem ajuste e entre escolas parecidas, com margem | item, UF, rede, área | `comparacao_com_sem_item` |
+| `situacao_do_item` | Escolas do Censo que têm, não têm, têm em obra, têm inutilizável ou não informaram um item | item, UF, rede, situação | `infra_por_uf` |
+| `cobertura` | Escolas do ENEM encontradas no Censo | nenhum | `cobertura_enem` |
+| `perfil_das_faixas` | O que diferencia as escolas de maior e de menor desempenho, só no Brasil | rede, área, item | `perfil_alto_baixo_desempenho` |
+| `ranking_de_estados` | Os cinco estados com maior ou menor média, ou percentual de escolas com um item | medida, ordem, rede e área (média) ou item (percentual) | `desempenho_por_recorte`, `infra_por_uf` |
+
+Cada consulta aplica só os filtros da tabela. Se o modelo devolver um filtro que a consulta não usa, como
+`media` com um item, o painel recusa a pergunta em vez de responder um recorte diferente do anunciado.
+Uma situação que apareça na Gold fora das cinco conhecidas é mostrada com o código, sem quebrar a resposta.
 
 O painel tem só o ano em que foi gerado e não tem município nem localização, porque as tabelas de
 consumo não descem a esse nível. Perguntas assim são recusadas no painel. O comando `perguntar` responde
@@ -138,6 +142,8 @@ da página. Por isso ela fica só no Worker. O proxy:
 
 - aceita só `POST /perguntar` com `{"pergunta": ..., "ano": ...}`, pergunta de até 400 caracteres, e só
   das origens de `ORIGENS_PERMITIDAS` (o Pages e o `mkdocs serve` local);
+- recusa com 413 um corpo acima de 4 KB, pelo `Content-Length` ou durante a leitura, antes de interpretar
+  o JSON;
 - limita os pedidos a 10 por minuto por visitante e 60 por minuto no total, para proteger a cota gratuita.
   Os limites do Cloudflare são aproximados e contados por local;
 - não serve para outro uso do Gemini, porque as instruções e o esquema são fixos no código;
@@ -156,9 +162,31 @@ O vocabulário do proxy (`proxy-assistente/src/vocabulario.js`) repete os códig
 | Variáveis do repositório | `URL_ASSISTENTE` | URL pública do proxy, como `https://eduinfra-assistente.<conta>.workers.dev/perguntar` |
 
 O workflow [`assistente.yml`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/.github/workflows/assistente.yml)
-publica o Worker quando `proxy-assistente/` muda na `main`, ou à mão (`workflow_dispatch`), e envia a
-`GEMINI_API_KEY` como segredo do Worker. O workflow da documentação gera o painel com `URL_ASSISTENTE`;
-sem ela, o bloco do assistente sai desligado e o resto do painel não muda.
+tem dois jobs:
+
+| Job | Quando roda | O que faz |
+| --- | --- | --- |
+| Conferir o proxy e o contrato do Gemini | em todo pull request e push que muda `proxy-assistente/` | confere a sintaxe, monta o Worker com `wrangler deploy --dry-run` (lê o `wrangler.toml` e os limites, sem conta) e roda `proxy-assistente/scripts/testar-gemini.mjs` contra o Gemini de verdade. Sem `GEMINI_API_KEY`, como em PR de fork, o teste com o Gemini é pulado com um aviso |
+| Publicar o proxy do assistente | depois do primeiro, na `main` ou à mão (`workflow_dispatch`) | publica o Worker, envia a `GEMINI_API_KEY` como segredo e faz uma pergunta ao Worker publicado em `URL_ASSISTENTE` |
+
+O workflow da documentação gera o painel com `URL_ASSISTENTE`; sem ela, o bloco do assistente sai
+desligado e o resto do painel não muda.
+
+### Testes
+
+- `tests/test_proxy_assistente.py` roda o Worker no Node com o Gemini e os limites simulados: origem,
+  preflight, pedidos inválidos, corpo grande, limites, erros do Gemini, chave fora das respostas e do log,
+  e vocabulário igual ao do painel e da CLI.
+- `tests/consumo/test_painel.py` roda `EduInfra.responder` para cada consulta e o script da página com um
+  DOM mínimo e o `fetch` simulado: URL ausente, resposta 200, erros 401, 429 e 503, falta de rede e tempo
+  esgotado.
+- `proxy-assistente/scripts/testar-gemini.mjs` é o único que fala com o Gemini. Ele usa o mesmo código do
+  Worker (`interpretar`) com cinco perguntas, três que devem virar consultas e duas que devem ser
+  recusadas, e falha se o contrato da API ou a interpretação não baterem. Gasta cinco pedidos da cota.
+
+```bash
+GEMINI_API_KEY=sua-chave node proxy-assistente/scripts/testar-gemini.mjs
+```
 
 Para testar localmente, com o [Wrangler](https://developers.cloudflare.com/workers/wrangler/):
 
@@ -254,3 +282,4 @@ a pedir a rede estadual.
 | --- | --- | --- | --- | --- |
 | 1.0 | Assistente sobre o catálogo, com regras, modelo opcional e conjunto de teste | [Marcos Vinícius](https://github.com/MarcosViniciusG) |  | 1 de dezembro de 2026 |
 | 1.1 | Assistente no topo do painel com o Gemini, por um proxy no Cloudflare Workers que guarda a chave; as respostas saem das tabelas embutidas | [Marcos Vinícius](https://github.com/MarcosViniciusG) |  | 6 de dezembro de 2026 |
+| 1.2 | Filtros aceitos por consulta, as cinco situações do item, limite do corpo no proxy, teste com o Gemini de verdade e job de PR no `assistente.yml` (revisão do PR #127) | [Marcos Vinícius](https://github.com/MarcosViniciusG) |  | 7 de dezembro de 2026 |

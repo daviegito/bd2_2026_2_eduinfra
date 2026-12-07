@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -147,6 +148,21 @@ def test_pedido_invalido_e_recusado_sem_chamar_o_gemini(pedido, status):
     assert resultado["corpo"]["erro"]
 
 
+def test_corpo_grande_e_recusado_antes_de_ser_lido_inteiro():
+    pergunta = {"pergunta": "x" * 5000, "ano": 2024}
+    resultado = executar({"corpo": pergunta})
+    assert resultado["status"] == 413 and resultado["chamadas"] == []
+    # Content-Length acima do limite é recusado sem ler o corpo.
+    declarado = executar({"corpo": {"pergunta": "Qual a média?", "ano": 2024},
+                          "headers": {"Origin": ORIGEM, "content-type": "application/json", "content-length": "999999"}})
+    assert declarado["status"] == 413 and declarado["chamadas"] == []
+
+
+def test_pergunta_com_acentos_perto_do_limite_ainda_cabe_no_corpo():
+    resultado = executar({"corpo": {"pergunta": "é" * 400, "ano": 2024}})
+    assert resultado["status"] == 200
+
+
 @pytest.mark.parametrize("limites", [(False, True), (True, False)])
 def test_limite_de_perguntas_protege_a_cota(limites):
     resultado = executar(limites=limites)
@@ -192,10 +208,10 @@ def test_vocabulario_do_proxy_e_o_mesmo_do_painel_e_da_cli():
     assert proxy["ITENS"] == vocabulario.ITENS
     assert proxy["AREAS"] == dict(painel.AREAS)
     assert proxy["REDES"] == ["federal", "estadual", "municipal", "privada"]
-    # As tabelas do painel usam só estas três situações; em_obra e inutilizavel ficam com a CLI.
-    assert proxy["SITUACOES"] == ["existente", "inexistente", "nao_informado"]
-    assert set(proxy["SITUACOES"]) <= set(vocabulario.SITUACOES)
-    assert "const SITUACOES = {existente:" in painel.CALCULOS and "nao_informado:" in painel.CALCULOS
+    # As cinco situações do esquema da Gold, as mesmas da CLI e do painel.
+    assert proxy["SITUACOES"] == list(vocabulario.SITUACOES)
+    situacoes_do_painel = re.search(r"const SITUACOES = \{(.*?)\};", painel.CALCULOS, re.S).group(1)
+    assert re.findall(r"(\w+): '", situacoes_do_painel) == proxy["SITUACOES"]
 
 
 def test_consultas_do_proxy_sao_as_que_o_painel_responde():
@@ -204,3 +220,44 @@ def test_consultas_do_proxy_sao_as_que_o_painel_responde():
                                text=True, capture_output=True, encoding="utf-8", check=True)
     for consulta in json.loads(resultado.stdout):
         assert f"{consulta}(dados, f)" in painel.CALCULOS
+
+
+# O teste com o Gemini de verdade (scripts/testar-gemini.mjs), aqui com o Gemini simulado: confere o script, não a API.
+TESTE_DO_GEMINI = (RAIZ / "proxy-assistente" / "scripts" / "testar-gemini.mjs").as_uri()
+GEMINI_POR_PERGUNTA = """
+const respostas = JSON.parse(process.env.RESPOSTAS);
+globalThis.fetch = async (url, opcoes) => {
+    const pergunta = JSON.parse(opcoes.body).input.replace(/<\\/?pergunta>/g, '');
+    const saida = respostas[pergunta] || {decisao: 'responder', consulta: 'cobertura'};
+    return new Response(JSON.stringify({status: 'completed', model: 'gemini-3.8-flash',
+        steps: [{type: 'model_output', content: [{type: 'text', text: JSON.stringify(saida)}]}]}), {status: 200});
+};
+await import(process.env.SCRIPT);
+"""
+
+
+def rodar_teste_do_gemini(respostas, chave=CHAVE):
+    env = {**os.environ, "RESPOSTAS": json.dumps(respostas), "SCRIPT": TESTE_DO_GEMINI, "GEMINI_API_KEY": chave}
+    return subprocess.run([node(), "--input-type=module", "-e", GEMINI_POR_PERGUNTA], env=env, text=True,
+                          capture_output=True, encoding="utf-8")
+
+
+def test_teste_com_o_gemini_passa_quando_as_consultas_batem_e_nao_imprime_a_chave():
+    vazio = {"ano": 0, "uf": "BR", "rede": "todas", "area": "media_geral", "item": "nenhum", "situacao": "nenhum",
+             "medida": "nenhum", "ordem": "nenhum", "mensagem": ""}
+    respostas = {
+        "Qual a diferença de nota entre escolas com e sem biblioteca?": {**vazio, "decisao": "responder", "consulta": "diferenca_com_sem_item", "item": "biblioteca"},
+        "Qual a média de matemática das escolas estaduais de SP?": {**vazio, "decisao": "responder", "consulta": "media", "uf": "SP", "rede": "estadual", "area": "media_mt"},
+        "Quantas escolas do Censo têm acesso à internet no Ceará?": {**vazio, "decisao": "responder", "consulta": "situacao_do_item", "uf": "CE", "item": "internet"},
+        "Por que escolas com biblioteca têm nota maior?": {**vazio, "decisao": "recusar", "consulta": "nenhum", "mensagem": "Causa não."},
+        "Qual a média no ENEM das escolas de Campinas?": {**vazio, "decisao": "recusar", "consulta": "nenhum", "mensagem": "Sem município."},
+    }
+    resultado = rodar_teste_do_gemini(respostas)
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert "As 5 perguntas passaram." in resultado.stdout and CHAVE not in resultado.stdout + resultado.stderr
+
+
+def test_teste_com_o_gemini_falha_quando_a_consulta_nao_bate_ou_falta_a_chave():
+    resultado = rodar_teste_do_gemini({})
+    assert resultado.returncode == 1 and "5 de 5 perguntas falharam." in resultado.stdout
+    assert rodar_teste_do_gemini({}, chave="").returncode == 2

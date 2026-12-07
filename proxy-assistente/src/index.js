@@ -14,6 +14,8 @@ const REVISAO_DA_API = '2026-05-20';
 const MODELO_PADRAO = 'gemini-3.8-flash';
 const TAMANHO_MAXIMO_DA_PERGUNTA = 400;
 const TAMANHO_MAXIMO_DA_MENSAGEM = 300;
+// Uma pergunta de 400 caracteres em UTF-8 e o ano cabem com folga; acima disso o corpo nem é lido.
+const TAMANHO_MAXIMO_DO_CORPO = 4096;
 const TEMPO_LIMITE_MS = 25000;
 // O esquema não usa null: cada campo tem um valor que quer dizer "a pergunta não cita", e a resposta
 // volta ao painel com null nesses campos. Menos ramos no esquema, menos chance de a API recusá-lo.
@@ -48,10 +50,10 @@ Sua única tarefa é traduzir a pergunta de uma pessoa em uma das consultas abai
 Consultas:
 - media: média das escolas no ENEM. Filtros: uf, rede, area.
 - diferenca_com_sem_item: média das escolas que têm e das que não têm um item, a diferença entre elas e a diferença entre escolas parecidas (mesma rede, estado e localização). Filtros: item (obrigatório), uf, rede, area.
-- situacao_do_item: quantas escolas do Censo têm, não têm ou não informaram um item. Filtros: item (obrigatório), uf, rede; preencha situacao quando a pergunta citar uma.
+- situacao_do_item: quantas escolas do Censo têm, não têm, têm em obra, têm inutilizável ou não informaram um item. Filtros: item (obrigatório), uf, rede; preencha situacao quando a pergunta citar uma.
 - cobertura: quantas escolas do ENEM foram encontradas no Censo Escolar. Sem filtros.
 - perfil_das_faixas: o que diferencia as escolas de maior desempenho (os 20% de nota mais alta da própria rede) das de menor (os 20% de nota mais baixa), no Brasil inteiro. Filtros: rede, area e, se a pergunta citar, item; sem item, a resposta traz os itens que mais diferenciam.
-- ranking_de_estados: os estados com maior ou menor valor. medida "media" (média no ENEM; filtros rede, area) ou "pct_com_item" (percentual de escolas do Censo com o item; filtros rede e item, obrigatório). ordem "maior" ou "menor".
+- ranking_de_estados: os estados com maior ou menor valor, entre todos os estados. medida "media" (média no ENEM; filtros rede, area) ou "pct_com_item" (percentual de escolas do Censo com o item; filtros rede e item, obrigatório). ordem "maior" ou "menor".
 
 Itens de infraestrutura:
 ${lista(ITENS)}
@@ -66,6 +68,7 @@ Valores quando a pergunta não cita o filtro: uf "${BRASIL}" (Brasil), rede "${T
 Como decidir:
 - "responder" só quando uma consulta, com esses filtros, responde à pergunta inteira. Se alguma restrição da pergunta não couber nos filtros (município, cidade, região, localização urbana ou rural, uma escola específica, outro indicador), a decisão é "recusar"; responder um recorte maior que o perguntado está errado.
 - Ano só quando a pessoa disser; o painel tem apenas ${ano}.
+- Preencha só os filtros da consulta escolhida; os outros ficam com o valor de "não cita". Se a pergunta depender de um filtro que a consulta não tem (por exemplo, a média só das escolas com um item é diferenca_com_sem_item, não media), escolha a consulta que tem o filtro ou decida "recusar".
 - "Com o item" é a situação existente; "sem o item" é inexistente.
 - "Escolas públicas" não é uma rede do painel: decida "esclarecer" e pergunte qual rede.
 - Recuse, com uma frase curta em mensagem: perguntas causais ("por que", "causa", "efeito"), controle por INSE ou renda, notas ou listas de escolas específicas, mais de um ano, pedidos de SQL e tudo que não estiver nas consultas.
@@ -150,6 +153,30 @@ export async function interpretar(env, pergunta, ano) {
     return {saida: normalizar(saida), modelo: corpo.model || modelo};
 }
 
+// Lê o corpo até o limite, sem guardar o resto: um corpo grande não chega a ocupar memória nem CPU no parse.
+async function lerCorpo(request) {
+    const declarado = Number(request.headers.get('content-length'));
+    if (declarado > TAMANHO_MAXIMO_DO_CORPO) return null;
+    if (!request.body) return '';
+    const leitor = request.body.getReader();
+    const partes = [];
+    let total = 0;
+    for (;;) {
+        const {done, value} = await leitor.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > TAMANHO_MAXIMO_DO_CORPO) {
+            await leitor.cancel();
+            return null;
+        }
+        partes.push(value);
+    }
+    const bytes = new Uint8Array(total);
+    let posicao = 0;
+    for (const parte of partes) { bytes.set(parte, posicao); posicao += parte.byteLength; }
+    return new TextDecoder().decode(bytes);
+}
+
 async function dentroDoLimite(env, visitante) {
     // Os limites do Cloudflare são aproximados e por local; protegem a cota gratuita contra excesso, não contra ataque.
     if (env.LIMITE_POR_VISITANTE && !(await env.LIMITE_POR_VISITANTE.limit({key: visitante})).success) return false;
@@ -180,8 +207,10 @@ export default {
         if (!(await dentroDoLimite(env, request.headers.get('CF-Connecting-IP') || 'desconhecido')))
             return responder(429, {erro: 'Muitas perguntas seguidas; espere um minuto e tente de novo.'});
 
+        const texto = await lerCorpo(request);
+        if (texto === null) return responder(413, {erro: 'O pedido é grande demais; mande só a pergunta.'});
         let corpo;
-        try { corpo = await request.json(); } catch (erro) { return responder(400, {erro: 'O corpo precisa ser JSON.'}); }
+        try { corpo = JSON.parse(texto); } catch (erro) { return responder(400, {erro: 'O corpo precisa ser JSON.'}); }
         const pergunta = typeof corpo?.pergunta === 'string' ? corpo.pergunta.trim() : '';
         if (!pergunta) return responder(400, {erro: 'Escreva uma pergunta.'});
         if (pergunta.length > TAMANHO_MAXIMO_DA_PERGUNTA)
