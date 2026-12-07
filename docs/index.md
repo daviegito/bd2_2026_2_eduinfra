@@ -1,17 +1,42 @@
 # EduInfra AI
 
-Infraestrutura escolar e desempenho educacional — projeto de Sistemas de
-Banco de Dados 2, UnB/FCTE, 2026/2.
+**Infraestrutura escolar e desempenho no ENEM**
 
-**Pergunta de gestão:** como a infraestrutura das escolas se relaciona com o
-desempenho dos estudantes no ENEM?
+Uma escola com biblioteca, laboratório de ciências ou acesso à internet
+apresenta desempenho diferente no ENEM? O EduInfra AI cruza dados do
+**Censo Escolar e do ENEM de 2024** para investigar essas relações e apoiar
+gestores na identificação de necessidades de infraestrutura.
 
-O projeto combina um histórico de vistorias escolares com uma camada analítica.
-Gestores e pesquisadores exploram esses dados pelo [painel](painel.html) e por um
-assistente em linguagem natural, e o sistema de vistorias recebe de volta a fila
-das escolas a visitar primeiro.
+Projeto de Sistemas de Banco de Dados 2 — UnB/FCTE, 2026/2.
 
-## Estado atual — E4
+!!! question "Nossa pergunta de gestão"
+
+    **Como a infraestrutura das escolas se relaciona com o desempenho dos estudantes no ENEM?**
+
+## Um exemplo do que investigamos
+
+Comparamos o desempenho de escolas **com e sem biblioteca**, considerando
+escolas da mesma rede de ensino, UF e localização urbana ou rural. O painel
+apresenta a diferença observada, a quantidade de escolas comparáveis e a
+margem de erro.
+
+**Essa comparação mostra uma associação. Ela não prova que construir uma
+biblioteca, por si só, aumenta a nota no ENEM.**
+
+## Para quem e para quê?
+
+- **Gestores educacionais:** identificar carências e explorar indicadores
+  para apoiar o planejamento.
+- **Pesquisadores:** consultar relações entre infraestrutura e desempenho,
+  com definições e limitações documentadas.
+- **Equipes de vistoria:** consultar a fila de escolas priorizadas pela regra
+  do projeto.
+
+[Explorar o painel](painel.html){ .md-button .md-button--primary }
+[Entender a arquitetura](arquitetura.md){ .md-button }
+[Consultar o dicionário de dados](dicionario-de-dados.md){ .md-button }
+
+## O que construímos — Entrega 4 { #estado-atual-e4 }
 
 | Implementado | Fica para depois da disciplina |
 | --- | --- |

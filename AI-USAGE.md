@@ -1391,3 +1391,17 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   aprovados; MkDocs em modo estrito aprovado em cópia temporária com o catálogo
   dbt já publicado.
 - **Quem revisou:** revisão humana pendente.
+
+### 2026-12-07 — Contexto e pergunta de gestão em destaque na home
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** Pedro Vargas.
+- **O que foi pedido:** explicar o projeto antes da tabela de entregas, destacar
+  a pergunta de gestão e dar um exemplo acessível; texto aprovado antes da edição.
+- **Onde:** `docs/index.md` e este registro.
+- **O que foi aproveitado:** abertura sobre Censo e ENEM 2024, pergunta destacada,
+  comparação de escolas com/sem biblioteca, públicos e links de acesso.
+- **Como foi verificado:** conferência das regras na documentação da Gold;
+  verificador de caminhos e MkDocs estrito antes da publicação. Painel e catálogo
+  publicados são reutilizados sem reconstrução da Gold nem alteração dos dados.
+- **Quem revisou:** Pedro Vargas aprovou o texto proposto.
