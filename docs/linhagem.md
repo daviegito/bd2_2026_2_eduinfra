@@ -135,7 +135,7 @@ juntam com o Censo, então não chegam à Gold ([LGPD](lgpd.md)).
 | Consumidor | O que lê | Declaração |
 | --- | --- | --- |
 | Painel analítico (`consumo/painel.py`) | `escola_desempenho_infra`, `cobertura_enem`, `dim_item`, `infra_por_uf`, `desempenho_por_recorte`, `comparacao_com_sem_item` e `perfil_alto_baixo_desempenho` | exposure `painel_analitico` |
-| Camada semântica (`src/eduinfra/semantica`, `eduinfra consultar-metrica`) | `dim_escola`, `dim_escola_infraestrutura`, `dim_municipio`, `dim_item`, `fato_desempenho_escola_ano` e a entrada `enem_escola_ano`, pelas views e funções do schema `metricas`. Sem o ENEM, publica só `pct_escolas_por_situacao_do_item` e lê `dim_escola`, `dim_escola_infraestrutura`, `dim_municipio` e `dim_item` | exposure `camada_semantica`, com uma variante para cada modo |
+| Camada semântica (`src/eduinfra/semantica`, `eduinfra consultar-metrica`) | `dim_escola`, `dim_escola_infraestrutura`, `dim_municipio`, `dim_item`, `fato_desempenho_escola_ano` e a entrada `enem_escola_ano`, pelas views e funções do schema `metricas`, e `perfil_alto_baixo_desempenho`, que a fórmula da métrica do perfil lê direto. Sem o ENEM, publica só `pct_escolas_por_situacao_do_item` e lê `dim_escola`, `dim_escola_infraestrutura`, `dim_municipio` e `dim_item` | exposure `camada_semantica`, com uma variante para cada modo |
 | ETL reverso (issue #85) | a definir | entra como exposure quando for mergeado |
 
 O teste `tests/gold/test_catalogo_gold.py` falha em sete casos:
@@ -145,8 +145,9 @@ O teste `tests/gold/test_catalogo_gold.py` falha em sete casos:
 - um exposure sem dono ou apontando para modelo ou fonte que não existe;
 - o painel passando a ler uma tabela da Gold que não está no exposure;
 - a camada semântica passando a ler uma tabela que não está no exposure, com ou
-  sem ENEM. A comparação usa o SQL de `metricas/sql/` de cada modo, e o campo
-  `fonte` das métricas ativas precisa estar no exposure. Com o dbt instalado, o
+  sem ENEM. A comparação usa o SQL de `metricas/sql/` de cada modo e as fórmulas
+  das métricas publicadas nesse modo, e o campo `fonte` das métricas ativas precisa
+  estar no exposure. Com o dbt instalado, o
   teste também gera o catálogo nos dois modos e confere o exposure no
   `manifest.json`.
 - um modelo lido pelo painel ou pela camada semântica sem dono (`config.meta.dono`)

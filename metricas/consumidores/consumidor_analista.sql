@@ -17,3 +17,6 @@ select 'pct_escolas_por_situacao_do_item' as metrica,
 
 select 'cobertura_enem_censo' as metrica,
        metricas.cobertura_enem_censo('{"ano":2024}'::jsonb) as resultado;
+
+select 'perfil_alto_baixo_desempenho' as metrica,
+       metricas.perfil_alto_baixo_desempenho('{"ano":2024,"rede":"estadual","area":"media_geral"}'::jsonb) as resultado;

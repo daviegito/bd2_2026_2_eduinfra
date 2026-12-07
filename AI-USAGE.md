@@ -1215,3 +1215,27 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   O deploy no Cloudflare e a chamada real ao Gemini não foram executados, porque dependem das contas e dos
   segredos do responsável.
 - **Quem revisou:** revisão humana pendente.
+
+### 2026-12-06 — Métrica do perfil alto e baixo desempenho na camada semântica (#94)
+
+- **Ferramenta:** Claude Code, como auxílio.
+- **Pessoa responsável:** BrzGab. Escolheu o caminho de ler a tabela pronta da Gold com filtros de ano, rede
+  e área, manter o painel lendo a Gold com o teste de consistência (padrão da #104) e deixar a #94 aberta
+  pelo critério "o painel lê a camada semântica". Decidiu o que entrava em cada rodada de revisão do PR #128.
+- **O que foi pedido:** ajuda para escrever a definição da métrica, o teste de consistência com o painel, o
+  suporte no assistente, a fixture da bancada e a documentação, e para aplicar as revisões do PR.
+- **Onde:** `metricas/perfil_alto_baixo_desempenho.yml`, `metricas/consumidores/consumidor_analista.sql`,
+  `src/eduinfra/semantica/__init__.py`, `src/eduinfra/assistente/`, `tests/consumo/test_consumo_duplo.py`,
+  `tests/gold/test_catalogo_gold.py`, `tests/test_metricas.py`, `tests/test_semantica.py`,
+  `tests/assistente/`, `tests/preparar_semantica.py`, `docs/evidencias/issue-94/fixture_perfil.sql`,
+  `transformacao/models/marts/gestao/gestao.yml`, `docs/metricas.md`, `docs/assistente.md` e
+  `docs/linhagem.md`.
+- **O que foi aproveitado:** a métrica, os testes, o reconhecimento das perguntas do perfil no assistente e
+  os ajustes das revisões. Foram descartados: tirar o painel da Gold nesta PR e criar uma view-base nova
+  para o perfil.
+- **Como foi verificado:** suíte sem banco; testes do job `Validar contrato semântico e papéis` contra
+  PostgreSQL 16 descartável preparado com `tests/preparar_semantica.py`, sem testes ignorados;
+  `test_catalogo_gold.py` com o dbt instalado (`dbt parse` com e sem ENEM); comparação do perfil da Gold
+  com a métrica na bancada; supressão conferida com 9 e 10 escolas; CI do PR, incluindo o consumo duplo com
+  a Gold real.
+- **Quem revisou:** daviegito e PedroDev-sketch, no PR #128.
