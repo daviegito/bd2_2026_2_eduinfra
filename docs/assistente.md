@@ -10,7 +10,7 @@ para quem pergunta pelo assistente, como vale para o painel.
 
 | Faz | Não faz |
 | --- | --- |
-| Responde as cinco métricas ativas: `media_enem_escolas`, `diferenca_media_com_sem_item`, `pct_escolas_por_situacao_do_item`, `cobertura_enem_censo` e `perfil_alto_baixo_desempenho` | Responder `prioridade_vistoria`, que ainda é rascunho e não está publicada |
+| Responde as cinco métricas de grupo: `media_enem_escolas`, `diferenca_media_com_sem_item`, `pct_escolas_por_situacao_do_item`, `cobertura_enem_censo` e `perfil_alto_baixo_desempenho` | Responder `prioridade_vistoria`, que lista escolas e vai só para o [ETL reverso](etl-reverso.md) |
 | Aceita os filtros do catálogo: ano, UF, município, rede, localização, área, item e situação. O perfil alto x baixo aceita só ano, rede e área; com outro filtro, a pergunta é recusada | Agrupar ("por UF", "por município"), comparar anos ou responder mais de um recorte por pergunta |
 | Mostra na resposta o valor, o recorte aplicado, a definição, a versão da métrica e a regra de supressão | Inventar um ano: sem ano na pergunta, ele pergunta qual é |
 | Explica quando a média é suprimida (menos de 10 escolas) | Interpretar causa, controlar por INSE ou falar de uma escola específica |

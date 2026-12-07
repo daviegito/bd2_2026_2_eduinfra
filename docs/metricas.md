@@ -12,7 +12,7 @@ seguir essa definição.
 | [`pct_escolas_por_situacao_do_item`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/pct_escolas_por_situacao_do_item.yml) | Percentual de escolas por situação de um item | grupo filtrado x situação | 1.2.0 |
 | [`cobertura_enem_censo`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/cobertura_enem_censo.yml) | Percentual de escolas do ENEM encontradas no Censo | nacional x ano | 1.2.0 |
 | [`perfil_alto_baixo_desempenho`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/perfil_alto_baixo_desempenho.yml) | O que as escolas da faixa alta de nota têm e as da faixa baixa não | rede x área x característica | 1.0.0 |
-| [`prioridade_vistoria`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/prioridade_vistoria.yml) | Escolas públicas a vistoriar primeiro | escola | 0.3.0 (rascunho) |
+| [`prioridade_vistoria`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/prioridade_vistoria.yml) | Escolas públicas a vistoriar primeiro, lidas pelo [ETL reverso](etl-reverso.md) | escola | 1.0.0 |
 
 ## Regras comuns
 
@@ -165,8 +165,8 @@ anteriores ao controle de acesso. Não expõe credenciais no resultado.
 Após mudar o catálogo ou reconstruir a Gold, execute a publicação novamente.
 A interface Python verifica versão e hash composto (YAML, todos os arquivos SQL e versão da interface) contra `metricas.definicoes`; se divergirem,
 a leitura falha pedindo republicação. Leitores SQL devem acompanhar essa view para
-identificar a versão publicada. `prioridade_vistoria` segue como rascunho, sem função
-publicada: depende da confirmação das regras para a #85.
+identificar a versão publicada. `prioridade_vistoria` é publicada como as demais e só o
+[ETL reverso](etl-reverso.md) a consome.
 
 A migração dos cálculos duplicados do painel e dos outros consumidores deve ocorrer
 nas respectivas issues. Esta interface não altera a branch de outro integrante.
@@ -250,5 +250,5 @@ grupos com 10 e 11 escolas que a Gold ainda publica. Desfaça a mudança depois.
 
 Limites desta etapa. Os números do painel continuam vindo das tabelas da Gold: o teste
 garante que coincidem com a camada semântica na amostra acima, mas o painel ainda não os lê
-dela (#94). O ETL reverso (#85) não existe, então não entra na comparação.
-`prioridade_vistoria` segue em rascunho e fora do consumo.
+dela. `prioridade_vistoria` não entra na comparação porque lista escolas e só o
+ETL reverso a lê.
