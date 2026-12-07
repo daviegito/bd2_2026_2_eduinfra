@@ -12,10 +12,10 @@ import yaml
 from eduinfra import assistente, cli
 from eduinfra.assistente.interpretacao import Pedido
 from eduinfra.assistente.modelo import BETAS, MODELO_PADRAO, ModeloClaude
-from eduinfra.semantica import carregar_definicoes
+from eduinfra.assistente import definicoes_do_assistente
 
 CONJUNTO = yaml.safe_load((Path(__file__).parent / "perguntas.yml").read_text(encoding="utf-8"))
-DEFINICOES = carregar_definicoes()
+DEFINICOES = definicoes_do_assistente()
 
 DADOS = {
     "media_enem_escolas": [{"n_escolas": 1234, "media": 512.345, "desvio_padrao": 45.6}],

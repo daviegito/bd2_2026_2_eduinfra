@@ -5,10 +5,10 @@ import yaml
 
 from eduinfra.assistente import regras
 from eduinfra.assistente.interpretacao import Esclarecimento, NaoEntendida, Pedido, Recusa, conferir
-from eduinfra.semantica import carregar_definicoes
+from eduinfra.assistente import definicoes_do_assistente
 
 CONJUNTO = yaml.safe_load((Path(__file__).parent / "perguntas.yml").read_text(encoding="utf-8"))
-DEFINICOES = carregar_definicoes()
+DEFINICOES = definicoes_do_assistente()
 
 
 def interpretar_e_conferir(pergunta: str):

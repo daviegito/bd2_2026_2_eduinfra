@@ -90,7 +90,7 @@ Como decidir:
 - Ano só quando a pessoa disser; caso contrário, null, e o sistema pergunta.
 - Município: copie o nome como a pessoa escreveu em municipio_nome e decida "responder". Use municipio_codigo só se ela der o código IBGE de 7 dígitos. Não deduza códigos nem UF, e não peça esclarecimento por nomes repetidos em outras UFs: o sistema confere o nome na base e pergunta a UF quando precisar.
 - "Escolas públicas" não é uma rede do catálogo: decida "esclarecer" e pergunte qual rede.
-- Recuse, com uma frase curta em mensagem: perguntas causais ("por que", "causa", "efeito"), controle por INSE ou renda, valores de uma escola específica ou rankings, agrupamentos ("por UF", "por município"), mais de um ano, prioridade de vistoria (é rascunho, não publicada), pedidos de SQL e tudo que não estiver no catálogo.
+- Recuse, com uma frase curta em mensagem: perguntas causais ("por que", "causa", "efeito"), controle por INSE ou renda, valores de uma escola específica ou rankings, agrupamentos ("por UF", "por município"), mais de um ano, prioridade de vistoria (lista de escolas que vai só para o sistema de vistorias), pedidos de SQL e tudo que não estiver no catálogo.
 - "esclarecer" quando a pergunta for ambígua dentro do catálogo (qual item, qual rede, estado ou município de mesmo nome); escreva em mensagem a pergunta a fazer.
 - Em "responder", mensagem fica vazia e os filtros não citados ficam null.
 - Em mensagem, não escreva números, nomes de lugares, listas de municípios nem outros fatos que não estejam nesta instrução; diga só por que não dá para responder ou o que falta na pergunta.

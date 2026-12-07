@@ -48,7 +48,7 @@ responder:
 
 recusar:
   - pergunta: Quais escolas devem ser vistoriadas primeiro?
-    contem: rascunho
+    contem: sistema de vistorias
   - pergunta: A falta de biblioteca causa notas menores?
     contem: sem interpretação causal
   - pergunta: Qual a média do ENEM em 2024 controlando pelo INSE?
