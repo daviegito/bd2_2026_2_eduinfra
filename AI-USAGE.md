@@ -1293,3 +1293,18 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   `gemini-3.5-flash-lite` à Interactions API não está na documentação e fica provado ou não pelo teste com
   o Gemini real.
 - **Quem revisou:** revisão humana pendente.
+
+### 2026-12-07 — gemini-3.5-flash-lite como modelo principal do assistente
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG. Decidiu a troca depois de conferir as cotas no painel do AI Studio.
+- **Pedido:** inverter os modelos do proxy depois do teste real no PR #127, em que o `gemini-3.5-flash-lite`
+  acertou as três perguntas e o `gemini-3.8-flash` ficou sem resposta (sobrecarga e cota de 20 pedidos por
+  dia esgotada).
+- **O que foi aproveitado:** `gemini-3.5-flash-lite` como `MODELO` (15 por minuto, 500 por dia) e
+  `gemini-3.8-flash` como `MODELO_RESERVA` (5 por minuto, 20 por dia); limites do Cloudflare em 5 por
+  visitante e 15 no total por minuto; o teste com o Gemini mandando só uma pergunta ao reserva; os testes e
+  a documentação.
+- **Como foi verificado:** cotas lidas pelo responsável no painel do AI Studio em 2026-12-07; testes do
+  Worker e do script com o Gemini simulado; suíte sem banco; `wrangler deploy --dry-run`.
+- **Quem revisou:** revisão humana pendente.

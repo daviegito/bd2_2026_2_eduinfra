@@ -6,20 +6,20 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 
 [vars]
-MODELO = "gemini-3.8-flash"
+MODELO = "gemini-3.5-flash-lite"
 # Usado quando o principal está sobrecarregado ou sem cota; vazio desliga.
-MODELO_RESERVA = "gemini-3.5-flash-lite"
+MODELO_RESERVA = "gemini-3.8-flash"
 # O painel publicado e o mkdocs serve local.
 ORIGENS_PERMITIDAS = "https://daviegito.github.io,http://127.0.0.1:8000,http://localhost:8000"
 
-# Protegem a cota gratuita do Gemini, de 5 pedidos por minuto por modelo no gemini-3.8-flash. São aproximados
-# e contados por local do Cloudflare.
+# Protegem a cota gratuita do Gemini: 15 pedidos por minuto e 500 por dia no gemini-3.5-flash-lite, mais 5 por
+# minuto e 20 por dia no reserva. São aproximados e contados por local do Cloudflare.
 [[ratelimits]]
 name = "LIMITE_POR_VISITANTE"
 namespace_id = "1001"
 
   [ratelimits.simple]
-  limit = 4
+  limit = 5
   period = 60
 
 [[ratelimits]]
@@ -27,5 +27,5 @@ name = "LIMITE_GERAL"
 namespace_id = "1002"
 
   [ratelimits.simple]
-  limit = 8
+  limit = 15
   period = 60

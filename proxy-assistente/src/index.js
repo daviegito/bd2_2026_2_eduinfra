@@ -11,10 +11,11 @@ import {AREAS, CONSULTAS, ITENS, REDES, SITUACOES, UFS} from './vocabulario.js';
 
 const API_GEMINI = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const REVISAO_DA_API = '2026-05-20';
-const MODELO_PADRAO = 'gemini-3.8-flash';
-// Cada modelo tem a própria cota gratuita por projeto (o gemini-3.8-flash aceita 5 pedidos por minuto); quando o
-// principal está sobrecarregado ou sem cota, a pergunta vai para o reserva em vez de gastar outro pedido no mesmo.
-const MODELO_RESERVA_PADRAO = 'gemini-3.5-flash-lite';
+// Cada modelo tem a própria cota gratuita por projeto. No painel de cotas do AI Studio, em 7/12/2026: o
+// gemini-3.5-flash-lite aceita 15 pedidos por minuto e 500 por dia; o gemini-3.8-flash, 5 por minuto e 20 por dia.
+// Quando o principal está sobrecarregado ou sem cota, a pergunta vai para o reserva em vez de gastar outro pedido no mesmo.
+const MODELO_PADRAO = 'gemini-3.5-flash-lite';
+const MODELO_RESERVA_PADRAO = 'gemini-3.8-flash';
 const TAMANHO_MAXIMO_DA_PERGUNTA = 400;
 const TAMANHO_MAXIMO_DA_MENSAGEM = 300;
 // Uma pergunta de 400 caracteres em UTF-8 e o ano cabem com folga; acima disso o corpo nem é lido.

@@ -4,8 +4,8 @@
  * Testa o modelo principal e o reserva, cada um sozinho, porque o Worker pode responder com qualquer um deles.
  *
  * Uso: GEMINI_API_KEY=... node proxy-assistente/scripts/testar-gemini.mjs
- * Gasta três pedidos da cota de cada modelo, com 20 s entre as perguntas para caber no limite gratuito de 5 por
- * minuto. Imprime a data, o modelo e a saída de cada pergunta; nunca a chave.
+ * O principal recebe as três perguntas; o reserva, só a primeira, porque a cota gratuita dele é de 20 pedidos por
+ * dia. Há 5 s entre as perguntas. Imprime a data, o modelo e a saída de cada pergunta; nunca a chave.
  *
  * Saída: 0 quando nenhum modelo falhou no contrato e ao menos um respondeu tudo; 1 quando algum modelo recusou o
  * pedido ou interpretou errado; 3 quando o Gemini só respondeu sobrecarga ou cota, e o teste não conclui nada.
@@ -26,16 +26,18 @@ if (!chave) {
     console.error('Defina GEMINI_API_KEY para rodar o teste com o Gemini.');
     process.exit(2);
 }
-const intervalo = Number(process.env.INTERVALO_MS ?? 20000);
+const intervalo = Number(process.env.INTERVALO_MS ?? 5000);
 const modelos = [...new Set(modelosDasTentativas({MODELO: process.env.MODELO, MODELO_RESERVA: process.env.MODELO_RESERVA}))];
 // Cada modelo sozinho: sem reserva, o erro de um não é escondido pelo outro.
 const envDo = modelo => ({GEMINI_API_KEY: chave, MODELO: modelo, MODELO_RESERVA: ''});
+// O principal responde quase tudo; o reserva só confere o contrato, com uma pergunta, para poupar a cota dele.
+const perguntasDo = modelo => modelo === modelos[0] ? CASOS.length : 1;
 const resultado = Object.fromEntries(modelos.map(m => [m, {ok: 0, contrato: 0, passageiro: 0}]));
 
 console.log(`Teste com o Gemini em ${new Date().toISOString()}, modelos ${modelos.join(' e ')}`);
 for (const [indice, {pergunta, esperado}] of CASOS.entries()) {
     if (indice > 0 && intervalo) await new Promise(r => setTimeout(r, intervalo));
-    for (const modelo of modelos) {
+    for (const modelo of modelos.filter(m => indice < perguntasDo(m))) {
         const contagem = resultado[modelo];
         let saida;
         try {
@@ -63,7 +65,7 @@ if (valores.some(c => c.contrato)) {
     console.log('Falhou: um modelo recusou o pedido ou interpretou errado.');
     process.exit(1);
 }
-if (!valores.some(c => c.ok === CASOS.length)) {
+if (!Object.entries(resultado).some(([modelo, c]) => c.ok === perguntasDo(modelo))) {
     console.log('Inconclusivo: o Gemini só respondeu sobrecarga ou cota. Rode de novo mais tarde.');
     process.exit(3);
 }
