@@ -34,7 +34,8 @@ PALAVRAS_ALTO = {"alto", "alta", "altos", "altas"}
 PALAVRAS_BAIXO = {"baixo", "baixa", "baixos", "baixas"}
 PALAVRAS_PERFIL = {"perfil", "perfis", "faixa", "faixas", "quinto", "quintos", "quintil", "quintis", "diferencia",
                    "diferenciam", "caracteristica", "caracteristicas", "mais", "menos", "rendimento"}
-AGRUPAMENTOS = {"uf", "ufs", "estado", "estados", "municipio", "municipios", "cidade", "cidades", "regiao", "regioes", "escola", "escolas", "ano", "anos"}
+UM_RECORTE_POR_PERGUNTA = {"perfil_alto_baixo_desempenho": "O perfil", "diferenca_media_com_sem_item": "A diferença"}
+AGRUPAMENTOS = {"uf","ufs", "estado", "estados", "municipio", "municipios", "cidade", "cidades", "regiao", "regioes", "escola", "escolas", "ano", "anos"}
 
 RECUSA_PRIORIDADE = ("A prioridade de vistoria (prioridade_vistoria) ainda é rascunho no catálogo e não está "
                      "publicada; o assistente não a responde.")
@@ -113,10 +114,10 @@ def interpretar(texto: str) -> Pedido | Recusa | Esclarecimento | NaoEntendida:
     if metrica == "perfil_alto_baixo_desempenho":
         for i in palavras_do_perfil:
             frase.consumir(i)
-    if metrica == "perfil_alto_baixo_desempenho" and _agrupa_por_rede_ou_area(frase):
-        return Esclarecimento("O perfil responde uma rede e uma área por pergunta. Qual rede (federal, estadual, "
-                              "municipal ou privada) e qual área? Sem rede, a resposta junta todas as redes; "
-                              "sem área, usa a média geral.")
+    if metrica in UM_RECORTE_POR_PERGUNTA and _agrupa_por_rede_ou_area(frase):
+        return Esclarecimento(f"{UM_RECORTE_POR_PERGUNTA[metrica]} responde uma rede e uma área por pergunta. "
+                              "Qual rede (federal, estadual, municipal ou privada) e qual área? Sem rede, a resposta "
+                              "junta todas as redes; sem área, usa a média geral.")
     if metrica is None:
         return NaoEntendida(frase.sobras())
     sobras = frase.sobras()
@@ -158,8 +159,8 @@ def _recusa_explicita(frase: _Frase) -> Recusa | None:
 
 
 def _agrupa_por_rede_ou_area(frase: _Frase) -> bool:
-    """"Por rede" e "por área" pedem um agrupamento. A diferença já devolve uma linha por rede, mas o perfil
-    devolve um recorte só: responder sem avisar daria a linha "todas" no lugar do que foi pedido."""
+    """"Por rede" e "por área" pedem um agrupamento. O perfil e a diferença devolvem um recorte só: responder
+    sem avisar daria a linha "todas" no lugar do que foi pedido."""
     return any(token == "por" and frase.em(i + 1) in ("rede", "redes", "area", "areas", "prova", "provas", "disciplina")
                for i, token in enumerate(frase.tokens))
 

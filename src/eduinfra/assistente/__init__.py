@@ -183,16 +183,45 @@ def _corpo_media(pedido: Pedido, dados: list) -> str:
 def _corpo_diferenca(pedido: Pedido, dados: list) -> str:
     item = vocabulario.ITENS[pedido.filtros["item"]].lower()
     if not dados:
-        return (f"Nenhuma rede tem 10 ou mais escolas com e sem {item} neste recorte, "
-                "então a diferença é suprimida.")
-    linhas = [f"Diferença de média no ENEM ({_area(pedido)}) entre escolas com e sem {item}, por rede:"]
-    for linha in dados:
-        linhas.append(
-            f"- {linha['rede']}: com {_numero(linha['media_com'])} ({_inteiro(linha['n_com'])} escolas), "
-            f"sem {_numero(linha['media_sem'])} ({_inteiro(linha['n_sem'])} escolas); "
-            f"diferença de {_numero(linha['diferenca'])} pontos."
-        )
-    return "\n".join(linhas)
+        return f"Nenhuma escola com nota declarou ter ou não ter {item} neste recorte."
+    linha = dados[0]
+    if not linha["n_com"] or not linha["n_sem"]:
+        return _sem_os_dois_lados(linha, item)
+    return "\n".join([_diferenca_ajustada(pedido, linha, item), _diferenca_do_recorte(linha, item)])
+
+
+def _sem_os_dois_lados(linha: dict, item: str) -> str:
+    if linha["n_sem"]:
+        lado = f"tem {item} ({_inteiro(linha['n_sem'])} não têm)"
+    else:
+        lado = f"está sem {item} ({_inteiro(linha['n_com'])} têm)"
+    return f"Não há escolas dos dois lados para comparar: nenhuma escola com nota deste recorte {lado}."
+
+
+def _diferenca_ajustada(pedido: Pedido, linha: dict, item: str) -> str:
+    comparaveis = (f"{_inteiro(linha['n_escolas_comparaveis'])} escolas, "
+                   f"{_numero(linha['pct_escolas_comparaveis'])}% do recorte")
+    if linha["diferenca_ajustada"] is None:
+        return (f"Sem comparação entre escolas parecidas: os grupos de mesma rede, estado e localização com "
+                f"escolas suficientes dos dois lados reúnem {comparaveis}, abaixo do mínimo da métrica, "
+                "e a diferença é suprimida.")
+    diferenca = float(linha["diferenca_ajustada"])
+    texto = (f"Comparando escolas da mesma rede, estado e localização, as que têm {item} têm média "
+             f"{_numero(abs(diferenca))} pontos {'maior' if diferenca >= 0 else 'menor'} ({_area(pedido)}) "
+             f"que as que não têm, com margem de erro de {_numero(linha['margem_ajustada'])} pontos "
+             f"({comparaveis}).")
+    if not linha["diferenca_clara"]:
+        texto += " A diferença cabe na margem de erro, então não dá para dizer que ela existe."
+    return texto
+
+
+def _diferenca_do_recorte(linha: dict, item: str) -> str:
+    if linha["diferenca"] is None:
+        return (f"Sem o ajuste, a média simples fica suprimida, porque um dos lados tem menos escolas que o mínimo "
+                f"({_inteiro(linha['n_com'])} com {item} e {_inteiro(linha['n_sem'])} sem).")
+    return (f"Sem o ajuste, misturando redes, estados e localizações: com {_numero(linha['media_com'])} "
+            f"({_inteiro(linha['n_com'])} escolas), sem {_numero(linha['media_sem'])} "
+            f"({_inteiro(linha['n_sem'])} escolas), diferença de {_numero(linha['diferenca'])} pontos.")
 
 
 def _corpo_percentual(pedido: Pedido, dados: list) -> str:

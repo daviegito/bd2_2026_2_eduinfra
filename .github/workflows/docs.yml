@@ -20,6 +20,7 @@ on:
       - "tests/consumo/test_painel.py"
       - "src/eduinfra/gold/auditoria.py"
       - "tests/consumo/test_consumo_duplo.py"
+      - "tests/gold/test_gestao_dbt.py"
       - "tests/gold/test_catalogo_gold.py"
       - "scripts/verificar_caminhos.py"
       - "pyproject.toml"
@@ -63,6 +64,7 @@ on:
       - "tests/consumo/test_painel.py"
       - "src/eduinfra/gold/auditoria.py"
       - "tests/consumo/test_consumo_duplo.py"
+      - "tests/gold/test_gestao_dbt.py"
       - "tests/gold/test_catalogo_gold.py"
       - "scripts/verificar_caminhos.py"
       - "pyproject.toml"
@@ -216,6 +218,9 @@ jobs:
       - name: Validar anonimização no PostgreSQL (integração)
         run: |
           docker compose --profile admin run --no-deps --rm --entrypoint uv migracao run --locked --group dev pytest tests/origem/test_anonimizacao_integracao.py -q -m integracao
+      - name: Testar as tabelas de gestão com escolas de resultado conhecido (integração)
+        run: |
+          docker compose run --no-deps --rm -e DATABASE_URL_ADMIN=postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@banco:5432/$POSTGRES_DB --entrypoint sh carga -c 'uv run --locked --group dev --group transformacao pytest tests/gold/test_gestao_dbt.py -q -rs -m integracao --junitxml=/tmp/gestao.xml && uv run --no-sync python -c "import xml.etree.ElementTree as E; r=E.parse(\"/tmp/gestao.xml\"); assert sum(int(s.get(\"skipped\",0)) for s in r.iter(\"testsuite\")) == 0, \"Testes de gestão não podem ser ignorados no CI\""'
       - name: Publicar as métricas e conferir o consumo duplo (painel x camada semântica)
         run: |
           docker compose run --no-deps --rm carga publicar-metricas

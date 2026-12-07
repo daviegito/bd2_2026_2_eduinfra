@@ -104,3 +104,4 @@ nav:
       - Template ADR: adr/0000-template.md
       - Evidência ADR 0005: evidencias/adr-0005/README.md
       - Evidência Retenção WAL: evidencias/issue-60/retencao-wal.md
+      - Evidência INSE no estrato: evidencias/issue-122/inse-no-estrato.md

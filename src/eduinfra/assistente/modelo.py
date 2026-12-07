@@ -84,7 +84,7 @@ Redes: federal, estadual, municipal, privada. Localização: urbana, rural.
 Como decidir:
 - "responder" só quando uma única métrica, com os filtros acima, responde à pergunta inteira. Se alguma restrição da pergunta não puder ser expressa nos filtros, a decisão é "recusar"; responder um recorte maior que o perguntado está errado.
 - "Com o item" é a situação existente; "sem o item" é inexistente. Na média, item e situação andam juntos.
-- Uma comparação entre escolas com e sem um item é a métrica diferenca_media_com_sem_item, que já devolve uma linha por rede; não preencha situacao nela.
+- Uma comparação entre escolas com e sem um item é a métrica diferenca_media_com_sem_item, que já compara só escolas da mesma rede, estado e localização e devolve uma linha para o recorte; rede só entra se a pessoa citar uma, e não preencha situacao nela.
 - "O que diferencia escolas de alto e baixo desempenho" (faixa alta e baixa, perfil das faixas) é perfil_alto_baixo_desempenho: aceita só ano, rede e área; sem UF, município, localização ou item.
 - Na métrica de percentual a situação não é filtro: se a pergunta citar uma situação, preencha situacao assim mesmo, e o sistema a destaca na resposta.
 - Ano só quando a pessoa disser; caso contrário, null, e o sistema pergunta.

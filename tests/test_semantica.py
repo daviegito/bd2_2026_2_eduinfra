@@ -19,6 +19,27 @@ def test_nome_nao_e_interpolado_da_entrada():
         semantica.consultar("", "x);drop schema gold;--", {"ano": 2024})
 
 
+def test_formula_recebe_todos_os_limites_numericos_da_supressao():
+    formula = "n >= {{ minimo }} and pct >= {{ cobertura_minima_pct }}"
+    supressao = {"minimo": 10, "cobertura_minima_pct": 50, "regra": "texto"}
+    assert semantica.aplicar_limites(formula, supressao) == "n >= 10 and pct >= 50"
+
+
+def test_formula_com_limite_sem_valor_e_recusada():
+    with pytest.raises(ValueError, match="limite sem valor"):
+        semantica.aplicar_limites("pct >= {{ cobertura_minima_pct }}", {"minimo": 10, "regra": "texto"})
+
+
+def test_limite_decimal_entra_na_formula():
+    assert semantica.aplicar_limites("pct >= {{ cobertura_minima_pct }}", {"cobertura_minima_pct": 50.5}) == "pct >= 50.5"
+
+
+@pytest.mark.parametrize("valor", ["50", True, None, float("nan"), float("inf")])
+def test_limite_que_nao_e_numero_e_recusado_com_o_nome_do_limite(valor):
+    with pytest.raises(ValueError, match="cobertura_minima_pct em supressao precisa ser número"):
+        semantica.aplicar_limites("pct >= {{ cobertura_minima_pct }}", {"cobertura_minima_pct": valor})
+
+
 @pytest.fixture(scope="module")
 def dsn():
     valor = os.environ.get("SEMANTICA_BANCADA_DSN")
@@ -277,33 +298,95 @@ def test_percentuais_tem_oraculo_independente(dsn):
         assert linha['percentual'] == pytest.approx(round(100*contagens[linha['situacao']]/6000,1))
 
 
-@pytest.mark.integracao
-def test_diferenca_tem_oraculo_independente(dsn):
-    from statistics import mean
-    redes = ['municipal','estadual','federal','privada']
-    dados = semantica.consultar(dsn, 'diferenca_media_com_sem_item', {'ano':2024,'item':'biblioteca'})['dados']
-    assert len(dados) == 4
-    for linha in dados:
-        grupos = [[400+i%300 for i in range(1,6001) if i%6 and i%13 and i%11 and redes[i%4]==linha['rede'] and i%5==situacao] for situacao in [0,1]]
-        assert linha['n_com'] == len(grupos[0])
-        assert linha['n_sem'] == len(grupos[1])
-        assert linha['media_com'] == pytest.approx(mean(grupos[0]))
-        assert linha['media_sem'] == pytest.approx(mean(grupos[1]))
-        assert linha['diferenca'] == pytest.approx(mean(grupos[0])-mean(grupos[1]))
+def escolas_da_fixture_com_biblioteca(rede=None):
+    redes = ['municipal', 'estadual', 'federal', 'privada']
+    escolas = []
+    for i in range(1, 6001):
+        if i % 6 == 0 or i % 13 == 0 or i % 11 == 0 or i % 5 not in (0, 1):
+            continue
+        if rede is not None and redes[i % 4] != rede:
+            continue
+        estrato = (redes[i % 4], 'DF' if i % 3 == 0 else 'SP', 'rural' if i % 7 == 0 else 'urbana')
+        escolas.append((estrato, i % 5 == 0, 400 + i % 300))
+    return escolas
+
+
+def oraculo_da_diferenca(escolas, minimo=10, cobertura_minima_pct=50):
+    from statistics import mean, variance
+    estratos = {}
+    for estrato, tem_item, nota in escolas:
+        estratos.setdefault(estrato, ([], []))[0 if tem_item else 1].append(nota)
+    pesos, diferencas, variancias, comparaveis = [], [], [], 0
+    for com, sem in estratos.values():
+        if min(len(com), len(sem)) < minimo:
+            continue
+        pesos.append(len(com) * len(sem) / (len(com) + len(sem)))
+        diferencas.append(mean(com) - mean(sem))
+        variancias.append(variance(com) / len(com) + variance(sem) / len(sem))
+        comparaveis += len(com) + len(sem)
+    soma = sum(pesos)
+    publicavel = comparaveis > 0 and 100 * comparaveis >= cobertura_minima_pct * len(escolas)
+    com = [nota for _, tem_item, nota in escolas if tem_item]
+    sem = [nota for _, tem_item, nota in escolas if not tem_item]
+    return {
+        'n_com': len(com), 'n_sem': len(sem), 'media_com': mean(com), 'media_sem': mean(sem),
+        'diferenca': mean(com) - mean(sem), 'n_escolas_comparaveis': comparaveis,
+        'pct_escolas_comparaveis': 100 * comparaveis / len(escolas),
+        'diferenca_ajustada': sum(p * d for p, d in zip(pesos, diferencas)) / soma if publicavel else None,
+        'margem_ajustada': 1.96 * sum(p * p * v for p, v in zip(pesos, variancias)) ** 0.5 / soma if publicavel else None,
+    }
 
 
 @pytest.mark.integracao
-def test_diferenca_suprime_rede_com_nove_em_um_lado(dsn):
+@pytest.mark.parametrize("rede", [None, "estadual"])
+def test_diferenca_tem_oraculo_independente(dsn, rede):
+    filtros = {'ano': 2024, 'item': 'biblioteca'} | ({'rede': rede} if rede else {})
+    dados = semantica.consultar(dsn, 'diferenca_media_com_sem_item', filtros)['dados']
+    esperado = oraculo_da_diferenca(escolas_da_fixture_com_biblioteca(rede))
+    assert len(dados) == 1
+    linha = dados[0]
+    assert esperado['diferenca_ajustada'] is not None
+    for campo, valor in esperado.items():
+        assert linha[campo] == pytest.approx(valor), campo
+
+
+@pytest.mark.integracao
+def test_diferenca_ajustada_nao_herda_o_sinal_da_mistura_de_redes(dsn):
+    import json
+    estratos = [('privada', 695, 20, 700, 10), ('estadual', 495, 10, 500, 20)]
+    with psycopg.connect(dsn) as conexao, conexao.transaction(force_rollback=True):
+        conexao.execute("insert into gold.dim_municipio(co_municipio,sg_uf) values (9999997,'DF')")
+        ids = [r[0] for r in conexao.execute("select co_entidade from gold.fato_desempenho_escola_ano where media_geral is not null order by co_entidade limit 60")]
+        for rede, nota_com, n_com, nota_sem, n_sem in estratos:
+            for situacao, nota, quantidade in (('existente', nota_com, n_com), ('inexistente', nota_sem, n_sem)):
+                grupo, ids = ids[:quantidade], ids[quantidade:]
+                conexao.execute("update gold.dim_escola set rede=%s, localizacao='urbana', co_municipio=9999997 where co_entidade=any(%s)", (rede, grupo))
+                conexao.execute("update gold.fato_desempenho_escola_ano set media_geral=%s where co_entidade=any(%s)", (nota, grupo))
+                conexao.execute("update gold.dim_escola_infraestrutura set itens=jsonb_set(itens,'{biblioteca}',to_jsonb(%s::text)) where co_entidade=any(%s)", (situacao, grupo))
+        filtros = json.dumps({'ano': 2024, 'item': 'biblioteca', 'municipio': 9999997})
+        linha, = conexao.execute('select metricas.diferenca_media_com_sem_item(%s::jsonb)', (filtros,)).fetchone()[0]
+    assert linha['diferenca'] == pytest.approx((20 * 695 + 10 * 495) / 30 - (10 * 700 + 20 * 500) / 30)
+    assert linha['diferenca'] > 0
+    assert linha['diferenca_ajustada'] == pytest.approx(-5)
+    assert linha['diferenca_clara'] is True
+
+
+@pytest.mark.integracao
+def test_diferenca_suprime_lado_com_nove_escolas(dsn):
     import json
     with psycopg.connect(dsn) as conexao, conexao.transaction(force_rollback=True):
         conexao.execute("insert into gold.dim_municipio(co_municipio,sg_uf) values (9999998,'DF')")
         ids = [r[0] for r in conexao.execute("select f.co_entidade from gold.fato_desempenho_escola_ano f join gold.dim_escola e using(co_entidade) where e.rede='estadual' and f.media_geral is not null order by f.co_entidade limit 20")]
         for grupo, situacao in [(ids[:10],'existente'),(ids[10:],'inexistente')]:
             conexao.execute("update gold.dim_escola_infraestrutura set itens=jsonb_set(itens,'{biblioteca}',to_jsonb(%s::text)) where co_entidade=any(%s)",(situacao,grupo))
+        conexao.execute("update gold.dim_escola set localizacao='urbana' where co_entidade=any(%s)",(ids,))
         conexao.execute('update gold.dim_escola set co_municipio=9999998 where co_entidade=any(%s)',(ids[:19],))
         filtros = json.dumps({'ano':2024,'item':'biblioteca','municipio':9999998})
-        assert conexao.execute('select metricas.diferenca_media_com_sem_item(%s::jsonb)',(filtros,)).fetchone()[0] == []
+        linha, = conexao.execute('select metricas.diferenca_media_com_sem_item(%s::jsonb)',(filtros,)).fetchone()[0]
+        assert (linha['n_com'], linha['n_sem'], linha['n_escolas_comparaveis']) == (10, 9, 0)
+        assert linha['media_sem'] is linha['diferenca'] is linha['diferenca_ajustada'] is linha['margem_ajustada'] is None
+        assert linha['diferenca_clara'] is False
         conexao.execute('update gold.dim_escola set co_municipio=9999998 where co_entidade=%s',(ids[19],))
-        dados = conexao.execute('select metricas.diferenca_media_com_sem_item(%s::jsonb)',(filtros,)).fetchone()[0]
-        assert len(dados) == 1
-        assert dados[0]['n_com'] == dados[0]['n_sem'] == 10
+        linha, = conexao.execute('select metricas.diferenca_media_com_sem_item(%s::jsonb)',(filtros,)).fetchone()[0]
+        assert (linha['n_com'], linha['n_sem'], linha['n_escolas_comparaveis']) == (10, 10, 20)
+        assert linha['diferenca_ajustada'] == pytest.approx(linha['diferenca'])
