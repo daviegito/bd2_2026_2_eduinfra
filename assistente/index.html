@@ -2722,7 +2722,7 @@ tem dois jobs:</p>
 <tr>
 <td>Publicar o proxy do assistente</td>
 <td>depois do primeiro, na <code>main</code> ou à mão (<code>workflow_dispatch</code>)</td>
-<td>publica o Worker, envia a <code>GEMINI_API_KEY</code> como segredo e faz uma pergunta ao Worker publicado em <code>URL_ASSISTENTE</code></td>
+<td>publica o Worker, envia a <code>GEMINI_API_KEY</code> como segredo e faz uma pergunta ao Worker publicado em <code>URL_ASSISTENTE</code>, com até 4 tentativas a 15 s uma da outra, porque o segredo leva alguns segundos para chegar depois do deploy</td>
 </tr>
 </tbody>
 </table>
@@ -2755,7 +2755,7 @@ desligado e o resto do painel não muda.</p>
 </span></code></pre></div>
 <h2 id="conjunto-de-teste">Conjunto de teste<a class="headerlink" href="#conjunto-de-teste" title="Permanent link">&para;</a></h2>
 <p>O arquivo <a href="https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/tests/assistente/perguntas.yml"><code>tests/assistente/perguntas.yml</code></a>
-tem 12 perguntas de teste, que cobrem as cinco métricas ativas. Cada uma vem com a métrica e os
+tem 12 perguntas de teste, que cobrem as cinco métricas de grupo. Cada uma vem com a métrica e os
 filtros esperados. Ele traz também 9 perguntas que devem ser recusadas e 4 que devem gerar um pedido
 de esclarecimento.</p>
 <table>
@@ -2970,6 +2970,13 @@ a pedir a rede estadual.</p>
 <tr>
 <td>1.3</td>
 <td>Filtros aceitos por consulta, as cinco situações do item, limite do corpo no proxy, teste com o Gemini de verdade e job de PR no <code>assistente.yml</code> (revisão do PR #127)</td>
+<td><a href="https://github.com/MarcosViniciusG">Marcos Vinícius</a></td>
+<td></td>
+<td>7 de dezembro de 2026</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>Conferência do Worker publicado com até 4 tentativas, cada uma num arquivo próprio; o conjunto de teste cobre as cinco métricas de grupo</td>
 <td><a href="https://github.com/MarcosViniciusG">Marcos Vinícius</a></td>
 <td></td>
 <td>7 de dezembro de 2026</td>

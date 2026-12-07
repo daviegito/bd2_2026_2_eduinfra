@@ -2235,9 +2235,17 @@ Os dados de preparo foram extraídos dos registros estruturados dos logs oficiai
 transformação. Os demais caminhos continuam em <code>dados_censo</code>, e PostgreSQL mantém
 seu próprio volume. O override é habilitado por <code>COMPOSE_FILE</code> apenas no job de CI.
 A etapa de testes monta os workflows como somente leitura para a regressão de permissões.</p>
-<p>A chave do cache inclui sistema operacional, anos, revisão manual e hash da
-configuração/download/Compose. Não há fallback para versões diferentes. Aumente
-<code>REVISAO_CACHE_FONTES</code> se o INEP republicar uma fonte do mesmo ano/URL.
+<p>A chave do cache inclui sistema operacional, anos, revisão manual e o hash das
+URLs do Censo e do ENEM, lidas como a <code>Configuracao</code> lê: <code>URL_CENSO</code> e <code>URL_ENEM</code>
+do ambiente ou os padrões de <code>configuracao.py</code>. Não há fallback para versões
+diferentes. Aumente <code>REVISAO_CACHE_FONTES</code> se o INEP republicar uma fonte do mesmo
+ano/URL.</p>
+<p>Até 7 de dezembro de 2026, a chave usava o hash dos arquivos <code>configuracao.py</code>,
+<code>microdados.py</code> e <code>docker-compose.yml</code>. O PR #127 mudou o Compose sem mudar os
+ZIPs, a <code>main</code> não achou cache (o salvo no PR não vale para a <code>main</code>) e ficou
+dependendo do INEP, que estava fora do ar para o runner. O ZIP depende só da URL,
+e <code>tests/test_preparar_fontes_ci.py</code> confere que a chave muda com ela e não com o
+resto do código.
 Os CSVs são extraídos em cada runner novo; todo o processamento do código do PR
 continua sendo executado. ZIP e CSV ficam fora do Git e do contexto de build Docker.</p>
 <p>Cache ausente ou indisponível mantém o download normal. Somente restaurar/salvar
