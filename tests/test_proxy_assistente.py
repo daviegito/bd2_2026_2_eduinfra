@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import tomllib
 import shutil
 import subprocess
 from pathlib import Path
@@ -208,23 +209,38 @@ SOBRECARGA = {"status": 503, "corpo": {"error": {"code": 503, "message": "The mo
 
 
 @pytest.mark.parametrize("primeira", [SOBRECARGA, {"status": 500, "corpo": {}}, {"falha": True}])
-def test_falha_passageira_do_gemini_e_repetida(primeira):
-    resultado = executar(gemini=[primeira, gemini_respondeu(SAIDA_DO_MODELO)])
+def test_falha_passageira_do_gemini_vai_para_o_modelo_reserva(primeira):
+    resultado = executar(gemini=[primeira, gemini_respondeu(SAIDA_DO_MODELO, modelo="gemini-3.5-flash-lite")])
     assert resultado["status"] == 200 and resultado["corpo"]["saida"]["consulta"] == "diferenca_com_sem_item"
-    assert len(resultado["chamadas"]) == 2 and "nova tentativa" in " ".join(resultado["logs"])
+    assert [c["corpo"]["model"] for c in resultado["chamadas"]] == ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+    assert resultado["corpo"]["modelo"] == "gemini-3.5-flash-lite" and "nova tentativa" in " ".join(resultado["logs"])
 
 
-def test_gemini_indisponivel_desiste_na_terceira_tentativa_e_registra_a_mensagem():
+COTA_ESGOTADA = {"status": 429, "corpo": {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED",
+                                                    "message": "Rate limit exceeded for model gemini-3.8-flash"}}}
+
+
+def test_cota_esgotada_do_principal_vai_para_o_reserva_que_tem_a_propria():
+    resultado = executar(gemini=[COTA_ESGOTADA, gemini_respondeu(SAIDA_DO_MODELO, modelo="gemini-3.5-flash-lite")])
+    assert resultado["status"] == 200 and len(resultado["chamadas"]) == 2
+
+
+def test_gemini_indisponivel_desiste_na_segunda_tentativa_e_registra_a_mensagem():
+    # Toda tentativa conta na cota, mesmo a que volta 503: são só duas.
     resultado = executar(gemini=SOBRECARGA)
     assert resultado["status"] == 502 and "indisponível" in resultado["corpo"]["erro"]
-    assert len(resultado["chamadas"]) == 3
+    assert len(resultado["chamadas"]) == 2
     assert "503 UNAVAILABLE The model is overloaded." in resultado["logs"][-1]
 
 
-@pytest.mark.parametrize("gemini", [{"status": 400, "corpo": {"error": {"code": 400, "status": "INVALID_ARGUMENT"}}},
-                                    {"status": 429, "corpo": {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED"}}}])
-def test_erro_que_nao_passa_sozinho_nao_e_repetido(gemini):
-    assert len(executar(gemini=gemini)["chamadas"]) == 1
+def test_sem_reserva_a_segunda_tentativa_e_no_mesmo_modelo_e_cota_nao_e_repetida():
+    sobrecarga = executar(gemini=SOBRECARGA, env={"MODELO_RESERVA": ""})
+    assert [c["corpo"]["model"] for c in sobrecarga["chamadas"]] == ["gemini-3.8-flash", "gemini-3.8-flash"]
+    assert len(executar(gemini=COTA_ESGOTADA, env={"MODELO_RESERVA": ""})["chamadas"]) == 1
+
+
+def test_pedido_recusado_nao_e_repetido():
+    assert len(executar(gemini={"status": 400, "corpo": {"error": {"code": 400, "status": "INVALID_ARGUMENT"}}})["chamadas"]) == 1
 
 
 def test_erro_sem_json_vai_para_o_log_sem_a_chave():
@@ -267,38 +283,62 @@ def test_consultas_do_proxy_sao_as_que_o_painel_responde():
 TESTE_DO_GEMINI = (RAIZ / "proxy-assistente" / "scripts" / "testar-gemini.mjs").as_uri()
 GEMINI_POR_PERGUNTA = """
 const respostas = JSON.parse(process.env.RESPOSTAS);
+const falhas = JSON.parse(process.env.FALHAS);
 globalThis.fetch = async (url, opcoes) => {
-    const pergunta = JSON.parse(opcoes.body).input.replace(/<\\/?pergunta>/g, '');
+    const pedido = JSON.parse(opcoes.body);
+    if (falhas[pedido.model]) return new Response(JSON.stringify({error: {code: falhas[pedido.model], message: 'falha simulada'}}),
+        {status: falhas[pedido.model]});
+    const pergunta = pedido.input.replace(/<\\/?pergunta>/g, '');
     const saida = respostas[pergunta] || {decisao: 'responder', consulta: 'cobertura'};
-    return new Response(JSON.stringify({status: 'completed', model: 'gemini-3.8-flash',
+    return new Response(JSON.stringify({status: 'completed', model: pedido.model,
         steps: [{type: 'model_output', content: [{type: 'text', text: JSON.stringify(saida)}]}]}), {status: 200});
 };
 await import(process.env.SCRIPT);
 """
+VAZIO = {"ano": 0, "uf": "BR", "rede": "todas", "area": "media_geral", "item": "nenhum", "situacao": "nenhum",
+         "medida": "nenhum", "ordem": "nenhum", "mensagem": ""}
+CERTAS = {
+    "Qual a diferença de nota entre escolas com e sem biblioteca?": {**VAZIO, "decisao": "responder", "consulta": "diferenca_com_sem_item", "item": "biblioteca"},
+    "Qual a média de matemática das escolas estaduais de SP?": {**VAZIO, "decisao": "responder", "consulta": "media", "uf": "SP", "rede": "estadual", "area": "media_mt"},
+    "Por que escolas com biblioteca têm nota maior?": {**VAZIO, "decisao": "recusar", "consulta": "nenhum", "mensagem": "Causa não."},
+}
 
 
-def rodar_teste_do_gemini(respostas, chave=CHAVE):
-    env = {**os.environ, "RESPOSTAS": json.dumps(respostas), "SCRIPT": TESTE_DO_GEMINI, "GEMINI_API_KEY": chave}
+def rodar_teste_do_gemini(respostas=CERTAS, falhas=None, chave=CHAVE):
+    env = {**os.environ, "RESPOSTAS": json.dumps(respostas), "FALHAS": json.dumps(falhas or {}), "SCRIPT": TESTE_DO_GEMINI,
+           "GEMINI_API_KEY": chave, "INTERVALO_MS": "0", "ESPERA_ENTRE_TENTATIVAS_MS": "0"}
     return subprocess.run([node(), "--input-type=module", "-e", GEMINI_POR_PERGUNTA], env=env, text=True,
                           capture_output=True, encoding="utf-8")
 
 
-def test_teste_com_o_gemini_passa_quando_as_consultas_batem_e_nao_imprime_a_chave():
-    vazio = {"ano": 0, "uf": "BR", "rede": "todas", "area": "media_geral", "item": "nenhum", "situacao": "nenhum",
-             "medida": "nenhum", "ordem": "nenhum", "mensagem": ""}
-    respostas = {
-        "Qual a diferença de nota entre escolas com e sem biblioteca?": {**vazio, "decisao": "responder", "consulta": "diferenca_com_sem_item", "item": "biblioteca"},
-        "Qual a média de matemática das escolas estaduais de SP?": {**vazio, "decisao": "responder", "consulta": "media", "uf": "SP", "rede": "estadual", "area": "media_mt"},
-        "Quantas escolas do Censo têm acesso à internet no Ceará?": {**vazio, "decisao": "responder", "consulta": "situacao_do_item", "uf": "CE", "item": "internet"},
-        "Por que escolas com biblioteca têm nota maior?": {**vazio, "decisao": "recusar", "consulta": "nenhum", "mensagem": "Causa não."},
-        "Qual a média no ENEM das escolas de Campinas?": {**vazio, "decisao": "recusar", "consulta": "nenhum", "mensagem": "Sem município."},
-    }
-    resultado = rodar_teste_do_gemini(respostas)
+def test_teste_com_o_gemini_passa_nos_dois_modelos_e_nao_imprime_a_chave():
+    resultado = rodar_teste_do_gemini()
     assert resultado.returncode == 0, resultado.stdout + resultado.stderr
-    assert "As 5 perguntas passaram." in resultado.stdout and CHAVE not in resultado.stdout + resultado.stderr
+    assert "gemini-3.8-flash: 3 certas" in resultado.stdout and "gemini-3.5-flash-lite: 3 certas" in resultado.stdout
+    assert CHAVE not in resultado.stdout + resultado.stderr
 
 
-def test_teste_com_o_gemini_falha_quando_a_consulta_nao_bate_ou_falta_a_chave():
-    resultado = rodar_teste_do_gemini({})
-    assert resultado.returncode == 1 and "5 de 5 perguntas falharam." in resultado.stdout
-    assert rodar_teste_do_gemini({}, chave="").returncode == 2
+def test_teste_com_o_gemini_falha_quando_a_consulta_nao_bate_ou_o_pedido_e_recusado():
+    assert rodar_teste_do_gemini(respostas={}).returncode == 1
+    recusado = rodar_teste_do_gemini(falhas={"gemini-3.5-flash-lite": 400})
+    assert recusado.returncode == 1 and "gemini-3.5-flash-lite: 0 certas, 3 com falha" in recusado.stdout
+
+
+def test_teste_com_o_gemini_sobrecarregado_e_inconclusivo_e_nao_falha_no_contrato():
+    tudo = rodar_teste_do_gemini(falhas={"gemini-3.8-flash": 503, "gemini-3.5-flash-lite": 429})
+    assert tudo.returncode == 3 and "Inconclusivo" in tudo.stdout
+    # Com um modelo sobrecarregado e o outro respondendo tudo, o contrato está provado.
+    um = rodar_teste_do_gemini(falhas={"gemini-3.8-flash": 503})
+    assert um.returncode == 0 and "gemini-3.8-flash: 0 certas, 0 com falha, 3 sem resposta" in um.stdout
+
+
+def test_teste_com_o_gemini_sem_chave_nao_roda():
+    assert rodar_teste_do_gemini(chave="").returncode == 2
+
+
+def test_modelos_do_codigo_sao_os_do_wrangler_toml():
+    configuracao = tomllib.loads((RAIZ / "proxy-assistente" / "wrangler.toml").read_text(encoding="utf-8"))["vars"]
+    resultado = subprocess.run([node(), "--input-type=module", "-e",
+                                f"import {{modelosDasTentativas}} from '{WORKER}'; process.stdout.write(JSON.stringify(modelosDasTentativas({{}})));"],
+                               text=True, capture_output=True, encoding="utf-8", check=True)
+    assert json.loads(resultado.stdout) == [configuracao["MODELO"], configuracao["MODELO_RESERVA"]]

@@ -12,13 +12,16 @@ import {AREAS, CONSULTAS, ITENS, REDES, SITUACOES, UFS} from './vocabulario.js';
 const API_GEMINI = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const REVISAO_DA_API = '2026-05-20';
 const MODELO_PADRAO = 'gemini-3.8-flash';
+// Cada modelo tem a própria cota gratuita por projeto (o gemini-3.8-flash aceita 5 pedidos por minuto); quando o
+// principal está sobrecarregado ou sem cota, a pergunta vai para o reserva em vez de gastar outro pedido no mesmo.
+const MODELO_RESERVA_PADRAO = 'gemini-3.5-flash-lite';
 const TAMANHO_MAXIMO_DA_PERGUNTA = 400;
 const TAMANHO_MAXIMO_DA_MENSAGEM = 300;
 // Uma pergunta de 400 caracteres em UTF-8 e o ano cabem com folga; acima disso o corpo nem é lido.
 const TAMANHO_MAXIMO_DO_CORPO = 4096;
 const TEMPO_LIMITE_MS = 25000;
-// 500, 502, 503 e 504 do Gemini são repetidos até três vezes, com 1,5 s e 3 s de espera entre elas.
-const TENTATIVAS = 3;
+// Uma falha passageira (500, 502, 503, 504 ou falta de conexão) leva a uma segunda tentativa, no modelo reserva
+// quando há um. Toda tentativa conta na cota do modelo, mesmo a que volta 503, então são só duas.
 const ESPERA_ENTRE_TENTATIVAS_MS = 1500;
 const FALHAS_PASSAGEIRAS = [500, 502, 503, 504];
 // O esquema não usa null: cada campo tem um valor que quer dizer "a pergunta não cita", e a resposta
@@ -97,9 +100,11 @@ export function normalizar(saida) {
 }
 
 class ErroDoAssistente extends Error {
-    constructor(status, mensagem) {
+    // passageiro: sobrecarga, cota, rede ou prazo, que passam sozinhos; o contrário é chave ou pedido errados.
+    constructor(status, mensagem, passageiro = false) {
         super(mensagem);
         this.status = status;
+        this.passageiro = passageiro;
     }
 }
 
@@ -119,9 +124,9 @@ function erroDoGemini(status, texto, chave) {
     console.error('Gemini respondeu com erro', status, motivo, paraOLog(corpo ? erro.message : texto, chave));
     if (motivo === 'API_KEY_INVALID' || status === 401 || status === 403)
         return new ErroDoAssistente(503, 'A chave do Gemini no servidor do assistente foi recusada; avise quem mantém o painel.');
-    if (status === 429) return new ErroDoAssistente(429, 'O limite gratuito do Gemini foi atingido; tente mais tarde.');
-    if (status === 400) return new ErroDoAssistente(502, 'O Gemini recusou o pedido do assistente.');
-    return new ErroDoAssistente(502, 'O Gemini está indisponível no momento; tente mais tarde.');
+    if (status === 429) return new ErroDoAssistente(429, 'O limite gratuito do Gemini foi atingido; tente mais tarde.', true);
+    if (FALHAS_PASSAGEIRAS.includes(status)) return new ErroDoAssistente(502, 'O Gemini está indisponível no momento; tente mais tarde.', true);
+    return new ErroDoAssistente(502, 'O Gemini recusou o pedido do assistente.');
 }
 
 function textoDaSaida(corpo) {
@@ -147,9 +152,16 @@ function lerSaida(texto, modelo) {
     return {saida: normalizar(saida), modelo: corpo.model || modelo};
 }
 
+// Os modelos de cada tentativa: o principal e o reserva, ou o principal duas vezes. MODELO_RESERVA vazio desliga o reserva.
+export function modelosDasTentativas(env) {
+    const principal = env.MODELO || MODELO_PADRAO;
+    const reserva = env.MODELO_RESERVA ?? MODELO_RESERVA_PADRAO;
+    return [principal, reserva && reserva !== principal ? reserva : principal];
+}
+
 export async function interpretar(env, pergunta, ano) {
-    const modelo = env.MODELO || MODELO_PADRAO;
-    const pedido = JSON.stringify({
+    const tentativas = modelosDasTentativas(env);
+    const pedido = modelo => JSON.stringify({
         model: modelo,
         system_instruction: instrucoes(ano),
         // Sem < e >, a pergunta não fecha o delimitador.
@@ -160,40 +172,42 @@ export async function interpretar(env, pergunta, ano) {
     });
     // Só os testes mudam a espera e o prazo; no Worker valem os padrões.
     const espera = Number(env.ESPERA_ENTRE_TENTATIVAS_MS ?? ESPERA_ENTRE_TENTATIVAS_MS);
-    // Um prazo para todas as tentativas juntas: a página desiste em 40 s.
+    // Um prazo para as tentativas juntas: a página desiste em 40 s.
     const controle = new AbortController();
     const prazo = setTimeout(() => controle.abort(), Number(env.TEMPO_LIMITE_MS ?? TEMPO_LIMITE_MS));
     try {
-        for (let tentativa = 1; ; tentativa += 1) {
-            const ultima = tentativa === TENTATIVAS;
+        for (let i = 0; ; i += 1) {
+            const modelo = tentativas[i];
+            const proximo = tentativas[i + 1];
             let resposta;
             try {
                 resposta = await fetch(API_GEMINI, {
                     method: 'POST',
                     signal: controle.signal,
                     headers: {'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY, 'Api-Revision': REVISAO_DA_API},
-                    body: pedido,
+                    body: pedido(modelo),
                 });
             } catch (erro) {
-                if ((erro && erro.name === 'AbortError') || ultima) throw erro;
-                console.error('Sem conexão com o Gemini; nova tentativa', tentativa);
-                await dormir(espera * 2 ** (tentativa - 1), controle.signal);
+                if ((erro && erro.name === 'AbortError') || !proximo) throw erro;
+                console.error('Sem conexão com o Gemini; nova tentativa com', proximo);
+                await dormir(espera, controle.signal);
                 continue;
             }
             const texto = await resposta.text();
             if (resposta.ok) return lerSaida(texto, modelo);
-            // Sobrecarga e falhas do lado do Google costumam passar; o Google recomenda repetir com espera crescente.
-            if (FALHAS_PASSAGEIRAS.includes(resposta.status) && !ultima) {
-                console.error('Gemini indisponível; nova tentativa', resposta.status, tentativa);
-                await dormir(espera * 2 ** (tentativa - 1), controle.signal);
+            // Sobrecarga do lado do Google costuma passar; cota esgotada só passa em outro modelo, que tem a dele.
+            const vaiDeNovo = FALHAS_PASSAGEIRAS.includes(resposta.status) || (resposta.status === 429 && proximo !== modelo);
+            if (proximo && vaiDeNovo) {
+                console.error('Gemini respondeu', resposta.status, 'em', modelo, paraOLog(texto, env.GEMINI_API_KEY), '; nova tentativa com', proximo);
+                await dormir(espera, controle.signal);
                 continue;
             }
             throw erroDoGemini(resposta.status, texto, env.GEMINI_API_KEY);
         }
     } catch (erro) {
         if (erro instanceof ErroDoAssistente) throw erro;
-        if (erro && erro.name === 'AbortError') throw new ErroDoAssistente(504, 'O Gemini não respondeu a tempo; tente de novo.');
-        throw new ErroDoAssistente(502, 'Sem conexão com o Gemini.');
+        if (erro && erro.name === 'AbortError') throw new ErroDoAssistente(504, 'O Gemini não respondeu a tempo; tente de novo.', true);
+        throw new ErroDoAssistente(502, 'Sem conexão com o Gemini.', true);
     } finally {
         clearTimeout(prazo);
     }

@@ -100,7 +100,7 @@ já vêm dentro do painel, as mesmas dos gráficos.
 ```mermaid
 flowchart LR
     V["Visitante<br/>painel no Pages"] -->|"pergunta e ano"| W["Proxy no Cloudflare Workers<br/>guarda a chave do Gemini"]
-    W -->|"pergunta, instruções e esquema fixos"| G["API Gemini<br/>gemini-3.8-flash"]
+    W -->|"pergunta, instruções e esquema fixos"| G["API Gemini<br/>gemini-3.8-flash<br/>ou gemini-3.5-flash-lite"]
     G -->|"consulta e filtros"| W
     W -->|"consulta e filtros"| V
     V --> R["EduInfra.responder<br/>números das tabelas embutidas"]
@@ -144,12 +144,17 @@ da página. Por isso ela fica só no Worker. O proxy:
   das origens de `ORIGENS_PERMITIDAS` (o Pages e o `mkdocs serve` local);
 - recusa com 413 um corpo acima de 4 KB, pelo `Content-Length` ou durante a leitura, antes de interpretar
   o JSON;
-- limita os pedidos a 10 por minuto por visitante e 60 por minuto no total, para proteger a cota gratuita.
-  Os limites do Cloudflare são aproximados e contados por local;
+- limita os pedidos a 4 por minuto por visitante e 8 por minuto no total, para proteger a cota gratuita.
+  No plano gratuito, o `gemini-3.8-flash` aceita 5 pedidos por minuto por projeto, segundo a própria
+  mensagem de erro da API em 7 de dezembro de 2026; cada modelo tem a sua cota. Os limites do Cloudflare
+  são aproximados e contados por local;
 - não serve para outro uso do Gemini, porque as instruções e o esquema são fixos no código;
-- repete o pedido até três vezes, com 1,5 s e 3 s de espera, quando o Gemini responde 500, 502, 503 ou 504
-  ou a conexão cai, dentro de um prazo de 25 s para todas as tentativas. O 503 é o Gemini sobrecarregado,
-  comum no plano gratuito; erros de chave, de pedido (400) e de cota (429) não são repetidos;
+- faz uma segunda tentativa, 1,5 s depois, no modelo reserva (`MODELO_RESERVA`, `gemini-3.5-flash-lite`)
+  quando o principal responde 500, 502, 503 ou 504, quando a conexão cai, ou quando a cota do principal
+  acaba (429), porque o reserva tem cota própria. São só duas tentativas, dentro de um prazo de 25 s,
+  porque toda tentativa conta na cota, mesmo a que volta 503 (o Gemini sobrecarregado, comum no plano
+  gratuito). Erros de chave e de pedido (400) não são repetidos. Com `MODELO_RESERVA` vazio, a segunda
+  tentativa é no mesmo modelo e só para as falhas passageiras;
 - registra no log o código, o motivo e a mensagem de um erro do Gemini, nunca a chave.
 
 O vocabulário do proxy (`proxy-assistente/src/vocabulario.js`) repete os códigos do painel e da CLI, e
@@ -185,8 +190,10 @@ desligado e o resto do painel não muda.
   DOM mínimo e o `fetch` simulado: URL ausente, resposta 200, erros 401, 429 e 503, falta de rede e tempo
   esgotado.
 - `proxy-assistente/scripts/testar-gemini.mjs` é o único que fala com o Gemini. Ele usa o mesmo código do
-  Worker (`interpretar`) com cinco perguntas, três que devem virar consultas e duas que devem ser
-  recusadas, e falha se o contrato da API ou a interpretação não baterem. Gasta cinco pedidos da cota.
+  Worker (`interpretar`) com três perguntas, duas que devem virar consultas e uma que deve ser recusada,
+  em cada modelo sozinho, com 20 s entre as perguntas para caber na cota. Gasta três pedidos de cada
+  modelo. Sai com 1 se algum modelo recusar o pedido ou interpretar errado; com 3, inconclusivo, se o
+  Gemini só responder sobrecarga ou cota; e com 0 se nenhum falhar e ao menos um responder tudo.
 
 ```bash
 GEMINI_API_KEY=sua-chave node proxy-assistente/scripts/testar-gemini.mjs
@@ -275,8 +282,9 @@ a pedir a rede estadual.
 - O assistente não guarda histórico: cada pergunta é independente.
 - No painel, a pergunta vai para a API Gemini no plano gratuito, em que o Google pode usar o conteúdo
   para melhorar os produtos dele. O painel avisa o visitante para não escrever dados pessoais.
-- A cota gratuita do Gemini é dividida entre todos os visitantes; quando acaba, o assistente avisa e
-  volta a responder quando a cota renova.
+- A cota gratuita do Gemini é pequena (5 pedidos por minuto no `gemini-3.8-flash`) e dividida entre todos
+  os visitantes e o teste do CI; quando acaba nos dois modelos, o assistente avisa e volta a responder
+  quando a cota renova. Os limites por dia aparecem só no painel de cotas do AI Studio do projeto.
 - Ele responde só o que o catálogo responde. Perguntas por região, por escola ou sobre INSE dependem
   de novas métricas no catálogo, não do assistente.
 

@@ -1273,3 +1273,23 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   tentativas); suíte sem banco. O 503 vem do Gemini e não da chave nem do contrato; a nova rodada do job
   confirma a chamada real.
 - **Quem revisou:** revisão humana pendente.
+
+### 2026-12-07 — Modelo reserva e teste com o Gemini dentro da cota gratuita
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG.
+- **Pedido:** entender a segunda falha do teste com o Gemini real no PR #127. O log mostrou o
+  `gemini-3.8-flash` sobrecarregado (503) e, depois, a cota gratuita de 5 pedidos por minuto esgotada (429),
+  porque as tentativas que voltam 503 também contam.
+- **O que foi aproveitado:** em `proxy-assistente/src/index.js`, o modelo reserva `gemini-3.5-flash-lite`,
+  com cota própria, e no máximo duas tentativas por pergunta; o erro marcado como passageiro ou não; os
+  limites do `wrangler.toml` baixados para 4 por visitante e 8 no total por minuto; o
+  `testar-gemini.mjs` com três perguntas por modelo, 20 s entre elas e o resultado inconclusivo separado
+  da falha de contrato; os testes e a documentação.
+- **Como foi verificado:** a página de modelos do Gemini, lida em 2026-12-07, confirma que o
+  `gemini-3.5-flash-lite` existe no plano gratuito com saída estruturada e que os limites valem por
+  projeto; ela não publica os limites por minuto dos modelos de texto, e o de 5 por minuto saiu do erro da
+  API. Testes do Worker e do script no Node com o Gemini simulado; suíte sem banco. O suporte do
+  `gemini-3.5-flash-lite` à Interactions API não está na documentação e fica provado ou não pelo teste com
+  o Gemini real.
+- **Quem revisou:** revisão humana pendente.
