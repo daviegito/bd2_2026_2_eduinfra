@@ -22,10 +22,13 @@ CHAVE = "chave-gemini-de-teste"
 EXECUTAR = """
 const entrada = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const chamadas = [];
+// O Gemini simulado é uma resposta só, repetida, ou uma lista com uma resposta por tentativa.
 globalThis.fetch = async (url, opcoes) => {
+    const roteiro = [].concat(entrada.gemini);
+    const gemini = roteiro[Math.min(chamadas.length, roteiro.length - 1)];
     chamadas.push({url, headers: opcoes.headers, corpo: JSON.parse(opcoes.body)});
-    if (entrada.gemini.falha) throw new TypeError('fetch failed');
-    return new Response(JSON.stringify(entrada.gemini.corpo), {status: entrada.gemini.status});
+    if (gemini.falha) throw new TypeError('fetch failed');
+    return new Response(typeof gemini.corpo === 'string' ? gemini.corpo : JSON.stringify(gemini.corpo), {status: gemini.status});
 };
 const logs = [];
 console.error = (...partes) => logs.push(partes.join(' '));
@@ -66,7 +69,8 @@ def executar(pedido=None, gemini=None, env=None, limites=(True, True)):
     pedido = {"metodo": "POST", "caminho": "/perguntar", "headers": {"Origin": ORIGEM, "content-type": "application/json"},
               "corpo": {"pergunta": "Qual a diferença entre escolas com e sem biblioteca?", "ano": 2024}, **(pedido or {})}
     entrada = {"worker": WORKER, "pedido": pedido, "gemini": gemini or gemini_respondeu(SAIDA_DO_MODELO),
-               "env": {"GEMINI_API_KEY": CHAVE, "ORIGENS_PERMITIDAS": f"{ORIGEM},http://127.0.0.1:8000", **(env or {})},
+               "env": {"GEMINI_API_KEY": CHAVE, "ORIGENS_PERMITIDAS": f"{ORIGEM},http://127.0.0.1:8000",
+                       "ESPERA_ENTRE_TENTATIVAS_MS": 0, **(env or {})},
                "limites": list(limites) if limites else None}
     resultado = subprocess.run([node(), "-e", EXECUTAR], input=json.dumps(entrada), text=True, capture_output=True,
                                encoding="utf-8", check=True)
@@ -197,6 +201,43 @@ def test_chave_recusada_pelo_gemini_nao_vaza_a_chave():
 def test_falhas_do_gemini_viram_mensagens_para_o_visitante(gemini, status, trecho):
     resultado = executar(gemini=gemini)
     assert resultado["status"] == status and trecho in resultado["corpo"]["erro"]
+
+
+SOBRECARGA = {"status": 503, "corpo": {"error": {"code": 503, "message": "The model is overloaded. Please try again later.",
+                                                 "status": "UNAVAILABLE"}}}
+
+
+@pytest.mark.parametrize("primeira", [SOBRECARGA, {"status": 500, "corpo": {}}, {"falha": True}])
+def test_falha_passageira_do_gemini_e_repetida(primeira):
+    resultado = executar(gemini=[primeira, gemini_respondeu(SAIDA_DO_MODELO)])
+    assert resultado["status"] == 200 and resultado["corpo"]["saida"]["consulta"] == "diferenca_com_sem_item"
+    assert len(resultado["chamadas"]) == 2 and "nova tentativa" in " ".join(resultado["logs"])
+
+
+def test_gemini_indisponivel_desiste_na_terceira_tentativa_e_registra_a_mensagem():
+    resultado = executar(gemini=SOBRECARGA)
+    assert resultado["status"] == 502 and "indisponível" in resultado["corpo"]["erro"]
+    assert len(resultado["chamadas"]) == 3
+    assert "503 UNAVAILABLE The model is overloaded." in resultado["logs"][-1]
+
+
+@pytest.mark.parametrize("gemini", [{"status": 400, "corpo": {"error": {"code": 400, "status": "INVALID_ARGUMENT"}}},
+                                    {"status": 429, "corpo": {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED"}}}])
+def test_erro_que_nao_passa_sozinho_nao_e_repetido(gemini):
+    assert len(executar(gemini=gemini)["chamadas"]) == 1
+
+
+def test_erro_sem_json_vai_para_o_log_sem_a_chave():
+    resultado = executar(gemini={"status": 502, "corpo": f"<html>Bad Gateway para {CHAVE}</html>"})
+    assert resultado["status"] == 502
+    log = resultado["logs"][-1]
+    assert "Bad Gateway para [chave]" in log and CHAVE not in " ".join(resultado["logs"])
+
+
+def test_prazo_vale_para_todas_as_tentativas():
+    # Com a espera maior que o prazo, a segunda tentativa não chega a sair.
+    resultado = executar(gemini=SOBRECARGA, env={"ESPERA_ENTRE_TENTATIVAS_MS": 5000, "TEMPO_LIMITE_MS": 200})
+    assert resultado["status"] == 504 and len(resultado["chamadas"]) == 1
 
 
 def test_vocabulario_do_proxy_e_o_mesmo_do_painel_e_da_cli():

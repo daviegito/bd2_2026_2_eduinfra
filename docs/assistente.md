@@ -147,7 +147,10 @@ da página. Por isso ela fica só no Worker. O proxy:
 - limita os pedidos a 10 por minuto por visitante e 60 por minuto no total, para proteger a cota gratuita.
   Os limites do Cloudflare são aproximados e contados por local;
 - não serve para outro uso do Gemini, porque as instruções e o esquema são fixos no código;
-- registra no log só o código e o motivo de um erro do Gemini, nunca a chave.
+- repete o pedido até três vezes, com 1,5 s e 3 s de espera, quando o Gemini responde 500, 502, 503 ou 504
+  ou a conexão cai, dentro de um prazo de 25 s para todas as tentativas. O 503 é o Gemini sobrecarregado,
+  comum no plano gratuito; erros de chave, de pedido (400) e de cota (429) não são repetidos;
+- registra no log o código, o motivo e a mensagem de um erro do Gemini, nunca a chave.
 
 O vocabulário do proxy (`proxy-assistente/src/vocabulario.js`) repete os códigos do painel e da CLI, e
 `tests/test_proxy_assistente.py` confere que continuam iguais.
@@ -175,7 +178,8 @@ desligado e o resto do painel não muda.
 ### Testes
 
 - `tests/test_proxy_assistente.py` roda o Worker no Node com o Gemini e os limites simulados: origem,
-  preflight, pedidos inválidos, corpo grande, limites, erros do Gemini, chave fora das respostas e do log,
+  preflight, pedidos inválidos, corpo grande, limites, erros do Gemini e novas tentativas, chave fora das
+  respostas e do log,
   e vocabulário igual ao do painel e da CLI.
 - `tests/consumo/test_painel.py` roda `EduInfra.responder` para cada consulta e o script da página com um
   DOM mínimo e o `fetch` simulado: URL ausente, resposta 200, erros 401, 429 e 503, falta de rede e tempo

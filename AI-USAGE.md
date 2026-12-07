@@ -1258,3 +1258,18 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   reconheceu os dois limites; a tag `cloudflare/wrangler-action@v4` conferida no GitHub. A chamada real ao
   Gemini ficou para o job de PR e para o responsável, que tem a chave.
 - **Quem revisou:** revisão humana pendente.
+
+### 2026-12-07 — Novas tentativas do proxy quando o Gemini está sobrecarregado
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG.
+- **Pedido:** entender a falha do job "Conferir o proxy e o contrato do Gemini" no PR #127, em que as cinco
+  perguntas do teste com o Gemini real voltaram com HTTP 503 e o log não trazia o motivo.
+- **O que foi aproveitado:** em `proxy-assistente/src/index.js`, até três tentativas com espera crescente
+  para 500, 502, 503, 504 e falta de conexão, dentro do mesmo prazo de 25 s, e o log com a mensagem do
+  Gemini, sem a chave; os testes novos de `tests/test_proxy_assistente.py`; o trecho em `docs/assistente.md`.
+- **Como foi verificado:** testes do Worker no Node com o Gemini simulado (503 seguido de sucesso, 503 nas
+  três tentativas, 400 e 429 sem repetição, erro sem JSON com a chave apagada do log, prazo comum às
+  tentativas); suíte sem banco. O 503 vem do Gemini e não da chave nem do contrato; a nova rodada do job
+  confirma a chamada real.
+- **Quem revisou:** revisão humana pendente.

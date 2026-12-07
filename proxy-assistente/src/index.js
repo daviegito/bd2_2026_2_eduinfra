@@ -17,6 +17,10 @@ const TAMANHO_MAXIMO_DA_MENSAGEM = 300;
 // Uma pergunta de 400 caracteres em UTF-8 e o ano cabem com folga; acima disso o corpo nem é lido.
 const TAMANHO_MAXIMO_DO_CORPO = 4096;
 const TEMPO_LIMITE_MS = 25000;
+// 500, 502, 503 e 504 do Gemini são repetidos até três vezes, com 1,5 s e 3 s de espera entre elas.
+const TENTATIVAS = 3;
+const ESPERA_ENTRE_TENTATIVAS_MS = 1500;
+const FALHAS_PASSAGEIRAS = [500, 502, 503, 504];
 // O esquema não usa null: cada campo tem um valor que quer dizer "a pergunta não cita", e a resposta
 // volta ao painel com null nesses campos. Menos ramos no esquema, menos chance de a API recusá-lo.
 const NENHUM = 'nenhum';
@@ -99,12 +103,20 @@ class ErroDoAssistente extends Error {
     }
 }
 
-function erroDoGemini(status, corpo) {
-    // A API devolve o erro às vezes como objeto, às vezes dentro de uma lista.
+// Tira a chave e encurta um texto que vai para o log.
+function paraOLog(texto, chave) {
+    const limpo = String(texto || '').replace(/\s+/g, ' ').trim();
+    return (chave ? limpo.split(chave).join('[chave]') : limpo).slice(0, 200);
+}
+
+function erroDoGemini(status, texto, chave) {
+    let corpo = null;
+    try { corpo = JSON.parse(texto); } catch (erro) { corpo = null; }
+    // A API devolve o erro às vezes como objeto, às vezes dentro de uma lista; às vezes nem é JSON.
     const erro = (Array.isArray(corpo) ? corpo[0] : corpo)?.error || {};
     const motivo = (erro.details || []).map(d => d && d.reason).find(Boolean) || erro.status || '';
-    // Só o código e o motivo vão para o log; a chave nunca.
-    console.error('Gemini recusou o pedido', status, motivo);
+    // Vão para o log o código, o motivo e a mensagem do Gemini, sem a chave.
+    console.error('Gemini respondeu com erro', status, motivo, paraOLog(corpo ? erro.message : texto, chave));
     if (motivo === 'API_KEY_INVALID' || status === 401 || status === 403)
         return new ErroDoAssistente(503, 'A chave do Gemini no servidor do assistente foi recusada; avise quem mantém o painel.');
     if (status === 429) return new ErroDoAssistente(429, 'O limite gratuito do Gemini foi atingido; tente mais tarde.');
@@ -119,38 +131,72 @@ function textoDaSaida(corpo) {
     return ((ultimo && ultimo.content) || []).filter(c => c && c.type === 'text').map(c => c.text).join('');
 }
 
+function dormir(ms, sinal) {
+    return new Promise((resolve, reject) => {
+        const relogio = setTimeout(resolve, ms);
+        sinal.addEventListener('abort', () => { clearTimeout(relogio); reject(Object.assign(new Error('prazo'), {name: 'AbortError'})); }, {once: true});
+    });
+}
+
+function lerSaida(texto, modelo) {
+    let corpo = null;
+    try { corpo = JSON.parse(texto); } catch (erro) { corpo = null; }
+    if (!corpo || corpo.status !== 'completed') return {saida: null, modelo};
+    let saida = null;
+    try { saida = JSON.parse(textoDaSaida(corpo)); } catch (erro) { saida = null; }
+    return {saida: normalizar(saida), modelo: corpo.model || modelo};
+}
+
 export async function interpretar(env, pergunta, ano) {
     const modelo = env.MODELO || MODELO_PADRAO;
+    const pedido = JSON.stringify({
+        model: modelo,
+        system_instruction: instrucoes(ano),
+        // Sem < e >, a pergunta não fecha o delimitador.
+        input: `<pergunta>${pergunta.replace(/[<>]/g, ' ')}</pergunta>`,
+        response_format: {type: 'text', mime_type: 'application/json', schema: esquema()},
+        // Classificar uma pergunta curta não pede raciocínio longo.
+        generation_config: {thinking_level: 'low', max_output_tokens: 2048},
+    });
+    // Só os testes mudam a espera e o prazo; no Worker valem os padrões.
+    const espera = Number(env.ESPERA_ENTRE_TENTATIVAS_MS ?? ESPERA_ENTRE_TENTATIVAS_MS);
+    // Um prazo para todas as tentativas juntas: a página desiste em 40 s.
     const controle = new AbortController();
-    const prazo = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
-    let resposta;
+    const prazo = setTimeout(() => controle.abort(), Number(env.TEMPO_LIMITE_MS ?? TEMPO_LIMITE_MS));
     try {
-        resposta = await fetch(API_GEMINI, {
-            method: 'POST',
-            signal: controle.signal,
-            headers: {'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY, 'Api-Revision': REVISAO_DA_API},
-            body: JSON.stringify({
-                model: modelo,
-                system_instruction: instrucoes(ano),
-                // Sem < e >, a pergunta não fecha o delimitador.
-                input: `<pergunta>${pergunta.replace(/[<>]/g, ' ')}</pergunta>`,
-                response_format: {type: 'text', mime_type: 'application/json', schema: esquema()},
-                // Classificar uma pergunta curta não pede raciocínio longo.
-                generation_config: {thinking_level: 'low', max_output_tokens: 2048},
-            }),
-        });
+        for (let tentativa = 1; ; tentativa += 1) {
+            const ultima = tentativa === TENTATIVAS;
+            let resposta;
+            try {
+                resposta = await fetch(API_GEMINI, {
+                    method: 'POST',
+                    signal: controle.signal,
+                    headers: {'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY, 'Api-Revision': REVISAO_DA_API},
+                    body: pedido,
+                });
+            } catch (erro) {
+                if ((erro && erro.name === 'AbortError') || ultima) throw erro;
+                console.error('Sem conexão com o Gemini; nova tentativa', tentativa);
+                await dormir(espera * 2 ** (tentativa - 1), controle.signal);
+                continue;
+            }
+            const texto = await resposta.text();
+            if (resposta.ok) return lerSaida(texto, modelo);
+            // Sobrecarga e falhas do lado do Google costumam passar; o Google recomenda repetir com espera crescente.
+            if (FALHAS_PASSAGEIRAS.includes(resposta.status) && !ultima) {
+                console.error('Gemini indisponível; nova tentativa', resposta.status, tentativa);
+                await dormir(espera * 2 ** (tentativa - 1), controle.signal);
+                continue;
+            }
+            throw erroDoGemini(resposta.status, texto, env.GEMINI_API_KEY);
+        }
     } catch (erro) {
+        if (erro instanceof ErroDoAssistente) throw erro;
         if (erro && erro.name === 'AbortError') throw new ErroDoAssistente(504, 'O Gemini não respondeu a tempo; tente de novo.');
         throw new ErroDoAssistente(502, 'Sem conexão com o Gemini.');
     } finally {
         clearTimeout(prazo);
     }
-    const corpo = await resposta.json().catch(() => null);
-    if (!resposta.ok) throw erroDoGemini(resposta.status, corpo);
-    if (!corpo || corpo.status !== 'completed') return {saida: null, modelo};
-    let saida = null;
-    try { saida = JSON.parse(textoDaSaida(corpo)); } catch (erro) { saida = null; }
-    return {saida: normalizar(saida), modelo: corpo.model || modelo};
 }
 
 // Lê o corpo até o limite, sem guardar o resto: um corpo grande não chega a ocupar memória nem CPU no parse.
