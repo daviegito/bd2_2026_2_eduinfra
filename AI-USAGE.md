@@ -1354,3 +1354,20 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   sem avisos com os dois arquivos publicados na `gh-pages`. O `docker compose up --build` não foi executado:
   o ambiente usado não tem Docker. A tag `e4` e a release no GitHub ficam com o responsável.
 - **Quem revisou:** revisão humana pendente.
+
+### 2026-12-07 — Arquitetura atual da E4 e dicionário de dados
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** Pedro Vargas.
+- **O que foi pedido:** atualizar a arquitetura para o estado entregue e acrescentar
+  um dicionário de dados para apoiar a apresentação e a consulta da documentação.
+- **Onde:** `docs/arquitetura.md`, `docs/dicionario-de-dados.md`, `mkdocs.yml` e este registro.
+- **O que foi aproveitado:** diagramas do fluxo implementado, distinção entre os
+  assistentes CLI e Pages, camada semântica e retorno da fila à origem; dicionário
+  dos campos principais com grão, chaves, tipos da origem e regras de interpretação.
+- **Como foi verificado:** leitura das migrações, modelos dbt, catálogo de métricas,
+  código do painel, assistente, orquestrador e ETL reverso. Sem executar migrações
+  ou iniciar serviços. Verificador de caminhos, links locais e `git diff --check`
+  aprovados; MkDocs em modo estrito aprovado em cópia temporária com o catálogo
+  dbt já publicado.
+- **Quem revisou:** revisão humana pendente.
