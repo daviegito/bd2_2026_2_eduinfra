@@ -1,6 +1,6 @@
 # Diário de bordo — Squad EduInfra
 
-Registro semanal curto. Três perguntas, uma entrada por Semana. É insumo das
+Registro semanal curto: medido, surpreendeu, decidido e pendências, com uma entrada por semana. É insumo das
 retrospectivas e da defesa final, e é a evidência que sustenta o componente de
 processo da avaliação de Entrega.
 
@@ -315,6 +315,33 @@ tolerância de 7 dias.
 - [ ] Escrever o ADR 0003 (armazenamento analítico em formato aberto), ainda
       "a escrever"
 
+
+## Proveniência e responsáveis das Semanas 11–16
+
+As entradas das Semanas 11–13 já estavam no diário no commit
+[e0857b5](https://github.com/daviegito/bd2_2026_2_eduinfra/commit/e0857b5),
+de autoria de Davi do Egito, integrado pelo PR #80 em 11/11 (horário de Brasília).
+Essa autoria documental não comprova um rodízio de responsáveis pela execução.
+
+As Semanas 14–16 e a retrospectiva foram consolidadas em **07/12/2026** a partir
+de registros datados, não de lembranças nem de novas medições. As datas das
+semanas seguem a sequência já adotada neste diário; datas de integração usam
+o horário de Brasília. Uma proposta de PR não é tratada como entrega integrada.
+
+| Semanas | Responsabilidade registrada | Base do registro |
+| --- | --- | --- |
+| 11–13 | Davi do Egito, autor da consolidação anterior; rodízio de execução não documentado | Commit e0857b5 e PR #80 |
+| 14–16 | Todos os integrantes da Squad, conforme confirmação de Pedro Vargas nesta consolidação | Histórico de contribuições nos PRs citados e confirmação do solicitante |
+
+A responsabilidade coletiva das Semanas 14–16 é a orientação confirmada para
+este registro. **Não há evidência de rodízio individual histórico**. Para concluir a #90,
+foi adotada a responsabilidade coletiva confirmada pelo solicitante, em lugar
+de reconstruir um rodízio sem registro.
+Os resultados anteriores podem ser conferidos no [modelo analítico](../modelo-analitico.md),
+nos [ADRs](../adr/0005-ferramenta-de-transformacao.md) e no
+[registro de uso de IA](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/AI-USAGE.md). Pendências nas entradas representam
+o estado ao fim daquela semana, não uma lista atualizada de tarefas abertas.
+
 ## Semana 11 — Modelagem dimensional da Gold e SCD Tipo 2 (22–28/10)
 
 **O que foi medido**
@@ -392,3 +419,269 @@ tolerância de 7 dias.
 
 * [ ] Revisão humana final e autorização do merge dos PRs integrados na branch main
 * [ ] Preparação dos materiais e slides da defesa da Entrega 3 e 4
+
+---
+
+## Semana 14 — Fechamento documental da E3 (12–18/11)
+
+**Responsáveis:** todos os integrantes da Squad.
+
+**O que foi medido**
+
+- O [PR #81](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/81)
+  foi integrado em 12/11. A [release E3](https://github.com/daviegito/bd2_2026_2_eduinfra/releases/tag/e3)
+  foi publicada no mesmo dia, às 14h33 de Brasília. A data de 11/11 no texto
+  da release é a referência da entrega; não é o horário de publicação.
+- Não foi localizado um novo benchmark desta semana. Os números de 25.179
+  escolas na junção e 4.221 sem correspondência continuam sendo resultados
+  registrados na Semana 13, não uma segunda execução.
+
+**O que surpreendeu**
+
+- Publicar o painel não significava responder integralmente às perguntas
+  originais: a release limita a comparação à associação, sem controle de INSE
+  e sem uma série de melhorias por escola que permita avaliar antes/depois.
+
+**O que foi decidido**
+
+- O README passou a apontar para a entrega E3 e a descrever o fluxo disponível,
+  com seus limites, em vez de apresentar perguntas ainda abertas como resultados.
+  Evidências: PR #81 e seção de perguntas da release.
+
+**Pendências para a Semana seguinte**
+
+- [ ] Definir métricas e o contrato de consumo da E4.
+- [ ] Documentar os papéis de acesso e o tratamento dos dados pessoais.
+- [ ] Manter explícita a diferença entre associação e efeito causal.
+
+---
+
+## Semana 15 — Contrato de métricas, LGPD e tempo do CI (19–25/11)
+
+**Responsáveis:** todos os integrantes da Squad.
+
+**O que foi medido**
+
+- A [bancada da #83](../evidencias/issue-83/README.md), realizada em 24/11,
+  comparou MetricFlow e funções/views PostgreSQL sobre 6.000 escolas sintéticas,
+  com cinco repetições após aquecimento. As quatro métricas e dois casos
+  adicionais tiveram igualdade exigida com tolerância de `1e-7`.
+  A carga nacional e a concorrência não foram medidas nessa bancada.
+- No [experimento de cache do CI](../evidencias/ci-cache-fontes/README.md),
+  também de 24/11, o job passou de 974 s sem reaproveitamento para 329 s com
+  cache: redução observada de 66,2%. O preparo das fontes caiu de 559 s para
+  13 s, mais 3 s de restauração. Foi uma execução válida por cenário, em
+  revisões diferentes pela preparação do workflow; não é garantia de duração.
+- O catálogo de métricas entrou na `main` pelo
+  [PR #98](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/98), em 24/11.
+  A implementação semântica foi proposta no
+  [PR #103](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/103), ainda
+  sem integração nesta semana.
+
+**O que surpreendeu**
+
+- Mudar o limiar da média de 10 para 5.000 não comprovou supressão equivalente
+  do grupo completo: no protótipo MetricFlow continuavam a contagem e o desvio;
+  no protótipo SQL a linha inteira desaparecia. A comparação documenta esse limite.
+- O gargalo do CI incluía baixar e preparar novamente as fontes. Era possível
+  reduzir esse custo mantendo a construção e os testes reais da Gold.
+
+**O que foi decidido**
+
+- O ADR 0006 passou a recomendar o contrato YAML com funções PostgreSQL, com
+  base no experimento, sem instalar o CLI MetricFlow na aplicação como resultado
+  automático da bancada. Ver [ADR de consumo](../adr/0006-consumo-etl-reverso.md).
+- O [PR #105](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/105),
+  integrado em 24/11, reaproveitou os ZIPs das fontes, preservando a validação
+  completa da transformação.
+- O [PR #106](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/106)
+  integrou a análise LGPD e a anonimização em 24/11, no horário de Brasília.
+  O [PR #109](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/109)
+  consolidou o ADR 0003 no mesmo dia. A medição de armazenamento registrada
+  nesse ADR é de 02/11, não um novo experimento de 24/11.
+
+**Pendências para a Semana seguinte**
+
+- [ ] Integrar a camada semântica e conferir o contrato com os papéis reais.
+- [ ] Concluir a reorganização dos pacotes e a linhagem até o painel.
+- [ ] Rever os gatilhos dos ADRs e demonstrar o ETL reverso.
+
+---
+
+## Semana 16 — Integração dos contratos e demonstração do ETL reverso (26/11–02/12)
+
+**Responsáveis:** todos os integrantes da Squad.
+
+**O que foi medido**
+
+- A [revisão de gatilhos](../adr/revisao-de-gatilhos.md), com evidências até
+  28/11, enumerou 28 gatilhos em sete ADRs: dois disparados e nove não medidos.
+  Não medir um gatilho não demonstra que seu limite foi respeitado.
+- A [demonstração do ETL reverso](../evidencias/etl-reverso/demonstracao.txt),
+  de 01/12, publicou seis escolas sintéticas em um lote, com 0,03 s de cálculo
+  e 0,02 s de publicação. A repetição manteve o lote 1 sem nova gravação;
+  o papel do DF via três escolas e, após uma visita, duas continuavam elegíveis.
+  Esses tempos não caracterizam a Gold nacional.
+- O [PR #107](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/107)
+  integrou a organização em pacotes em 28/11; os
+  [PRs #110](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/110) e
+  [#103](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/103) integraram
+  controle de acesso e camada semântica em 29/11. O
+  [PR #123](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/123)
+  integrou o ETL reverso em 02/12.
+
+**O que surpreendeu**
+
+- O gatilho do slot CDC acima de 100 MB disparou durante a construção nacional
+  da Gold. A correção operacional preservou o consumidor próprio; isso não
+  equivale a ter demonstrado ausência de atraso em qualquer carga.
+- A revisão encontrou `warehouse/vistoria_item` ainda sendo escrita sem
+  consumidor na Gold. Ter uma tabela persistida não demonstrava sua utilidade.
+
+**O que foi decidido**
+
+- A linhagem da fonte ao painel e o catálogo dbt foram integrados pelo
+  [PR #114](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/114), em 28/11
+  no horário de Brasília. Os papéis e o exposure semântico foram documentados
+  no [PR #116](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/116).
+- A análise LGPD explicitou a secretaria estadual como premissa de controlador,
+  e não como uma confirmação externa, no
+  [PR #117](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/117).
+- Os ADRs 0003, 0005, 0006 e 0008 passaram a aceitos pelo
+  [PR #120](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/120), integrado
+  em 01/12 no horário de Brasília. Isso não encerrou os gatilhos pendentes.
+- A publicação da fila com regra em rascunho exigiu autorização explícita na
+  demonstração; o comportamento padrão recusava a publicação.
+
+**Pendências ao término da Semana 16**
+
+- [ ] Concluir as revisões dos consumidores e das conferências independentes
+  do painel (#104 e #119); sua integração só aconteceu em 05/12.
+- [ ] Concluir a revisão do assistente (#121), integrado apenas em 05/12.
+- [ ] Integrar a comparação ajustada (#124), que só entrou em 03/12.
+- [ ] Decidir o destino da tabela analítica sem consumidor e medir os gatilhos
+  ainda sem evidência, conforme a revisão dos ADRs.
+- [ ] Validar o ETL reverso com a Gold nacional e confirmar os cortes da regra.
+
+---
+
+## Retrospectiva do ciclo de vida — consolidação em 07/12/2026
+
+Esta retrospectiva considera também integrações posteriores à Semana 16.
+Elas não foram antecipadas nas entradas semanais. Os resultados abaixo são
+medições já versionadas; a escrita desta retrospectiva não executou uma nova
+carga, benchmark ou migração.
+
+### Percurso por etapa
+
+| Etapa | Decisão, medição e mudança de rota | Evidência |
+| --- | --- | --- |
+| Geração | O cenário inicial de aplicativo de vistorias deu lugar à origem alimentada pelo Censo. A carga de 2024 registra 181.065 escolas e 3.078.105 itens; o insert-only mantém o histórico. O gatilho de edição pelo aplicativo perdeu o objeto e precisa ser reformulado. | [Caracterização](../caracterizacao.md), [ADR 0001 e revisão](../adr/revisao-de-gatilhos.md) |
+| Armazenamento | Silver em Parquet e destinos com histórico em Delta. A comparação de armazenamento sustenta a escolha; não autoriza manter sem revisão uma tabela sem leitor. A revisão encontrou `warehouse/vistoria_item` nessa situação. | [ADR 0003](../adr/0003-armazenamento.md), [gatilhos](../adr/revisao-de-gatilhos.md) |
+| Ingestão | Carga inicial, CDC e janelas de atrasados passaram a convergir em `eventos_vistoria`, em vez de alimentar caminhos independentes da transformação. A recuperação por chave leu 17 itens, contra 3.080.009 eventos na releitura completa, conforme registro da Semana 13. Telemetria, fila e recibos tornam os desvios rastreáveis. | [ADR 0008](../adr/0008-fonte-canonica-de-eventos.md), [ADR 0007](../adr/0007-telemetria-e-fila-de-erros-do-cdc.md), [recuperação](../evidencias/issue-58/reprocessamento.md) |
+| Transformação | A comparação entre opção nula, dbt e SQLMesh produziu seis tabelas com contagens e hashes iguais; a decisão foi dbt, com testes e dependências explícitas. A dimensão de infraestrutura guarda versões SCD Tipo 2, e o SLA declarado da Gold é 25 h, não atualização instantânea. | [ADR 0005](../adr/0005-ferramenta-de-transformacao.md), [modelo analítico](../modelo-analitico.md) |
+| Disponibilização | Do painel estático avançamos para catálogo de métricas, contrato semântico, papéis e retorno da fila à origem. A bancada semântica usou 6.000 escolas; o retorno de seis escolas foi sintético. Não se pode transferir essas latências para a carga nacional. | [Métricas](../metricas.md), [ADR 0006](../adr/0006-consumo-etl-reverso.md), [ETL reverso](../etl-reverso.md), [linhagem](../linhagem.md) |
+
+### Mudanças de rota comprovadas
+
+1. **Unificar os eventos antes de transformar.** A separação entre carga,
+   CDC e atrasados exigia conciliação de caminhos. O
+   [ADR 0008](../adr/0008-fonte-canonica-de-eventos.md) definiu a fonte canônica,
+   preservando a identidade do evento entre reprocessamentos.
+2. **Escolher a transformação por comparação, não por preferência.** A opção
+   SQL existente foi confrontada com dbt e SQLMesh. A igualdade de seis tabelas
+   foi condição para a decisão registrada no
+   [ADR 0005](../adr/0005-ferramenta-de-transformacao.md).
+3. **Resolver o consumo por contrato explícito.** A E4 comparou MetricFlow
+   com funções PostgreSQL antes de adotar o caminho do
+   [ADR 0006](../adr/0006-consumo-etl-reverso.md). A decisão está limitada pela
+   bancada e pelo teste parcial de mudança de regra, não por uma alegação de
+   superioridade universal do SQL.
+4. **Reduzir espera sem retirar a validação nacional.** O
+   [cache de fontes](../evidencias/ci-cache-fontes/README.md) substituiu o
+   download repetido dos mesmos ZIPs; a Gold continuou sendo construída e testada.
+5. **Rever comparações que misturavam populações.** O
+   [PR #124](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/124), integrado
+   em 03/12, acrescentou ajuste por rede, UF e localização. A evidência registrada
+   no [AI-USAGE.md](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/AI-USAGE.md) de 01/12 compara separadamente 12.852
+   linhas da comparação e 1.380 do perfil, com diferença máxima de 0,05 pelo
+   arredondamento. Ajustar esses estratos não controla INSE nem prova causalidade.
+
+### Decisões revistas e decisões mantidas
+
+A [tabela de gatilhos E4-8](../adr/revisao-de-gatilhos.md) é a referência para
+os estados, limites e evidências de cada decisão. A atualização de 07/12 registra
+um terceiro gatilho disparado: a mudança da regra de priorização do ADR 0006. Não foi substituída por uma
+aprovação genérica da arquitetura:
+
+- **ADR 0004:** o gatilho de atraso do slot disparou durante a Gold. Houve
+  correção operacional de retenção/avanço do slot, mantendo o consumidor próprio.
+  A [medição de WAL](../evidencias/issue-60/retencao-wal.md) documenta a intervenção;
+  não foi implementado um segundo serviço PostgreSQL para isolar a Gold.
+- **ADR 0003:** o gatilho da tabela sem consumidor disparou; a decisão de
+  retirar a escrita ou dar-lhe uso continua pendente na revisão publicada.
+- **ADR 0001:** os limites medidos não exigiram particionamento ou troca da
+  view comum. O gatilho relativo ao aplicativo precisa ser atualizado para a
+  origem real; ele não foi demonstrado como satisfeito.
+- **ADR 0006:** a regra de prioridade mudou para média encolhida e foi ativada
+  na versão 1.0.0 em 07/12 pelo [PR #132](https://github.com/daviegito/bd2_2026_2_eduinfra/pull/132).
+  A decisão de empurrar a fila para a origem foi mantida. Esse desdobramento
+  é posterior à revisão inicial de 28/11 e à Semana 16.
+- **ADRs 0005, 0007 e 0008:** não houve gatilho registrado como disparado
+  nessa revisão. Foram mantidos, com medições faltantes. Entre elas estão
+  verificações de chaves nulas, carga de consumo e evolução operacional;
+  aceitar o ADR não transforma ausência de medição em aprovação do limite.
+
+### Lições e o que faríamos diferente
+
+1. **Comparar resultados antes de comparar velocidade.** O experimento de
+   transformação exigiu igualdade de contagens e hashes; o semântico exigiu
+   igualdade dentro de `1e-7`. Faríamos essa conferência independente desde
+   o primeiro protótipo, incluindo população, denominadores e supressão do grupo
+   inteiro. Evidências: [ADR 0005](../adr/0005-ferramenta-de-transformacao.md)
+   e [limites da bancada #83](../evidencias/issue-83/README.md).
+2. **Testar a convivência dos componentes.** O CDC isolado não antecipava a
+   pressão de WAL da construção nacional da Gold. Executaríamos essa combinação
+   antes de concluir a integração, com consumidor ativo e checkpoint observado.
+   Evidência: [retenção durante a Gold](../evidencias/issue-60/retencao-wal.md).
+3. **Medir o caminho que realmente demora.** O cache economizou 645 s na
+   comparação observada sem remover testes. Instrumentaríamos desde o começo
+   download, preparação, transformação e auditoria separadamente. Evidência:
+   [comparação do CI](../evidencias/ci-cache-fontes/comparacao.json).
+4. **Registrar limites junto da entrega.** A E3 já declarava perguntas
+   parcialmente respondidas; a bancada de E4 separa dados sintéticos de nacionais.
+   Manteríamos também o diário toda semana, com autor e fonte datada, evitando
+   precisar consolidá-lo depois. Evidências: [release E3](https://github.com/daviegito/bd2_2026_2_eduinfra/releases/tag/e3)
+   e [bancada #83](../evidencias/issue-83/README.md).
+
+### Riscos e trabalho não encerrado por esta retrospectiva
+
+- A revisão dos gatilhos ainda registra nove condições não medidas e a tabela
+  sem consumidor. Esta documentação não resolve essas pendências operacionais.
+- A [demonstração inicial do ETL reverso](../evidencias/etl-reverso/demonstracao.txt)
+  é sintética. O PR #132 ativou a regra e adicionou a execução nacional ao workflow
+  do site, com artefato `etl-reverso-gold-real`. A evidência dessa execução deve
+  ser conferida no workflow; a saída sintética de 01/12 não comprova o resultado nacional.
+- A [camada semântica](../metricas.md) não tem, na bancada citada, caracterização
+  de concorrência nacional. O painel ainda pode ler a Gold com teste de
+  consistência; isso não comprova migração integral de todos os consumidores.
+- Comparações de infraestrutura e ENEM são associações. INSE não integrado,
+  cobertura da junção, grupos pequenos e ausência de série longitudinal
+  restringem conclusões e decisões de priorização. A [avaliação do INSE](../evidencias/issue-122/inse-no-estrato.md),
+  incorporada pelo PR #129, não equivale à sua integração como fonte da Gold.
+- A [análise LGPD](../lgpd.md) usa uma premissa de controlador. Papéis e
+  anonimização implementados não substituem validação institucional dessa
+  premissa nem autorização para uso em produção.
+
+### Uso de IA e responsabilidade pelo registro
+
+Assistentes apoiaram código, comparações, revisões e documentação. O
+[AI-USAGE.md](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/AI-USAGE.md) registra ferramentas, responsáveis, o que foi
+aproveitado e como foi verificado; testes e revisão humana são evidências
+separadas da geração por IA. A entrada de 07/12 registra especificamente esta
+consolidação documental, sem atribuir à IA reuniões ou medições inexistentes.
+
+As Semanas 11–13 foram preservadas como registro anterior. Para 14–16, Pedro
+Vargas confirmou responsabilidade coletiva de **todos** os integrantes. Não há
+registro que permita reconstruir um rodízio individual nessas semanas: a autoria
+coletiva confirmada não é apresentada como evidência de rodízio realizado.

@@ -1198,3 +1198,25 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   com a métrica na bancada; supressão conferida com 9 e 10 escolas; CI do PR, incluindo o consumo duplo com
   a Gold real.
 - **Quem revisou:** daviegito e PedroDev-sketch, no PR #128.
+
+### 2026-12-07 — Consolidação do diário e retrospectiva do ciclo de vida (#90)
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** Pedro Vargas, que solicitou a #90 e confirmou todos
+  os integrantes como responsáveis pelas Semanas 14–16.
+- **O que foi pedido:** completar as semanas e relacionar decisões, medições,
+  mudanças de rota, lições e riscos aos critérios da issue.
+- **Onde:** `docs/diario/diario-de-bordo.md` e este registro.
+- **O que foi aproveitado:** consolidação das Semanas 14–16 com PRs e evidências
+  datadas; retrospectiva das cinco etapas; ligação à revisão de gatilhos.
+  As entradas 11–13 foram preservadas. A responsabilidade coletiva foi adotada
+  conforme orientação do solicitante, em lugar de um rodízio sem evidência.
+  Integrações posteriores a 02/12 foram
+  separadas da Semana 16. Não foi inventado rodízio individual nem atribuída
+  contemporaneidade à redação feita em 07/12.
+- **Como foi verificado:** conferência com histórico Git, PRs via `gh`, release E3,
+  ADRs e resultados versionados das bancadas; `git diff --check`, verificador
+  de caminhos e MkDocs em modo estrito aprovados. O site foi construído em cópia
+  temporária com o catálogo dbt já publicado, sem alterar o painel local.
+  Não foram executados novos benchmarks, serviços ou mudanças de banco nesta tarefa.
+- **Quem revisou:** revisão humana da redação pendente.
