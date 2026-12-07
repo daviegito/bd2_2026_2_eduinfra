@@ -132,10 +132,8 @@ recalculam números devem usar o mesmo contrato e ser comparados por testes (#94
 Esta entrega não declara aquela migração concluída. Até lá, a duplicação conhecida
 está documentada e pode divergir se o consumidor ignorar o catálogo.
 
-Para ETL reverso, a seleção de prioridade só poderá ser publicada quando o grupo
-confirmar os cortes de `prioridade_vistoria`, ainda `rascunho` 0.1.0. A #85 consumirá
-a definição aprovada pela mesma interface e cuidará da escrita idempotente no destino.
-Uma exportação com regra em rascunho não deve ser apresentada como decisão operacional.
+Para ETL reverso, a seleção de prioridade só é publicada com a regra ativa. A versão 1.0.0
+de `prioridade_vistoria` ordena pela média com encolhimento bayesiano empírico, com escrita idempotente no destino.
 
 ## Decisão do ETL reverso entre empurrar, puxar e CSV agendado
 
@@ -189,3 +187,4 @@ Não foram medidos usabilidade humana, carga nacional nem concorrência. Esses l
 | 1.1 | 27/11/2026 | Contrato de acesso, hash SQL e correção do alcance do experimento | Pedrovargas10 |
 | 1.2 | 01/12/2026 | Aceito pela Squad | BrzGab |
 | 1.3 | 01/12/2026 | Decisão do ETL reverso, com medição | lucasarruda9 |
+| 1.4 | 07/12/2026 | Regra de prioridade 1.0.0 ativa, com média encolhida | lucasarruda9 |

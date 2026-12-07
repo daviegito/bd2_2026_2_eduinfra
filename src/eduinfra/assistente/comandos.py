@@ -7,7 +7,6 @@ import os
 from eduinfra import assistente
 from eduinfra.assistente.modelo import ModeloClaude, credencial_configurada
 from eduinfra.nucleo.configuracao import Configuracao
-from eduinfra.semantica import carregar_definicoes
 
 CODIGOS_DE_SAIDA = {"resposta": 0, "erro": 1, "recusa": 3, "esclarecimento": 4}
 
@@ -15,7 +14,7 @@ CODIGOS_DE_SAIDA = {"resposta": 0, "erro": 1, "recusa": 3, "esclarecimento": 4}
 def perguntar(opcoes: argparse.Namespace, configuracao: Configuracao) -> int:
     # Mesmo papel de leitura do consultar-metrica: o assistente não precisa de mais acesso que ele.
     dsn = configuracao.dsn_analise or os.environ.get("DATABASE_URL_ANALISE") or configuracao.dsn
-    definicoes = carregar_definicoes()
+    definicoes = assistente.definicoes_do_assistente()
     usar_modelo = credencial_configurada() and not opcoes.sem_modelo
     modelo = ModeloClaude(definicoes) if usar_modelo else None
     resposta = assistente.perguntar(opcoes.pergunta, dsn, modelo=modelo, definicoes=definicoes)

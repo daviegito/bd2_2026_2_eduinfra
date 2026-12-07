@@ -26,6 +26,10 @@ EXEMPLOS = (
 )
 
 
+def definicoes_do_assistente() -> dict[str, dict]:
+    return {nome: d for nome, d in semantica.carregar_definicoes().items() if nome != "prioridade_vistoria"}
+
+
 @dataclass(frozen=True)
 class Resposta:
     tipo: str  # "resposta", "recusa", "esclarecimento" ou "erro"
@@ -43,7 +47,7 @@ class Resposta:
 def perguntar(pergunta: str, dsn: str, modelo=None, consultar=semantica.consultar,
               buscar_municipios=None, definicoes: dict | None = None) -> Resposta:
     """Responde uma pergunta pelo catálogo. `modelo` é opcional: sem ele, só as regras interpretam."""
-    definicoes = definicoes or semantica.carregar_definicoes()
+    definicoes = definicoes or definicoes_do_assistente()
     pergunta = (pergunta or "").strip()
     if not pergunta:
         return Resposta("recusa", "Pergunta vazia.\n\n" + EXEMPLOS, "regras")

@@ -11,6 +11,8 @@ on:
       - "src/eduinfra/cli.py"
       - "src/eduinfra/orquestrador.py"
       - "metricas/**"
+      - "src/eduinfra/etl_reverso/**"
+      - "tests/etl_reverso/**"
       - "tests/test_semantica*.py"
       - "tests/test_metricas.py"
       - "tests/test_orquestrador.py"
@@ -55,6 +57,8 @@ on:
       - "src/eduinfra/cli.py"
       - "src/eduinfra/orquestrador.py"
       - "metricas/**"
+      - "src/eduinfra/etl_reverso/**"
+      - "tests/etl_reverso/**"
       - "tests/test_semantica*.py"
       - "tests/test_metricas.py"
       - "tests/test_orquestrador.py"
@@ -228,6 +232,27 @@ jobs:
           docker compose run --no-deps --rm -v "$PWD/metricas:/app/metricas:ro" \
             -e CONSUMO_DUPLO_DSN="postgresql://eduinfra_painel:${EDUINFRA_SENHA_PAINEL}@banco:5432/${POSTGRES_DB}" \
             --entrypoint uv carga run --locked --group dev pytest tests/consumo/test_consumo_duplo.py -q -rs
+      - name: ETL reverso com a Gold real (fila de vistorias)
+        run: |
+          set -o pipefail
+          mkdir -p .cache/etl-reverso
+          for vez in 1 2; do
+            docker compose run --no-deps --rm carga publicar-fila-vistoria | tee -a .cache/etl-reverso/saida.txt
+          done
+          grep -Fq "já vigente, nada gravado" .cache/etl-reverso/saida.txt
+          docker compose run --no-deps --rm \
+            -e DATABASE_URL="postgresql://eduinfra_tecnico_df:${EDUINFRA_SENHA_TECNICO_DF}@banco:5432/${POSTGRES_DB}" \
+            carga proximas-vistorias --limite 10 | tee -a .cache/etl-reverso/saida.txt
+          grep -Eq "^[|] 1 [|]" .cache/etl-reverso/saida.txt
+          docker compose run --no-deps --rm -e DATABASE_URL_ADMIN=postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@banco:5432/$POSTGRES_DB \
+            --entrypoint uv carga run --locked --group dev pytest tests/etl_reverso -q -rs -m integracao
+      - name: Guardar a saída do ETL reverso
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: etl-reverso-gold-real
+          path: .cache/etl-reverso/saida.txt
+          if-no-files-found: ignore
       - name: Gerar o painel real
         run: |
           docker compose --profile analitico run --no-deps --rm -v "$PWD/docs:/app/docs" painel

@@ -136,7 +136,7 @@ juntam com o Censo, então não chegam à Gold ([LGPD](lgpd.md)).
 | --- | --- | --- |
 | Painel analítico (`consumo/painel.py`) | `escola_desempenho_infra`, `cobertura_enem`, `dim_item`, `infra_por_uf`, `desempenho_por_recorte`, `comparacao_com_sem_item` e `perfil_alto_baixo_desempenho` | exposure `painel_analitico` |
 | Camada semântica (`src/eduinfra/semantica`, `eduinfra consultar-metrica`) | `dim_escola`, `dim_escola_infraestrutura`, `dim_municipio`, `dim_item`, `fato_desempenho_escola_ano` e a entrada `enem_escola_ano`, pelas views e funções do schema `metricas`, e `perfil_alto_baixo_desempenho`, que a fórmula da métrica do perfil lê direto. Sem o ENEM, publica só `pct_escolas_por_situacao_do_item` e lê `dim_escola`, `dim_escola_infraestrutura`, `dim_municipio` e `dim_item` | exposure `camada_semantica`, com uma variante para cada modo |
-| ETL reverso (issue #85) | a definir | entra como exposure quando for mergeado |
+| [ETL reverso](etl-reverso.md) (`etl_reverso/fila_vistoria.py`) | A métrica `prioridade_vistoria` pela camada semântica, que lê `fato_desempenho_escola_ano`, `dim_escola`, `dim_municipio`, `dim_escola_infraestrutura` e `fato_vistoria_item`. Grava a fila em `fila_priorizacao_vistoria`, na origem | exposure `camada_semantica` |
 
 O teste `tests/gold/test_catalogo_gold.py` falha em sete casos:
 

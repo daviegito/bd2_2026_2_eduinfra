@@ -37,8 +37,8 @@ PALAVRAS_PERFIL = {"perfil", "perfis", "faixa", "faixas", "quinto", "quintos", "
 UM_RECORTE_POR_PERGUNTA = {"perfil_alto_baixo_desempenho": "O perfil", "diferenca_media_com_sem_item": "A diferença"}
 AGRUPAMENTOS = {"uf","ufs", "estado", "estados", "municipio", "municipios", "cidade", "cidades", "regiao", "regioes", "escola", "escolas", "ano", "anos"}
 
-RECUSA_PRIORIDADE = ("A prioridade de vistoria (prioridade_vistoria) ainda é rascunho no catálogo e não está "
-                     "publicada; o assistente não a responde.")
+RECUSA_PRIORIDADE = ("A prioridade de vistoria (prioridade_vistoria) é uma lista de escolas entregue ao sistema "
+                     "de vistorias pelo ETL reverso; o assistente não a responde.")
 RECUSA_CAUSA = ("O catálogo mostra associações observadas entre infraestrutura e nota, sem interpretação causal. "
                 "Pergunte, por exemplo, a diferença de média entre escolas com e sem um item.")
 RECUSA_INSE = "O INSE não está integrado ao catálogo; as comparações não controlam o nível socioeconômico."

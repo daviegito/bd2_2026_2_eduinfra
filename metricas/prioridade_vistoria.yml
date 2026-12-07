@@ -1,8 +1,11 @@
 nome: prioridade_vistoria
 titulo: Prioridade de vistoria presencial
-versao: 0.3.0
-status: rascunho
+versao: 1.0.0
+status: ativa
 historico:
+  - versao: 1.0.0
+    data: 2026-12-07
+    mudanca: cortes aprovados pelo grupo e regra publicada para o ETL reverso
   - versao: 0.3.0
     data: 2026-12-02
     mudanca: ordena pela média encolhida pelo número de alunos (bayes empírico), para escola pequena não entrar na fila por acaso
@@ -18,7 +21,6 @@ descricao: Escolas públicas a vistoriar primeiro, em ordem, por UF.
 grao: uma linha por escola
 
 formula: |
-  -- cortes a confirmar: 20% de menor nota, laboratório de ciências, 365 dias
   with base as (
     select f.co_entidade, e.rede, m.sg_uf, f.media_geral,
            f.n_participantes_com_todas_as_notas as alunos,
