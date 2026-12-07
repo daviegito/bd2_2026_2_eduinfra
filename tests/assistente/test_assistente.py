@@ -141,6 +141,17 @@ def test_diferenca_sem_escolas_parecidas_e_suprimida_sem_inventar_numero():
     assert "média simples fica suprimida" in texto and "(50 com biblioteca e 9 sem)" in texto
 
 
+@pytest.mark.parametrize("campos,trecho", [
+    ({"n_sem": 0}, "nenhuma escola com nota deste recorte está sem biblioteca (50 têm)"),
+    ({"n_com": 0}, "nenhuma escola com nota deste recorte tem biblioteca (20 não têm)"),
+])
+def test_diferenca_sem_escolas_de_um_lado_diz_que_nao_ha_os_dois_lados(campos, trecho):
+    texto = perguntar(PERGUNTA_DA_BIBLIOTECA, consultar=diferenca_com(
+        diferenca_ajustada=None, margem_ajustada=None, diferenca=None, diferenca_clara=False, **campos)).texto
+    assert texto.startswith(f"Não há escolas dos dois lados para comparar: {trecho}.")
+    assert "abaixo do mínimo" not in texto
+
+
 def test_percentual_destaca_a_situacao_perguntada():
     texto = perguntar("Quantas escolas municipais do município 5300108 têm internet em 2024?").texto
     assert texto.startswith("70,0% das escolas (700): o item existe (acesso à internet).")

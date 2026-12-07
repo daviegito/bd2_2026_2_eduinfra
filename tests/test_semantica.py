@@ -30,6 +30,16 @@ def test_formula_com_limite_sem_valor_e_recusada():
         semantica.aplicar_limites("pct >= {{ cobertura_minima_pct }}", {"minimo": 10, "regra": "texto"})
 
 
+def test_limite_decimal_entra_na_formula():
+    assert semantica.aplicar_limites("pct >= {{ cobertura_minima_pct }}", {"cobertura_minima_pct": 50.5}) == "pct >= 50.5"
+
+
+@pytest.mark.parametrize("valor", ["50", True, None, float("nan"), float("inf")])
+def test_limite_que_nao_e_numero_e_recusado_com_o_nome_do_limite(valor):
+    with pytest.raises(ValueError, match="cobertura_minima_pct em supressao precisa ser número"):
+        semantica.aplicar_limites("pct >= {{ cobertura_minima_pct }}", {"cobertura_minima_pct": valor})
+
+
 @pytest.fixture(scope="module")
 def dsn():
     valor = os.environ.get("SEMANTICA_BANCADA_DSN")

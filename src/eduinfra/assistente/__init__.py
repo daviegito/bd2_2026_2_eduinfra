@@ -185,7 +185,17 @@ def _corpo_diferenca(pedido: Pedido, dados: list) -> str:
     if not dados:
         return f"Nenhuma escola com nota declarou ter ou não ter {item} neste recorte."
     linha = dados[0]
+    if not linha["n_com"] or not linha["n_sem"]:
+        return _sem_os_dois_lados(linha, item)
     return "\n".join([_diferenca_ajustada(pedido, linha, item), _diferenca_do_recorte(linha, item)])
+
+
+def _sem_os_dois_lados(linha: dict, item: str) -> str:
+    if linha["n_sem"]:
+        lado = f"tem {item} ({_inteiro(linha['n_sem'])} não têm)"
+    else:
+        lado = f"está sem {item} ({_inteiro(linha['n_com'])} têm)"
+    return f"Não há escolas dos dois lados para comparar: nenhuma escola com nota deste recorte {lado}."
 
 
 def _diferenca_ajustada(pedido: Pedido, linha: dict, item: str) -> str:

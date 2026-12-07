@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from psycopg import sql
 
 CATALOGO = Path(__file__).resolve().parents[3] / "metricas"
 IDENTIFICADOR = re.compile(r"^[a-z][a-z0-9_]*$")
+LIMITE = re.compile(r"\{\{ ([a-z][a-z0-9_]*) \}\}")
 # Sem o ENEM na Gold, só estas métricas são publicadas; as outras dependem do desempenho.
 PUBLICADAS_SEM_ENEM = frozenset({"pct_escolas_por_situacao_do_item"})
 
@@ -35,10 +37,17 @@ def _hash_definicao(definicao: dict, pasta: Path = CATALOGO) -> str:
     return hashlib.sha256(conteudo).hexdigest()
 
 
+def _valor_do_limite(chave: str, supressao: dict) -> str:
+    if chave not in supressao:
+        raise ValueError(f"Fórmula com limite sem valor em supressao: {chave}")
+    valor = supressao[chave]
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor):
+        raise ValueError(f"Limite {chave} em supressao precisa ser número")
+    return str(valor)
+
+
 def aplicar_limites(formula: str, supressao: dict) -> str:
-    for chave, valor in supressao.items():
-        if isinstance(valor, int) and not isinstance(valor, bool):
-            formula = formula.replace("{{ " + chave + " }}", str(valor))
+    formula = LIMITE.sub(lambda achado: _valor_do_limite(achado.group(1), supressao), formula)
     if "{{" in formula:
         raise ValueError("Fórmula com limite sem valor em supressao")
     return formula
