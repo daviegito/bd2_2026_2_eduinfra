@@ -10,7 +10,7 @@ da Gold de volta ao sistema de vistorias.
 | --- | --- |
 | Quem lê | O operador de vistorias, que vê só a fila da própria UF |
 | O que decide | Quais escolas visitar primeiro |
-| Regra | Escolas públicas entre as 20% de menor média no ENEM da rede e da UF, sem laboratório de ciências e sem vistoria presencial no último ano |
+| Regra | Escolas públicas entre as 20% de menor média no ENEM da rede e da UF, sem laboratório de ciências e sem vistoria presencial no último ano. A média é encolhida em direção à da rede e da UF conforme o número de alunos (bayes empírico), para que uma escola pequena não entre na fila só por oscilação da nota |
 | O que muda | A visita vai primeiro para onde a falta de infraestrutura coincide com o pior desempenho. A escola visitada sai da lista na hora |
 | Frequência | Uma vez por dia, no pipeline das 3h, depois dos testes da Gold |
 
@@ -56,3 +56,4 @@ nacional ainda não foi usada.
 | Versão | Descrição | Autor | Revisão | Data |
 | --- | --- | --- | --- | --- |
 | 1.0 | Fila de prioridade no sistema de vistorias | [Lucas Mendonça Arruda](https://github.com/lucasarruda9) |  | 1 de dezembro de 2026 |
+| 1.1 | Regra ordena pela média encolhida pelo número de alunos | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 2 de dezembro de 2026 |

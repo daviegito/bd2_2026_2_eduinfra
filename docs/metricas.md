@@ -12,7 +12,7 @@ seguir essa definição.
 | [`pct_escolas_por_situacao_do_item`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/pct_escolas_por_situacao_do_item.yml) | Percentual de escolas por situação de um item | grupo filtrado x situação | 1.2.0 |
 | [`cobertura_enem_censo`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/cobertura_enem_censo.yml) | Percentual de escolas do ENEM encontradas no Censo | nacional x ano | 1.2.0 |
 | [`perfil_alto_baixo_desempenho`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/perfil_alto_baixo_desempenho.yml) | O que as escolas da faixa alta de nota têm e as da faixa baixa não | rede x área x característica | 1.0.0 |
-| [`prioridade_vistoria`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/prioridade_vistoria.yml) | Escolas públicas a vistoriar primeiro | escola | 0.2.0 (rascunho) |
+| [`prioridade_vistoria`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/prioridade_vistoria.yml) | Escolas públicas a vistoriar primeiro | escola | 0.3.0 (rascunho) |
 
 ## Regras comuns
 
