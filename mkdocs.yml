@@ -56,54 +56,58 @@ extra_css:
 
 nav:
   - Início: index.md
-  - Painel analítico: painel.html
-  - Projeto:
-      - Arquitetura: arquitetura.md
-      - Modelo da origem: modelo-origem.md
-      - Modelo analítico: modelo-analitico.md
+  - Resultados:
+      - Explorar o painel: painel.html
+      - Como usar o painel: guia-do-painel.md
+      - Perguntas ao assistente: assistente.md
+      - Priorização de vistorias: etl-reverso.md
+  - Dados:
+      - Fontes e cobertura do ENEM: enem.md
       - Dicionário de dados: dicionario-de-dados.md
-      - Métricas: metricas.md
-      - Assistente sobre o catálogo: assistente.md
-      - ETL reverso: etl-reverso.md
-      - LGPD: lgpd.md
+      - Definições dos indicadores: metricas.md
+      - Detalhe e resumo dos dados: granularidades.md
+      - Modelo analítico: modelo-analitico.md
       - Catálogo e linhagem: linhagem.md
-      - Catálogo do dbt: dbt/index.html
-      - Fontes, equipe e entregas: projeto.md
-  - Execução:
-      - Como executar e demonstrar: execucao.md
-      - Transformação declarativa: transformacao.md
-      - Testes: testes.md
-      - Orquestração: orquestracao.md
-      - Controle de acesso: controle-de-acesso.md
-      - Estrutura do código: estrutura-do-codigo.md
-  - Dados e ingestão:
-      - Caracterização da carga: caracterizacao.md
-      - ENEM e junção com o Censo: enem.md
-      - Compressão: serializacao-compressao.md
-      - CDC e semântica de entrega: cdc-e-semantica-de-entrega.md
-      - Métricas do CDC: metricas-cdc.md
-      - Consulta otimizada: consulta-otimizada.md
-      - Dados atrasados: dado-atrasado.md
-      - Camada analítica: camada-analitica.md
-      - Frescor e SLA da Gold: frescor-e-sla.md
-  - Decisões:
-      - Índice dos ADRs: adr/README.md
-      - ADR 0001 — Insert-only: adr/0001-modelagem-insert-only-do-sistema-de-origem.md
-      - ADR 0002 — TLS: adr/0002-cadeia-tls-incompleta-do-inep.md
-      - ADR 0003 — Armazenamento: adr/0003-armazenamento.md
-      - ADR 0004 — Ingestão: adr/0004-ingestao.md
-      - ADR 0005 — Transformação: adr/0005-ferramenta-de-transformacao.md
-      - ADR 0006 — Consumo e ETL reverso: adr/0006-consumo-etl-reverso.md
-      - ADR 0007 — Telemetria e fila de erros: adr/0007-telemetria-e-fila-de-erros-do-cdc.md
-      - ADR 0008 — Fonte única de eventos: adr/0008-fonte-canonica-de-eventos.md
+      - Catálogo técnico do dbt: dbt/index.html
+  - Implementação:
+      - Visão da arquitetura: arquitetura.md
+      - Modelo da origem: modelo-origem.md
+      - Como executar o projeto: execucao.md
+      - Transformações com dbt: transformacao.md
+      - Agendamento e orquestração: orquestracao.md
+      - Testes e validação: testes.md
+      - Organização do código: estrutura-do-codigo.md
+      - Ingestão e qualidade:
+          - Caracterização da carga: caracterizacao.md
+          - Armazenamento e compressão: serializacao-compressao.md
+          - Captura de mudanças (CDC): cdc-e-semantica-de-entrega.md
+          - Medições do CDC: metricas-cdc.md
+          - Consulta otimizada: consulta-otimizada.md
+          - Tratamento de dados atrasados: dado-atrasado.md
+          - Dados analíticos intermediários: camada-analitica.md
+          - Atualização e SLA da Gold: frescor-e-sla.md
+  - Governança:
+      - Dados pessoais e LGPD: lgpd.md
+      - Quem pode acessar: controle-de-acesso.md
+  - Decisões e evidências:
+      - Por que escolhemos esta arquitetura: adr/README.md
       - Revisão dos gatilhos: adr/revisao-de-gatilhos.md
-  - Processo:
-      - Release Notes 4: release-notes-4.md
-      - Diário de bordo: diario/diario-de-bordo.md
-      - Uso de IA: https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/AI-USAGE.md
-  - Granularidades: granularidades.md
-  - ADRs e Evidências:
-      - Template ADR: adr/0000-template.md
-      - Evidência ADR 0005: evidencias/adr-0005/README.md
-      - Evidência Retenção WAL: evidencias/issue-60/retencao-wal.md
-      - Evidência INSE no estrato: evidencias/issue-122/inse-no-estrato.md
+      - Registros de decisão (ADRs):
+          - 0001 — Origem insert-only: adr/0001-modelagem-insert-only-do-sistema-de-origem.md
+          - 0002 — TLS do INEP: adr/0002-cadeia-tls-incompleta-do-inep.md
+          - 0003 — Armazenamento: adr/0003-armazenamento.md
+          - 0004 — Ingestão: adr/0004-ingestao.md
+          - 0005 — Transformação: adr/0005-ferramenta-de-transformacao.md
+          - 0006 — Consumo e ETL reverso: adr/0006-consumo-etl-reverso.md
+          - 0007 — Telemetria e fila do CDC: adr/0007-telemetria-e-fila-de-erros-do-cdc.md
+          - 0008 — Fonte canônica: adr/0008-fonte-canonica-de-eventos.md
+      - Experimentos e medições:
+          - Comparação de ferramentas de transformação: evidencias/adr-0005/README.md
+          - Retenção de WAL durante a Gold: evidencias/issue-60/retencao-wal.md
+          - Avaliação do INSE: evidencias/issue-122/inse-no-estrato.md
+      - Modelo para registrar uma decisão: adr/0000-template.md
+  - Sobre o projeto:
+      - Fontes, equipe e entregas: projeto.md
+      - O que entregamos na E4: release-notes-4.md
+      - Diário e retrospectiva: diario/diario-de-bordo.md
+      - Registro de uso de IA: https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/AI-USAGE.md

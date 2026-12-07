@@ -1405,3 +1405,23 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   verificador de caminhos e MkDocs estrito antes da publicação. Painel e catálogo
   publicados são reutilizados sem reconstrução da Gold nem alteração dos dados.
 - **Quem revisou:** Pedro Vargas aprovou o texto proposto.
+
+### 2026-12-07 — Navegação do Pages e guia de leitura do painel
+
+- **Ferramenta:** Codex.
+- **Pessoa responsável:** Pedro Vargas.
+- **O que foi pedido:** implementar localmente as melhorias propostas para a
+  home e o menu, acrescentar um guia do painel e apresentar comparação antes/depois.
+- **Onde:** `docs/index.md`, `docs/guia-do-painel.md`, `mkdocs.yml`,
+  `docs/stylesheets/extra.css` e este registro.
+- **O que foi aproveitado:** acesso ao painel logo após a pergunta, três percursos
+  por intenção, disponibilidade separada de evoluções futuras, menu com nomes
+  mais claros e guia baseado nos filtros e regras do painel existente.
+- **Como foi verificado:** conferência com o código do painel e as definições
+  das métricas; MkDocs estrito nas versões antes/depois; verificador de caminhos,
+  links e âncoras locais conferidos, 46 destinos antigos do menu
+  preservados e hashes do painel e do catálogo idênticos entre as versões.
+  Sem reconstruir Gold ou iniciar bancos e consumidores CDC na validação local.
+- **Quem revisou:** prévia antes/depois apresentada a Pedro Vargas, que autorizou
+  os commits, push e abertura do PR. Revisão do código no PR pendente; sem
+  publicação direta na gh-pages.
