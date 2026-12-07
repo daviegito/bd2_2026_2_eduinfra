@@ -11,6 +11,7 @@ seguir essa definição.
 | [`diferenca_media_com_sem_item`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/diferenca_media_com_sem_item.yml) | Diferença de nota entre escolas com e sem um item, comparando escolas da mesma rede, UF e localização | grupo filtrado | 2.0.0 |
 | [`pct_escolas_por_situacao_do_item`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/pct_escolas_por_situacao_do_item.yml) | Percentual de escolas por situação de um item | grupo filtrado x situação | 1.2.0 |
 | [`cobertura_enem_censo`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/cobertura_enem_censo.yml) | Percentual de escolas do ENEM encontradas no Censo | nacional x ano | 1.2.0 |
+| [`perfil_alto_baixo_desempenho`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/perfil_alto_baixo_desempenho.yml) | O que as escolas da faixa alta de nota têm e as da faixa baixa não | rede x área x característica | 1.0.0 |
 | [`prioridade_vistoria`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/metricas/prioridade_vistoria.yml) | Escolas públicas a vistoriar primeiro | escola | 0.2.0 (rascunho) |
 
 ## Regras comuns
@@ -20,6 +21,8 @@ seguir essa definição.
 - "Sem o item" significa situação `inexistente`.
 - A diferença com e sem item compara só escolas da mesma rede, UF e localização e junta os grupos com
   peso n1 × n2 / (n1 + n2), a mesma conta de `comparacao_com_sem_item` na Gold (#122).
+- Faixa alta e faixa baixa são o quinto superior e o quinto inferior da nota (quintis, `faixas_de_desempenho: 5`
+  no `dbt_project.yml`), calculados dentro de cada rede e em cada área da prova.
 
 ## Formato do arquivo
 
@@ -93,6 +96,7 @@ select * from metricas.definicoes;
 | `diferenca_media_com_sem_item` | `ano`, `uf`, `municipio`, `rede`, `localizacao`, `area`, `item` obrigatório |
 | `pct_escolas_por_situacao_do_item` | `ano`, `uf`, `municipio`, `rede`, `localizacao`, `item` obrigatório |
 | `cobertura_enem_censo` | somente `ano` |
+| `perfil_alto_baixo_desempenho` | `ano`, `rede`, `area`; sem rede, devolve a linha `todas`. É nacional: não aceita UF nem município |
 
 `ano` é inteiro obrigatório entre 1 e 9999; não existe ano implícito.
 Um ano sem dados é um recorte vazio válido. `municipio` é código IBGE inteiro
@@ -115,7 +119,19 @@ parecidas, e o valor ajustado some quando os grupos comparáveis reúnem menos d
 diferença. Percentuais devolvem `situacao`,
 `n_escolas`, `percentual`, incluindo desconhecidos no denominador; arredondamento
 individual pode fazer a soma diferir de 100,0. Cobertura devolve `escolas_enem`,
-`encontradas`, `nao_encontradas`, `mascaradas`, `percentual`.
+`encontradas`, `nao_encontradas`, `mascaradas`, `percentual`. Perfil devolve uma linha por
+característica, na ordem da diferença ajustada: `tipo`, `caracteristica`, `descricao`, `n_alto`,
+`n_alto_conhecido`, `pct_alto`, `n_baixo`, `n_baixo_conhecido`, `pct_baixo`, `diferenca_pp`, os percentuais e
+a diferença ajustados, a margem, `n_escolas_comparaveis`, `pct_escolas_comparaveis`, `diferenca_clara` e
+`ordem`, os mesmos campos que o painel lê; a característica com menos de dez escolas informadas em uma das faixas não
+aparece. É a única métrica que lê uma tabela pronta da Gold (`gold.perfil_alto_baixo_desempenho`), porque
+o cálculo das faixas e do ajuste já está no dbt; a métrica fixa o recorte, a supressão e a versão. O perfil
+é nacional, por rede: as faixas são calculadas dentro de cada rede, em todo o Brasil (a linha `todas` junta
+as faixas de cada rede), e a UF é uma das características, não um filtro. Por isso o painel não mostra as
+frases do perfil quando há um estado no filtro (#126). A supressão repete a regra da Gold (`minimo_escolas`)
+na definição, e `tests/test_metricas.py` confere que os dois mínimos são iguais. Se uma tabela que a fórmula
+lê direto não existir na Gold (Gold antiga ou `dbt build` parcial), a publicação deixa só essa métrica
+indisponível; as que leem pelas bases de `metricas` continuam publicadas.
 
 População vazia ou média suprimida devolve `[]`; cobertura vazia devolve contagens
 zero e percentual `null`. Notas nulas não entram na contagem de médias. O percentual
@@ -169,7 +185,7 @@ Se o fato de desempenho ou a entrada ENEM não existir, a publicação mantém a
 publicadas e a API informa indisponibilidade, em vez de simular dados ausentes.
 O perfil de infraestrutura usa o fechamento do ano (ou o instante atual, se anterior),
 a mesma referência temporal anual da Gold de infraestrutura. Ao reconstruir com ENEM,
-a republicação volta a expor as quatro métricas. Métricas desativadas/renomeadas têm
+a republicação volta a expor as cinco métricas. Métricas desativadas/renomeadas têm
 as funções da publicação anterior removidas na mesma transação.
 
 ### Validação do contrato no CI
@@ -199,9 +215,12 @@ catálogo. `tests/consumo/test_consumo_duplo.py` compara, no mesmo banco:
   catálogo do painel (hoje `internet`, `almoxarifado` e `banheiro_pne`) × `media_geral` e `media_mt` × todas
   as redes e as quatro redes, 90 comparações, com a diferença ajustada, a margem, a parte comparável e o
   destaque (`diferenca_clara`), além das contagens e das médias sem ajuste;
+- **perfil alto x baixo** (`perfil_alto_baixo_desempenho`): a linha `todas` e as quatro redes × `media_geral`
+  e `media_mt`, 10 recortes. As características que cada lado mostra têm de ser as mesmas, com todos os
+  campos da métrica iguais (contagens, percentuais, ajuste, margem, escolas comparáveis e ordem); pelo menos 5 recortes precisam ter característica;
 - **cobertura** (`cobertura_enem_censo`): a linha inteira;
 - **versões** do rodapé com `metricas.definicoes`;
-- **consumidor SQL**: as quatro chamadas do arquivo (ano 2024, DF e item `biblioteca`) com o resultado
+- **consumidor SQL**: as cinco chamadas do arquivo (ano 2024, DF e item `biblioteca`; no perfil, rede estadual) com o resultado
   da interface Python. Cada chamada tem de devolver linhas: vazio dos dois lados não conta. O teste
   falha se `ANO_ENEM` não for o ano escrito no arquivo.
 
