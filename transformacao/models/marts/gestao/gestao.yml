@@ -385,7 +385,8 @@ exposures:
   description: Métricas de definição única (metricas/*.yml), publicadas como views e funções no schema metricas
     por src/eduinfra/semantica e lidas por `eduinfra consultar-metrica`. As dependências são o campo fonte das
     métricas ativas, o SQL de metricas/sql e as tabelas que as fórmulas leem direto;
-    tests/gold/test_catalogo_gold.py falha se divergirem.
+    tests/gold/test_catalogo_gold.py falha se divergirem. O ETL reverso lê prioridade_vistoria por aqui
+    e grava a fila no sistema de vistorias.
   config:
     enabled: '{{ var(''com_enem'', false) }}'
   depends_on:
@@ -395,6 +396,7 @@ exposures:
   - ref('dim_item')
   - ref('fato_desempenho_escola_ano')
   - ref('perfil_alto_baixo_desempenho')
+  - ref('fato_vistoria_item')
   - source('analitico', 'enem_escola_ano')
   owner:
     name: Squad EduInfra

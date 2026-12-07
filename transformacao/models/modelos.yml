@@ -73,7 +73,16 @@ models:
     meta:
       dono: Pedrovargas10
 - name: fato_vistoria_item
+  config:
+    meta:
+      dono: Pedrovargas10
   columns:
+  - name: origem
+    description: 'Como a observação chegou: censo_escolar, vistoria_presencial ou autodeclaracao_escola. O ETL reverso só conta a presencial.'
+    data_type: text
+  - name: ocorrido_em
+    description: 'Momento da observação na escola, carimbo do evento na origem.'
+    data_type: timestamp with time zone
   - name: situacao
     data_tests:
     - accepted_values:

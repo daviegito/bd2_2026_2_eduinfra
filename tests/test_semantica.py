@@ -10,8 +10,8 @@ from eduinfra import semantica
 
 def test_catalogo_publica_somente_metricas_ativas():
     definicoes = semantica.carregar_definicoes()
-    assert len(definicoes) == 5
-    assert "prioridade_vistoria" not in definicoes
+    assert len(definicoes) == 6
+    assert definicoes["prioridade_vistoria"]["versao"] == "1.0.0"
 
 
 def test_nome_nao_e_interpolado_da_entrada():
