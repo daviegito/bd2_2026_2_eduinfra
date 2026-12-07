@@ -172,6 +172,8 @@ services:
       DATABASE_URL: postgresql://eduinfra_painel:${EDUINFRA_SENHA_PAINEL:-senha_local_painel}@banco:5432/${POSTGRES_DB}
       DIRETORIO_DADOS: /dados
       ANO_ENEM: ${ANO_ENEM:-2024}
+      # Opcional: URL do proxy do assistente (proxy-assistente/); vazia, o bloco do assistente sai desligado.
+      URL_ASSISTENTE: ${URL_ASSISTENTE:-}
     volumes:
       - dados_censo:/dados
     depends_on:

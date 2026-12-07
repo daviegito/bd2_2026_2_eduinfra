@@ -380,6 +380,10 @@ UF e quantidade de itens) entre as de maior e as de menor desempenho da rede em 
 da junção ENEM x Censo. O navegador só escolhe as linhas do recorte e escreve as frases
 do topo da página. Ele não calcula média, desvio nem grupo.
 
+No topo, o [assistente](docs/assistente.md#no-painel) responde perguntas em português com
+os mesmos dados da página, sem pedir chave ao visitante. O Gemini, chamado por um proxy no
+Cloudflare Workers que guarda a chave, só escolhe o recorte; os números saem das tabelas embutidas.
+
 A página também lista as escolas das faixas de maior e de menor desempenho pela média
 geral, com os itens que cada uma declarou, e baixa essa lista em CSV. A faixa com menos
 de dez escolas no recorte não é listada.
@@ -697,6 +701,7 @@ src/eduinfra/
   consumo/            painel HTML gerado a partir da Gold
   experimentos/       medições, comparações e demonstrações dos ADRs; fora do pipeline agendado
 transformacao/        projeto dbt da Gold: staging, intermediate, marts (estrela) e marts/gestao (consumo)
+proxy-assistente/     Cloudflare Worker que guarda a chave do Gemini e interpreta as perguntas do painel
   scripts/            executar.py (fluxo completo) e comparar.py (dbt x SQL)
 tests/                mesmos pacotes de src/, com testes unitários e de integração (ver docs/testes.md)
 scripts/              verificar_caminhos.py: falha se um documento citar caminho inexistente

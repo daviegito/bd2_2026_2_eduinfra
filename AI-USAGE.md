@@ -1175,6 +1175,47 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   idênticas. A suíte sem banco passou. O pipeline completo no Dagster e o CI remoto não foram executados.
 - **Quem revisou:** revisão humana pendente.
 
+### 2026-12-05 — Assistente no topo do painel, sem servidor
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG.
+- **Pedido:** pôr no início do painel um espaço para perguntar ao assistente, com a chave da API do Claude
+  informada antes, funcionando no GitHub Pages sem backend e respondendo só com o recorte da Gold do painel.
+  Uma primeira versão com servidor local (`servir-painel`) foi descartada pelo responsável por não rodar no Pages.
+- **O que foi aproveitado:** em `src/eduinfra/consumo/painel.py`, o bloco "Pergunte ao assistente", o script
+  que confere a chave e chama a API da Anthropic direto do navegador, e as funções `esquemaDoAssistente`,
+  `instrucoesDoAssistente` e `responder` no módulo `EduInfra`; os testes novos de `tests/consumo/test_painel.py`;
+  a seção "No painel" de `docs/assistente.md` e o parágrafo do README.
+- **Decisão de desenho:** o modelo recebe só a pergunta e as listas fechadas (consultas, itens, áreas, UFs, ano)
+  e devolve a consulta e os filtros; os números saem das tabelas de consumo já embutidas no painel. Não foi
+  preciso acrescentar dados: `desempenho_por_item` traria só a situação "não informado" e o desvio, e município
+  e localização não existem nas tabelas de consumo.
+- **Como foi verificado:** testes de `EduInfra.responder` no Node para cada consulta, recusas, valor fora das
+  listas e descarte de mensagem do modelo com número; preflight de CORS da API para a origem do Pages; o script
+  da página rodou no Node com DOM mínimo e `fetch` simulado (chave recusada, chave aceita, pergunta, 401 e
+  falta de rede). A suíte sem banco passou. A chamada real com uma chave válida, no navegador, ficou com o
+  responsável.
+- **Quem revisou:** revisão humana pendente.
+
+### 2026-12-06 — Assistente do painel com o Gemini e proxy no Cloudflare Workers
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG.
+- **Pedido:** depois da revisão do PR #127, trocar o Claude pela API Gemini, que tem plano gratuito, e tirar a
+  chave do visitante: uma chave do projeto, guardada no Secrets do GitHub, usada no deploy. Embutir a chave no
+  painel estático a deixaria pública, então o responsável escolheu um proxy no Cloudflare Workers.
+- **O que foi aproveitado:** o Worker `proxy-assistente/` (instruções e esquema fixos, origens permitidas,
+  limites de pedidos, chamada à Interactions API do Gemini e tratamento dos erros), o workflow `assistente.yml`
+  que publica o Worker e envia a `GEMINI_API_KEY` como segredo, a `URL_ASSISTENTE` na geração do painel
+  (`docs.yml`, compose e `.env.example`), o bloco do painel sem campo de chave, `tests/test_proxy_assistente.py`,
+  os testes ajustados de `tests/consumo/test_painel.py` e a documentação.
+- **Como foi verificado:** formato da Interactions API, modelos gratuitos, limites do Cloudflare e o
+  `wrangler-action` lidos na documentação oficial em 2026-12-06; formato real do erro de chave inválida conferido
+  com uma chave falsa; testes do Worker no Node com o Gemini e os limites simulados; suíte sem banco aprovada.
+  O deploy no Cloudflare e a chamada real ao Gemini não foram executados, porque dependem das contas e dos
+  segredos do responsável.
+- **Quem revisou:** revisão humana pendente.
+
 ### 2026-12-06 — Métrica do perfil alto e baixo desempenho na camada semântica (#94)
 
 - **Ferramenta:** Claude Code, como auxílio.
@@ -1198,6 +1239,75 @@ tradução. Registre o que produziu artefato ou mudou uma decisão.
   com a métrica na bancada; supressão conferida com 9 e 10 escolas; CI do PR, incluindo o consumo duplo com
   a Gold real.
 - **Quem revisou:** daviegito e PedroDev-sketch, no PR #128.
+
+### 2026-12-07 — Revisão do PR #127: filtros por consulta, teste com o Gemini e merge da main
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG.
+- **Pedido:** resolver os conflitos com a `main` e aplicar o que fizesse sentido da revisão de daviegito no
+  PR #127.
+- **O que foi aproveitado:** o conflito do `AI-USAGE.md` resolvido com as duas entradas; em `EduInfra.responder`,
+  os filtros aceitos por consulta, com recusa quando o modelo cita um filtro que a consulta não aplica, as
+  cinco situações do item e o recorte do ranking sem `replace`; no Worker, o limite de 4 KB do corpo antes do
+  parse e as instruções alinhadas aos filtros; `proxy-assistente/scripts/testar-gemini.mjs`, o teste com o
+  Gemini de verdade; o job de PR do `assistente.yml` com `wrangler deploy --dry-run`, o teste com o Gemini
+  quando há chave e a pergunta ao Worker depois do deploy; os testes do script da página com DOM mínimo; a
+  região `aria-live` sempre presente; a remoção do CSS de senha; a pasta `proxy-assistente/` em
+  `docs/estrutura-do-codigo.md`.
+- **Como foi verificado:** suíte sem banco; `wrangler deploy --dry-run` local com o Wrangler 4.171.1, que
+  reconheceu os dois limites; a tag `cloudflare/wrangler-action@v4` conferida no GitHub. A chamada real ao
+  Gemini ficou para o job de PR e para o responsável, que tem a chave.
+- **Quem revisou:** revisão humana pendente.
+
+### 2026-12-07 — Novas tentativas do proxy quando o Gemini está sobrecarregado
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG.
+- **Pedido:** entender a falha do job "Conferir o proxy e o contrato do Gemini" no PR #127, em que as cinco
+  perguntas do teste com o Gemini real voltaram com HTTP 503 e o log não trazia o motivo.
+- **O que foi aproveitado:** em `proxy-assistente/src/index.js`, até três tentativas com espera crescente
+  para 500, 502, 503, 504 e falta de conexão, dentro do mesmo prazo de 25 s, e o log com a mensagem do
+  Gemini, sem a chave; os testes novos de `tests/test_proxy_assistente.py`; o trecho em `docs/assistente.md`.
+- **Como foi verificado:** testes do Worker no Node com o Gemini simulado (503 seguido de sucesso, 503 nas
+  três tentativas, 400 e 429 sem repetição, erro sem JSON com a chave apagada do log, prazo comum às
+  tentativas); suíte sem banco. O 503 vem do Gemini e não da chave nem do contrato; a nova rodada do job
+  confirma a chamada real.
+- **Quem revisou:** revisão humana pendente.
+
+### 2026-12-07 — Modelo reserva e teste com o Gemini dentro da cota gratuita
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG.
+- **Pedido:** entender a segunda falha do teste com o Gemini real no PR #127. O log mostrou o
+  `gemini-3.8-flash` sobrecarregado (503) e, depois, a cota gratuita de 5 pedidos por minuto esgotada (429),
+  porque as tentativas que voltam 503 também contam.
+- **O que foi aproveitado:** em `proxy-assistente/src/index.js`, o modelo reserva `gemini-3.5-flash-lite`,
+  com cota própria, e no máximo duas tentativas por pergunta; o erro marcado como passageiro ou não; os
+  limites do `wrangler.toml` baixados para 4 por visitante e 8 no total por minuto; o
+  `testar-gemini.mjs` com três perguntas por modelo, 20 s entre elas e o resultado inconclusivo separado
+  da falha de contrato; os testes e a documentação.
+- **Como foi verificado:** a página de modelos do Gemini, lida em 2026-12-07, confirma que o
+  `gemini-3.5-flash-lite` existe no plano gratuito com saída estruturada e que os limites valem por
+  projeto; ela não publica os limites por minuto dos modelos de texto, e o de 5 por minuto saiu do erro da
+  API. Testes do Worker e do script no Node com o Gemini simulado; suíte sem banco. O suporte do
+  `gemini-3.5-flash-lite` à Interactions API não está na documentação e fica provado ou não pelo teste com
+  o Gemini real.
+- **Quem revisou:** revisão humana pendente.
+
+### 2026-12-07 — gemini-3.5-flash-lite como modelo principal do assistente
+
+- **Ferramenta:** Claude Code (Claude Opus 5.5).
+- **Pessoa responsável:** MarcosViniciusG. Decidiu a troca depois de conferir as cotas no painel do AI Studio.
+- **Pedido:** inverter os modelos do proxy depois do teste real no PR #127, em que o `gemini-3.5-flash-lite`
+  acertou as três perguntas e o `gemini-3.8-flash` ficou sem resposta (sobrecarga e cota de 20 pedidos por
+  dia esgotada).
+- **O que foi aproveitado:** `gemini-3.5-flash-lite` como `MODELO` (15 por minuto, 500 por dia) e
+  `gemini-3.8-flash` como `MODELO_RESERVA` (5 por minuto, 20 por dia); limites do Cloudflare em 5 por
+  visitante e 15 no total por minuto; o teste com o Gemini mandando só uma pergunta ao reserva; os testes e
+  a documentação.
+- **Como foi verificado:** cotas lidas pelo responsável no painel do AI Studio em 2026-12-07; testes do
+  Worker e do script com o Gemini simulado; suíte sem banco; `wrangler deploy --dry-run`.
+- **Quem revisou:** revisão humana pendente.
 
 ### 2026-12-07 — Consolidação do diário e retrospectiva do ciclo de vida (#90)
 

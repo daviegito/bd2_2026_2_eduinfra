@@ -91,6 +91,132 @@ Associação observada: não indica causa e não controla o nível socioeconômi
 Interpretado por: regras.
 ```
 
+## No painel
+
+O topo do [painel](painel.html) tem um bloco "Pergunte ao assistente" que funciona no GitHub Pages, sem
+pedir chave ao visitante. Ele não usa a camada semântica: responde com as tabelas de consumo da Gold que
+já vêm dentro do painel, as mesmas dos gráficos.
+
+```mermaid
+flowchart LR
+    V["Visitante<br/>painel no Pages"] -->|"pergunta e ano"| W["Proxy no Cloudflare Workers<br/>guarda a chave do Gemini"]
+    W -->|"pergunta, instruções e esquema fixos"| G["API Gemini<br/>gemini-3.5-flash-lite<br/>ou gemini-3.8-flash"]
+    G -->|"consulta e filtros"| W
+    W -->|"consulta e filtros"| V
+    V --> R["EduInfra.responder<br/>números das tabelas embutidas"]
+```
+
+1. **Pergunta.** A página manda só a pergunta e o ano do painel para o proxy do projeto, uma função no
+   Cloudflare Workers ([`proxy-assistente/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/proxy-assistente)).
+2. **Interpretação.** O proxy guarda a chave da API Gemini como segredo e monta o pedido com instruções e
+   esquema fixos. O Gemini recebe a pergunta e a lista do que o painel responde: as consultas, os itens,
+   as áreas, as UFs e o ano. Nenhum número da Gold vai junto. A resposta é um JSON com saída estruturada:
+   uma consulta e filtros escolhidos de listas fechadas, ou uma recusa, ou um pedido de esclarecimento. O
+   proxy devolve ao painel só esses campos.
+3. **Resposta.** `EduInfra.responder`, o mesmo módulo JavaScript que escreve as frases do painel,
+   confere os valores de novo e monta o texto com os números das tabelas embutidas. A resposta diz o
+   recorte, a tabela de origem e a data da Gold. A frase de recusa ou de esclarecimento do modelo é
+   descartada se tiver algum algarismo.
+
+| Consulta | Responde | Filtros | Tabela da Gold |
+| --- | --- | --- | --- |
+| `media` | Média das escolas no ENEM | UF, rede, área | `desempenho_por_recorte` |
+| `diferenca_com_sem_item` | Média com e sem um item, diferença sem ajuste e entre escolas parecidas, com margem | item, UF, rede, área | `comparacao_com_sem_item` |
+| `situacao_do_item` | Escolas do Censo que têm, não têm, têm em obra, têm inutilizável ou não informaram um item | item, UF, rede, situação | `infra_por_uf` |
+| `cobertura` | Escolas do ENEM encontradas no Censo | nenhum | `cobertura_enem` |
+| `perfil_das_faixas` | O que diferencia as escolas de maior e de menor desempenho, só no Brasil | rede, área, item | `perfil_alto_baixo_desempenho` |
+| `ranking_de_estados` | Os cinco estados com maior ou menor média, ou percentual de escolas com um item | medida, ordem, rede e área (média) ou item (percentual) | `desempenho_por_recorte`, `infra_por_uf` |
+
+Cada consulta aplica só os filtros da tabela. Se o modelo devolver um filtro que a consulta não usa, como
+`media` com um item, o painel recusa a pergunta em vez de responder um recorte diferente do anunciado.
+Uma situação que apareça na Gold fora das cinco conhecidas é mostrada com o código, sem quebrar a resposta.
+
+O painel tem só o ano em que foi gerado e não tem município nem localização, porque as tabelas de
+consumo não descem a esse nível. Perguntas assim são recusadas no painel. O comando `perguntar` responde
+a elas, porque consulta a camada semântica no banco.
+
+### O proxy
+
+A chave não pode ir para o painel: ele é um arquivo estático, e qualquer pessoa leria a chave no código
+da página. Por isso ela fica só no Worker. O proxy:
+
+- aceita só `POST /perguntar` com `{"pergunta": ..., "ano": ...}`, pergunta de até 400 caracteres, e só
+  das origens de `ORIGENS_PERMITIDAS` (o Pages e o `mkdocs serve` local);
+- recusa com 413 um corpo acima de 4 KB, pelo `Content-Length` ou durante a leitura, antes de interpretar
+  o JSON;
+- limita os pedidos a 5 por minuto por visitante e 15 por minuto no total, para proteger a cota gratuita.
+  Os limites do Cloudflare são aproximados e contados por local;
+- não serve para outro uso do Gemini, porque as instruções e o esquema são fixos no código;
+- faz uma segunda tentativa, 1,5 s depois, no modelo reserva (`MODELO_RESERVA`, `gemini-3.8-flash`)
+  quando o principal responde 500, 502, 503 ou 504, quando a conexão cai, ou quando a cota do principal
+  acaba (429), porque o reserva tem cota própria. São só duas tentativas, dentro de um prazo de 25 s,
+  porque toda tentativa conta na cota, mesmo a que volta 503 (o Gemini sobrecarregado, comum no plano
+  gratuito). Erros de chave e de pedido (400) não são repetidos. Com `MODELO_RESERVA` vazio, a segunda
+  tentativa é no mesmo modelo e só para as falhas passageiras;
+- registra no log o código, o motivo e a mensagem de um erro do Gemini, nunca a chave.
+
+O modelo principal é o `gemini-3.5-flash-lite`, por ter a maior cota gratuita. Cada modelo tem a sua cota,
+por projeto. Os valores abaixo são os do painel de cotas do AI Studio em 7 de dezembro de 2026; a
+documentação do Gemini não os publica:
+
+| Modelo | Papel | Pedidos por minuto | Pedidos por dia |
+| --- | --- | --- | --- |
+| `gemini-3.5-flash-lite` | principal (`MODELO`) | 15 | 500 |
+| `gemini-3.8-flash` | reserva (`MODELO_RESERVA`) | 5 | 20 |
+
+O vocabulário do proxy (`proxy-assistente/src/vocabulario.js`) repete os códigos do painel e da CLI, e
+`tests/test_proxy_assistente.py` confere que continuam iguais.
+
+### Configuração
+
+| Onde | Nome | O que é |
+| --- | --- | --- |
+| Secrets do repositório | `GEMINI_API_KEY` | Chave da API Gemini, do Google AI Studio |
+| Secrets do repositório | `CLOUDFLARE_API_TOKEN` | Token do Cloudflare com permissão de editar Workers |
+| Secrets do repositório | `CLOUDFLARE_ACCOUNT_ID` | ID da conta do Cloudflare |
+| Variáveis do repositório | `URL_ASSISTENTE` | URL pública do proxy, como `https://eduinfra-assistente.<conta>.workers.dev/perguntar` |
+
+O workflow [`assistente.yml`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/.github/workflows/assistente.yml)
+tem dois jobs:
+
+| Job | Quando roda | O que faz |
+| --- | --- | --- |
+| Conferir o proxy e o contrato do Gemini | em todo pull request e push que muda `proxy-assistente/` | confere a sintaxe, monta o Worker com `wrangler deploy --dry-run` (lê o `wrangler.toml` e os limites, sem conta) e roda `proxy-assistente/scripts/testar-gemini.mjs` contra o Gemini de verdade. Sem `GEMINI_API_KEY`, como em PR de fork, o teste com o Gemini é pulado com um aviso |
+| Publicar o proxy do assistente | depois do primeiro, na `main` ou à mão (`workflow_dispatch`) | publica o Worker, envia a `GEMINI_API_KEY` como segredo e faz uma pergunta ao Worker publicado em `URL_ASSISTENTE` |
+
+O workflow da documentação gera o painel com `URL_ASSISTENTE`; sem ela, o bloco do assistente sai
+desligado e o resto do painel não muda.
+
+### Testes
+
+- `tests/test_proxy_assistente.py` roda o Worker no Node com o Gemini e os limites simulados: origem,
+  preflight, pedidos inválidos, corpo grande, limites, erros do Gemini e novas tentativas, chave fora das
+  respostas e do log,
+  e vocabulário igual ao do painel e da CLI.
+- `tests/consumo/test_painel.py` roda `EduInfra.responder` para cada consulta e o script da página com um
+  DOM mínimo e o `fetch` simulado: URL ausente, resposta 200, erros 401, 429 e 503, falta de rede e tempo
+  esgotado.
+- `proxy-assistente/scripts/testar-gemini.mjs` é o único que fala com o Gemini. Ele usa o mesmo código do
+  Worker (`interpretar`) com três perguntas, duas que devem virar consultas e uma que deve ser recusada,
+  em cada modelo sozinho, com 5 s entre elas. O principal recebe as três; o reserva, só a primeira, para
+  poupar os 20 pedidos por dia dele. Sai com 1 se algum modelo recusar o pedido ou interpretar errado; com 3, inconclusivo, se o
+  Gemini só responder sobrecarga ou cota; e com 0 se nenhum falhar e ao menos um responder tudo.
+
+```bash
+GEMINI_API_KEY=sua-chave node proxy-assistente/scripts/testar-gemini.mjs
+```
+
+Para testar localmente, com o [Wrangler](https://developers.cloudflare.com/workers/wrangler/):
+
+```bash
+cd proxy-assistente
+echo "GEMINI_API_KEY=sua-chave" > .dev.vars   # ignorado pelo git
+npx wrangler dev                               # proxy em http://localhost:8787
+cd ..
+URL_ASSISTENTE=http://localhost:8787/perguntar docker compose --profile analitico run --build --no-deps --rm -e URL_ASSISTENTE -v "$PWD/docs:/app/docs" painel
+uv run mkdocs serve                            # painel em http://127.0.0.1:8000/painel.html
+```
+
 ## Conjunto de teste
 
 O arquivo [`tests/assistente/perguntas.yml`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/tests/assistente/perguntas.yml)
@@ -167,6 +293,11 @@ a pedir a rede estadual.
 - A pergunta enviada ao modelo sai do ambiente da squad para a API da Anthropic. Não envie dado
   pessoal na pergunta. Nenhum dado da Gold é enviado.
 - O assistente não guarda histórico: cada pergunta é independente.
+- No painel, a pergunta vai para a API Gemini no plano gratuito, em que o Google pode usar o conteúdo
+  para melhorar os produtos dele. O painel avisa o visitante para não escrever dados pessoais.
+- A cota gratuita do Gemini (500 pedidos por dia no principal e 20 no reserva) é dividida entre todos os
+  visitantes e o teste do CI; quando acaba nos dois modelos, o assistente avisa e volta a responder quando
+  a cota renova, à meia-noite do horário do Pacífico.
 - Ele responde só o que o catálogo responde. Perguntas por região, por escola ou sobre INSE dependem
   de novas métricas no catálogo, não do assistente.
 
@@ -176,3 +307,5 @@ a pedir a rede estadual.
 | --- | --- | --- | --- | --- |
 | 1.0 | Assistente sobre o catálogo, com regras, modelo opcional e conjunto de teste | [Marcos Vinícius](https://github.com/MarcosViniciusG) |  | 1 de dezembro de 2026 |
 | 1.1 | Resposta da diferença com o valor ajustado e a margem, igual ao painel (#122) | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 6 de dezembro de 2026 |
+| 1.2 | Assistente no topo do painel com o Gemini, por um proxy no Cloudflare Workers que guarda a chave; as respostas saem das tabelas embutidas | [Marcos Vinícius](https://github.com/MarcosViniciusG) |  | 6 de dezembro de 2026 |
+| 1.3 | Filtros aceitos por consulta, as cinco situações do item, limite do corpo no proxy, teste com o Gemini de verdade e job de PR no `assistente.yml` (revisão do PR #127) | [Marcos Vinícius](https://github.com/MarcosViniciusG) |  | 7 de dezembro de 2026 |

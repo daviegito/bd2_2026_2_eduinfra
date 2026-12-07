@@ -20,6 +20,10 @@ nome e o `eduinfra --help` saiu idêntico ao de antes.
 | Segurança | [`seguranca/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/seguranca/) | papéis, RLS por UF, recorte de coluna e demonstração de privilégios mínimos |
 | Experimentos | [`experimentos/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/src/eduinfra/experimentos/) | medições, comparações e demonstrações citadas nos ADRs; nada aqui roda no pipeline agendado |
 
+Fora de `src/`, a pasta [`proxy-assistente/`](https://github.com/daviegito/bd2_2026_2_eduinfra/tree/main/proxy-assistente/)
+guarda o proxy do assistente do painel, um Cloudflare Worker em JavaScript que guarda a chave do Gemini
+(ver [assistente](assistente.md#no-painel)). Ele não é um pacote Python e não entra na regra de dependência.
+
 [`cli.py`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/src/eduinfra/cli.py) e [`orquestrador.py`](https://github.com/daviegito/bd2_2026_2_eduinfra/blob/main/src/eduinfra/orquestrador.py)
 ficaram na raiz do pacote porque são pontos de entrada: o `pyproject.toml`, o Dockerfile e o
 `docker-compose.yml` continuam chamando `eduinfra.cli` e `eduinfra.orquestrador`. O `nucleo/` guarda a
@@ -210,3 +214,4 @@ python scripts/verificar_caminhos.py
 | 1.2 | Inclui no mapa os módulos da anonimização (#106) e da medição do ADR 0003 (#109), que chegaram pela main | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 28 de novembro de 2026 |
 | 1.3 | Inclui a auditoria da Gold no pacote `gold` | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 28 de novembro de 2026 |
 | 1.4 | Inclui os modelos e a configuração da comparação ajustada por rede, UF e localização | [Artur Mendonça Arruda](https://github.com/ArtyMend07) |  | 1 de dezembro de 2026 |
+| 1.5 | Inclui a pasta `proxy-assistente/`, fora de `src/` | [Marcos Vinícius](https://github.com/MarcosViniciusG) |  | 7 de dezembro de 2026 |
